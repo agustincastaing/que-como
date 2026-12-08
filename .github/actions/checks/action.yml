@@ -2,9 +2,9 @@ name: Checks
 description: Typecheck, tests, catálogo y huella nativa. Lo mismo bloquea un PR y un OTA.
 
 # One list of gates for ci.yml (on every PR) and ota.yml (right before
-# publishing). CI only runs on PRs and nothing forces a green PR
-# (no branch ruleset is set up), so a red PR can still be merged or a commit pushed straight to
-# staging/main: the OTA job has to re-check on its own. Steps run in order and
+# publishing). A branch ruleset asks for a green PR on staging and
+# main, but the repository admin can bypass it (a hotfix pushed straight to a
+# branch), so the OTA job re-checks on its own. Steps run in order and
 # a failing one fails the job, so nothing after this action runs.
 runs:
   using: composite
