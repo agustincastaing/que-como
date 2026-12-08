@@ -46,6 +46,11 @@ jobs:
       - name: Typecheck del pipeline de promos
         run: npm ci --prefix services/promos --ignore-scripts --no-audit --no-fund && npx --prefix services/promos tsc -p services/promos
 
+      # site/ is generated from src/lib/legal.ts and committed (GitHub Pages serves it as is): a
+      # change to the policy that forgot to regenerate would leave the public page behind the app.
+      - name: Site pages in sync with the policy
+        run: node scripts/legal-page.mjs && git diff --exit-code -- site
+
       # What `eas update` will do after the merge. Catches a missing photo or
       # a bad import that tsc and jest never load. Not in the shared checks:
       # on the OTA side `eas update` bundles anyway and fails the same way.
