@@ -2,9 +2,9 @@
 // site/privacidad.html, generated from this file by scripts/legal-page.mjs) and how to reach us.
 
 /** Shown in Vos › Ayuda y contacto and in the policy. null hides the row (never ship a build like that). */
-export const SUPPORT_EMAIL: string | null = null;
+export const SUPPORT_EMAIL: string | null = "agustincastaing@gmail.com";
 /** The same policy on the web: the URL App Store Connect asks for. null until it's hosted. */
-export const PRIVACY_URL: string | null = null;
+export const PRIVACY_URL: string | null = "https://agustincastaing.github.io/que-como/privacidad.html";
 export const LEGAL_UPDATED = "8 de diciembre de 2026";
 
 export const NOT_AFFILIATED =

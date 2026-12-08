@@ -56,11 +56,11 @@
       {
         "type": "contents",
         "id": "expoConfig",
-        "contents": "{\"android\":{\"adaptiveIcon\":{\"backgroundColor\":\"#c2511d\",\"foregroundImage\":\"./assets/images/adaptive-icon.png\"},\"package\":\"ar.quecomo.app\",\"predictiveBackGestureEnabled\":false},\"backgroundColor\":\"#ffffff\",\"experiments\":{\"reactCompiler\":true,\"typedRoutes\":false},\"extra\":{\"eas\":{\"projectId\":\"3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"router\":{\"asyncRoutes\":{\"web\":true}}},\"icon\":\"./assets/images/icon.png\",\"ios\":{\"bundleIdentifier\":\"ar.quecomo.app\",\"infoPlist\":{\"CFBundleDevelopmentRegion\":\"es\",\"CFBundleDisplayName\":\"Qué Como\",\"ITSAppUsesNonExemptEncryption\":false},\"supportsTablet\":false},\"name\":\"Que Como\",\"orientation\":\"portrait\",\"owner\":\"aguscastaing\",\"platforms\":[\"android\",\"ios\",\"web\"],\"plugins\":[\"./plugins/without-push-entitlement\",\"expo-font\",\"expo-router\",\"expo-web-browser\",[\"expo-notifications\",{\"color\":\"#c2511d\"}],[\"expo-splash-screen\",{\"backgroundColor\":\"#ffffff\",\"dark\":{\"backgroundColor\":\"#101114\",\"image\":\"./assets/images/splash-icon-dark.png\"},\"image\":\"./assets/images/splash-icon.png\",\"imageWidth\":120}]],\"runtimeVersion\":{\"policy\":\"appVersion\"},\"scheme\":\"quecomo\",\"sdkVersion\":\"58.0.0\",\"slug\":\"que-como\",\"updates\":{\"url\":\"https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"userInterfaceStyle\":\"automatic\",\"web\":{\"favicon\":\"./assets/images/favicon.png\",\"output\":\"single\"}}",
+        "contents": "{\"android\":{\"adaptiveIcon\":{\"backgroundColor\":\"#c2511d\",\"foregroundImage\":\"./assets/images/adaptive-icon.png\"},\"package\":\"ar.quecomo.app\",\"predictiveBackGestureEnabled\":false},\"backgroundColor\":\"#ffffff\",\"experiments\":{\"reactCompiler\":true,\"typedRoutes\":false},\"extra\":{\"eas\":{\"projectId\":\"3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"router\":{\"asyncRoutes\":{\"web\":true}}},\"icon\":\"./assets/images/icon.png\",\"ios\":{\"bundleIdentifier\":\"ar.quecomo.app\",\"infoPlist\":{\"CFBundleDevelopmentRegion\":\"es\",\"CFBundleDisplayName\":\"Qué Como\",\"CFBundleLocalizations\":[\"es\"],\"ITSAppUsesNonExemptEncryption\":false},\"supportsTablet\":false},\"name\":\"Que Como\",\"orientation\":\"portrait\",\"owner\":\"aguscastaing\",\"platforms\":[\"android\",\"ios\",\"web\"],\"plugins\":[\"./plugins/without-push-entitlement\",\"expo-font\",\"expo-router\",\"expo-web-browser\",[\"expo-notifications\",{\"color\":\"#c2511d\"}],[\"expo-splash-screen\",{\"backgroundColor\":\"#ffffff\",\"dark\":{\"backgroundColor\":\"#101114\",\"image\":\"./assets/images/splash-icon-dark.png\"},\"image\":\"./assets/images/splash-icon.png\",\"imageWidth\":120}]],\"runtimeVersion\":{\"policy\":\"appVersion\"},\"scheme\":\"quecomo\",\"sdkVersion\":\"58.0.0\",\"slug\":\"que-como\",\"updates\":{\"url\":\"https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"userInterfaceStyle\":\"automatic\",\"web\":{\"favicon\":\"./assets/images/favicon.png\",\"output\":\"single\"}}",
         "reasons": [
           "expoConfig"
         ],
-        "hash": "be92c6588b27477da2fde948446f023a955e217b"
+        "hash": "58876734e967da2bb375a4f1872147539da548a8"
       },
       {
         "type": "contents",
@@ -526,7 +526,7 @@
         "hash": "3d79b024d068c716345e84d76f6e2801dcaa2bda"
       }
     ],
-    "hash": "6271c9e8aa2916d1a65ebba3dd3a5707a7b24850"
+    "hash": "79e921b210c78b75de4f4d11d1e477746561196f"
   },
   "android": {
     "sources": [
@@ -594,11 +594,11 @@
       {
         "type": "contents",
         "id": "expoConfig",
-        "contents": "{\"android\":{\"adaptiveIcon\":{\"backgroundColor\":\"#c2511d\",\"foregroundImage\":\"./assets/images/adaptive-icon.png\"},\"package\":\"ar.quecomo.app\",\"predictiveBackGestureEnabled\":false},\"backgroundColor\":\"#ffffff\",\"experiments\":{\"reactCompiler\":true,\"typedRoutes\":false},\"extra\":{\"eas\":{\"projectId\":\"3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"router\":{\"asyncRoutes\":{\"web\":true}}},\"icon\":\"./assets/images/icon.png\",\"ios\":{\"bundleIdentifier\":\"ar.quecomo.app\",\"infoPlist\":{\"CFBundleDevelopmentRegion\":\"es\",\"CFBundleDisplayName\":\"Qué Como\",\"ITSAppUsesNonExemptEncryption\":false},\"supportsTablet\":false},\"name\":\"Que Como\",\"orientation\":\"portrait\",\"owner\":\"aguscastaing\",\"platforms\":[\"android\",\"ios\",\"web\"],\"plugins\":[\"./plugins/without-push-entitlement\",\"expo-font\",\"expo-router\",\"expo-web-browser\",[\"expo-notifications\",{\"color\":\"#c2511d\"}],[\"expo-splash-screen\",{\"backgroundColor\":\"#ffffff\",\"dark\":{\"backgroundColor\":\"#101114\",\"image\":\"./assets/images/splash-icon-dark.png\"},\"image\":\"./assets/images/splash-icon.png\",\"imageWidth\":120}]],\"runtimeVersion\":{\"policy\":\"appVersion\"},\"scheme\":\"quecomo\",\"sdkVersion\":\"58.0.0\",\"slug\":\"que-como\",\"updates\":{\"url\":\"https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"userInterfaceStyle\":\"automatic\",\"web\":{\"favicon\":\"./assets/images/favicon.png\",\"output\":\"single\"}}",
+        "contents": "{\"android\":{\"adaptiveIcon\":{\"backgroundColor\":\"#c2511d\",\"foregroundImage\":\"./assets/images/adaptive-icon.png\"},\"package\":\"ar.quecomo.app\",\"predictiveBackGestureEnabled\":false},\"backgroundColor\":\"#ffffff\",\"experiments\":{\"reactCompiler\":true,\"typedRoutes\":false},\"extra\":{\"eas\":{\"projectId\":\"3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"router\":{\"asyncRoutes\":{\"web\":true}}},\"icon\":\"./assets/images/icon.png\",\"ios\":{\"bundleIdentifier\":\"ar.quecomo.app\",\"infoPlist\":{\"CFBundleDevelopmentRegion\":\"es\",\"CFBundleDisplayName\":\"Qué Como\",\"CFBundleLocalizations\":[\"es\"],\"ITSAppUsesNonExemptEncryption\":false},\"supportsTablet\":false},\"name\":\"Que Como\",\"orientation\":\"portrait\",\"owner\":\"aguscastaing\",\"platforms\":[\"android\",\"ios\",\"web\"],\"plugins\":[\"./plugins/without-push-entitlement\",\"expo-font\",\"expo-router\",\"expo-web-browser\",[\"expo-notifications\",{\"color\":\"#c2511d\"}],[\"expo-splash-screen\",{\"backgroundColor\":\"#ffffff\",\"dark\":{\"backgroundColor\":\"#101114\",\"image\":\"./assets/images/splash-icon-dark.png\"},\"image\":\"./assets/images/splash-icon.png\",\"imageWidth\":120}]],\"runtimeVersion\":{\"policy\":\"appVersion\"},\"scheme\":\"quecomo\",\"sdkVersion\":\"58.0.0\",\"slug\":\"que-como\",\"updates\":{\"url\":\"https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"userInterfaceStyle\":\"automatic\",\"web\":{\"favicon\":\"./assets/images/favicon.png\",\"output\":\"single\"}}",
         "reasons": [
           "expoConfig"
         ],
-        "hash": "be92c6588b27477da2fde948446f023a955e217b"
+        "hash": "58876734e967da2bb375a4f1872147539da548a8"
       },
       {
         "type": "contents",
@@ -1035,6 +1035,6 @@
         "hash": "3d79b024d068c716345e84d76f6e2801dcaa2bda"
       }
     ],
-    "hash": "ae52057d55c629dac5242836b917a09eee17cce9"
+    "hash": "e58b731ba7ed34c15dc33928318a6e823660d6ec"
   }
 }
