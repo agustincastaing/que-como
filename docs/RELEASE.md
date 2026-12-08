@@ -53,7 +53,7 @@ pnpm ota:rollback:prod "reason"         # App Store
 ## Adoption
 
 ```bash
-pnpm exec eas channel:insights --channel production --runtime-version 0.1.0   # who runs what on the channel
+pnpm exec eas channel:insights --channel production --runtime-version 1.0.0   # who runs what on the channel
 pnpm exec eas update:list --branch production --platform ios --limit 5        # group ids
 pnpm exec eas update:insights <group> --platform ios                          # launches, crashes and users of a group
 ```
