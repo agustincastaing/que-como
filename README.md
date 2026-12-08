@@ -24,7 +24,6 @@
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/shopping.png" width="230" alt="Shopping list with the total at Coto against the weekly budget"> | <img src="docs/screenshots/compare.png" width="230" alt="The same cart priced at seven supermarket chains"> | <img src="docs/screenshots/best-day.png" width="230" alt="Card showing which day a bank promo makes the shop cheaper"> |
 
-The app speaks Rioplatense Spanish, because that is who it is for. The docs are in English; the promos pipeline under `services/promos` is commented in Spanish.
 
 ## What it does
 
