@@ -1,0 +1,1295 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-11-01T12:00:00-03:00",
+ "staleAfter": "2026-11-04T12:00:00-03:00",
+ "sources": [
+  {
+   "id": "coto-multicanal",
+   "ok": true,
+   "lastOkAt": "2026-11-01T12:00:00-03:00",
+   "count": 5
+  },
+  {
+   "id": "carrefour-bp",
+   "ok": true,
+   "lastOkAt": "2026-11-01T12:00:00-03:00",
+   "count": 3
+  },
+  {
+   "id": "dia-runtime",
+   "ok": true,
+   "lastOkAt": "2026-11-01T12:00:00-03:00",
+   "count": 2
+  },
+  {
+   "id": "cencosud-jn",
+   "ok": true,
+   "lastOkAt": "2026-11-01T12:00:00-03:00",
+   "count": 3
+  },
+  {
+   "id": "changomas-gdn",
+   "ok": true,
+   "lastOkAt": "2026-11-01T12:00:00-03:00",
+   "count": 2
+  },
+  {
+   "id": "modo-pages",
+   "ok": true,
+   "lastOkAt": "2026-11-01T12:00:00-03:00",
+   "count": 6
+  }
+ ],
+ "issuers": [
+  {
+   "id": "bna",
+   "name": "Banco Nación",
+   "short": "BN",
+   "color": "#2c6a91",
+   "kind": "banco",
+   "aliases": [
+    "Nación",
+    "BNA",
+    "BNA+"
+   ],
+   "popularity": 100,
+   "worksWith": [
+    "modo",
+    "bnamas"
+   ],
+   "logo": "logos/bna.png"
+  },
+  {
+   "id": "provincia",
+   "name": "Banco Provincia",
+   "short": "BP",
+   "color": "#3f7a52",
+   "kind": "banco",
+   "aliases": [
+    "Provincia",
+    "BAPRO"
+   ],
+   "popularity": 95,
+   "worksWith": [
+    "modo",
+    "cuentadni"
+   ],
+   "logo": "logos/provincia.png"
+  },
+  {
+   "id": "galicia",
+   "name": "Banco Galicia",
+   "short": "GA",
+   "color": "#b0602a",
+   "kind": "banco",
+   "aliases": [
+    "Galicia"
+   ],
+   "popularity": 90,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/galicia.png"
+  },
+  {
+   "id": "santander",
+   "name": "Santander",
+   "short": "SA",
+   "color": "#c0392b",
+   "kind": "banco",
+   "aliases": [
+    "Santander Río"
+   ],
+   "popularity": 85,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/santander.png"
+  },
+  {
+   "id": "bbva",
+   "name": "BBVA",
+   "short": "BB",
+   "color": "#1f4aa8",
+   "kind": "banco",
+   "aliases": [
+    "Francés",
+    "BBVA Francés"
+   ],
+   "popularity": 80,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/bbva.png"
+  },
+  {
+   "id": "macro",
+   "name": "Banco Macro",
+   "short": "MA",
+   "color": "#4b5a99",
+   "kind": "banco",
+   "aliases": [
+    "Macro"
+   ],
+   "popularity": 75,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/macro.png"
+  },
+  {
+   "id": "ciudad",
+   "name": "Banco Ciudad",
+   "short": "CI",
+   "color": "#4f7f8e",
+   "kind": "banco",
+   "aliases": [
+    "Ciudad"
+   ],
+   "popularity": 70,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/ciudad.png"
+  },
+  {
+   "id": "icbc",
+   "name": "ICBC",
+   "short": "IC",
+   "color": "#9b3343",
+   "kind": "banco",
+   "aliases": [],
+   "popularity": 65,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/icbc.png"
+  },
+  {
+   "id": "credicoop",
+   "name": "Banco Credicoop",
+   "short": "CR",
+   "color": "#2f7a6a",
+   "kind": "banco",
+   "aliases": [
+    "Credicoop"
+   ],
+   "popularity": 50,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/credicoop.png"
+  },
+  {
+   "id": "supervielle",
+   "name": "Supervielle",
+   "short": "SU",
+   "color": "#a1324b",
+   "kind": "banco",
+   "aliases": [],
+   "popularity": 45,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/supervielle.png"
+  },
+  {
+   "id": "hipotecario",
+   "name": "Banco Hipotecario",
+   "short": "HI",
+   "color": "#e07020",
+   "kind": "banco",
+   "aliases": [
+    "Hipotecario"
+   ],
+   "popularity": 40,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/hipotecario.png"
+  },
+  {
+   "id": "patagonia",
+   "name": "Banco Patagonia",
+   "short": "PA",
+   "color": "#1c5d8f",
+   "kind": "banco",
+   "aliases": [
+    "Patagonia"
+   ],
+   "popularity": 35,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/patagonia.png"
+  },
+  {
+   "id": "comafi",
+   "name": "Banco Comafi",
+   "short": "CO",
+   "color": "#34508f",
+   "kind": "banco",
+   "aliases": [
+    "Comafi"
+   ],
+   "popularity": 30,
+   "worksWith": [
+    "modo"
+   ],
+   "logo": "logos/comafi.png"
+  },
+  {
+   "id": "modo",
+   "name": "MODO",
+   "short": "MO",
+   "color": "#22685f",
+   "kind": "billetera",
+   "aliases": [],
+   "popularity": 100,
+   "logo": "logos/modo.png"
+  },
+  {
+   "id": "mercadopago",
+   "name": "Mercado Pago",
+   "short": "MP",
+   "color": "#3d7cc9",
+   "kind": "billetera",
+   "aliases": [
+    "MP",
+    "Mercadopago"
+   ],
+   "popularity": 95,
+   "logo": "logos/mercadopago.png"
+  },
+  {
+   "id": "cuentadni",
+   "name": "Cuenta DNI",
+   "short": "DNI",
+   "color": "#55703a",
+   "kind": "billetera",
+   "aliases": [
+    "DNI",
+    "Provincia"
+   ],
+   "popularity": 90,
+   "logo": "logos/cuentadni.png"
+  },
+  {
+   "id": "naranjax",
+   "name": "Naranja X",
+   "short": "NX",
+   "color": "#b0702a",
+   "kind": "billetera",
+   "aliases": [
+    "Naranja"
+   ],
+   "popularity": 80,
+   "logo": "logos/naranjax.png"
+  },
+  {
+   "id": "uala",
+   "name": "Ualá",
+   "short": "UA",
+   "color": "#6c6fb5",
+   "kind": "billetera",
+   "aliases": [
+    "Uala"
+   ],
+   "popularity": 70,
+   "logo": "logos/uala.png"
+  },
+  {
+   "id": "personalpay",
+   "name": "Personal Pay",
+   "short": "PP",
+   "color": "#5a4a9c",
+   "kind": "billetera",
+   "aliases": [
+    "Personal"
+   ],
+   "popularity": 60,
+   "logo": "logos/personalpay.png"
+  },
+  {
+   "id": "bnamas",
+   "name": "BNA+",
+   "short": "B+",
+   "color": "#2c6a91",
+   "kind": "billetera",
+   "aliases": [
+    "BNA Más",
+    "Nación"
+   ],
+   "popularity": 50,
+   "logo": "logos/bnamas.png"
+  },
+  {
+   "id": "tarjeta-carrefour",
+   "name": "Tarjeta Carrefour",
+   "short": "TC",
+   "color": "#1e4b9b",
+   "kind": "tarjeta-de-tienda",
+   "aliases": [
+    "Carrefour"
+   ],
+   "popularity": 50,
+   "logo": "logos/tarjeta-carrefour.png"
+  }
+ ],
+ "promos": [
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "coto-modo-martes",
+   "stores": [
+    "coto"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    2
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 25
+   },
+   "requires": [
+    {
+     "via": "modo",
+     "how": "qr"
+    }
+   ],
+   "title": "25 % con MODO",
+   "conditions": [
+    "Pagando con QR de MODO, cualquier banco adherido.",
+    "Solo en sucursales.",
+    "Sin tope de reintegro."
+   ],
+   "legalUrl": "https://www.coto.com.ar/descuentos",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "coto-multicanal",
+     "url": "https://www.coto.com.ar/descuentos",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "billetera",
+     "id": "modo-pages",
+     "url": "https://www.modo.com.ar/promos/coto-noviembre26",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 7500,
+     "period": "mes",
+     "per": "cuit"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice",
+    "stacksWith": [
+     "coto-modo-martes"
+    ]
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "coto-bna-extra-martes",
+   "stores": [
+    "coto"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    2
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 10
+   },
+   "requires": [
+    {
+     "issuers": [
+      "bna"
+     ],
+     "via": "modo",
+     "networks": [
+      "mastercard"
+     ]
+    }
+   ],
+   "title": "10 % con BNA+",
+   "conditions": [
+    "Con Mastercard de BNA, pagando con QR de MODO desde BNA+.",
+    "Se suma al 25 % de MODO.",
+    "Solo en sucursales."
+   ],
+   "legalUrl": "https://www.coto.com.ar/descuentos",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "coto-multicanal",
+     "url": "https://www.coto.com.ar/descuentos",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "media"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 30000,
+     "period": "semana",
+     "per": "cuenta"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "coto-ciudad-lunes",
+   "stores": [
+    "coto"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    1
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 25
+   },
+   "requires": [
+    {
+     "issuers": [
+      "ciudad"
+     ],
+     "via": "modo"
+    }
+   ],
+   "title": "25 % con Banco Ciudad",
+   "conditions": [
+    "Pagando con QR de MODO desde Banco Ciudad.",
+    "Solo en sucursales."
+   ],
+   "legalUrl": "https://www.coto.com.ar/descuentos",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "coto-multicanal",
+     "url": "https://www.coto.com.ar/descuentos",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "banco",
+     "id": "ciudad-beneficios",
+     "url": "https://www.bancociudad.com.ar/beneficios",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "coto-mercadopago-finde",
+   "stores": [
+    "coto"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    6,
+    0
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "requires": [
+    {
+     "issuers": [
+      "mercadopago"
+     ]
+    },
+    {
+     "via": "mercadopago"
+    }
+   ],
+   "title": "20 % con Mercado Pago",
+   "conditions": [
+    "Pagando con QR de Mercado Pago.",
+    "Solo en sucursales."
+   ],
+   "legalUrl": "https://www.coto.com.ar/descuentos",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "coto-multicanal",
+     "url": "https://www.coto.com.ar/descuentos",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "media"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 3000,
+     "period": "semana",
+     "per": "persona"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "coto-naranjax-martes",
+   "stores": [
+    "coto"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    2
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "requires": [
+    {
+     "issuers": [
+      "naranjax"
+     ]
+    }
+   ],
+   "title": "20 % con Naranja X",
+   "conditions": [
+    "Pagando con Naranja X (dinero en cuenta o tarjeta).",
+    "También en Coto Digital.",
+    "El porcentaje y el tope cambian según tu plan: 20 % es el mínimo."
+   ],
+   "legalUrl": "https://www.coto.com.ar/descuentos",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "coto-multicanal",
+     "url": "https://www.coto.com.ar/descuentos",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "media"
+  },
+  {
+   "excludes": [
+    "bebidas-alcoholicas"
+   ],
+   "caps": [
+    {
+     "amount": 20000,
+     "period": "mes",
+     "per": "banco"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": true,
+    "exclusiveGroup": "modo-dia"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "dia-modo-vie-sab",
+   "stores": [
+    "dia"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    5,
+    6
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "minPurchase": 35000,
+   "requires": [
+    {
+     "via": "modo",
+     "how": "qr"
+    }
+   ],
+   "title": "20 % con MODO",
+   "conditions": [
+    "Pagando con MODO, cualquier banco adherido.",
+    "Compra mínima de $ 35.000.",
+    "Tope de $ 20.000 por mes y por banco.",
+    "Vale también en Día Online."
+   ],
+   "legalUrl": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "dia-runtime",
+     "url": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "billetera",
+     "id": "modo-pages",
+     "url": "https://www.modo.com.ar/promos/superdia-noviembre26",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "banco",
+     "id": "bbva-communications",
+     "url": "https://go.bbva.com.ar/",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "dia-cuentadni-lunes",
+   "stores": [
+    "dia"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    1
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 10
+   },
+   "requires": [
+    {
+     "issuers": [
+      "cuentadni"
+     ]
+    },
+    {
+     "via": "cuentadni"
+    }
+   ],
+   "title": "10 % con Cuenta DNI",
+   "conditions": [
+    "Solo en sucursales.",
+    "Sin tope."
+   ],
+   "legalUrl": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+   "sources": [
+    {
+     "kind": "banco",
+     "id": "cuentadni-beneficios",
+     "url": "https://www.bancoprovincia.com.ar/cuentadni",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "baja"
+  },
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "dia-mercadopago-miercoles",
+   "stores": [
+    "dia"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    3
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 15
+   },
+   "requires": [
+    {
+     "issuers": [
+      "mercadopago"
+     ]
+    }
+   ],
+   "title": "15 % con Mercado Pago",
+   "conditions": [
+    "Pagando con Mercado Pago.",
+    "Los legales publicados son de octubre: puede haber cambiado."
+   ],
+   "legalUrl": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "dia-runtime",
+     "url": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "baja"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 25000,
+     "period": "mes",
+     "per": "banco"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice",
+    "exclusiveGroup": "modo-changomas"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "changomas-modo-lunes",
+   "stores": [
+    "changomas"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    1
+   ],
+   "dates": [
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-16",
+    "2026-11-23",
+    "2026-11-30"
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "minPurchase": 75000,
+   "requires": [
+    {
+     "via": "modo",
+     "how": "qr"
+    }
+   ],
+   "title": "20 % con MODO",
+   "conditions": [
+    "Pagando con MODO, cualquier banco adherido.",
+    "Compra mínima de $ 75.000.",
+    "Tope de $ 25.000 por mes y por banco.",
+    "También en masonline.com.ar."
+   ],
+   "legalUrl": "https://www.masonline.com.ar/promociones-bancarias",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "changomas-gdn",
+     "url": "https://www.masonline.com.ar/promociones-bancarias",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "billetera",
+     "id": "modo-pages",
+     "url": "https://www.modo.com.ar/promos/changomas-noviembre26",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 15000,
+     "period": "semana",
+     "per": "cuit"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "changomas-bna-miercoles",
+   "stores": [
+    "changomas"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    3
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 35
+   },
+   "requires": [
+    {
+     "issuers": [
+      "bna"
+     ],
+     "kinds": [
+      "credito"
+     ],
+     "via": "modo"
+    }
+   ],
+   "title": "35 % con BNA crédito",
+   "conditions": [
+    "Con crédito de BNA, pagando con MODO desde BNA+.",
+    "Solo en sucursales."
+   ],
+   "legalUrl": "https://www.masonline.com.ar/promociones-bancarias",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "changomas-gdn",
+     "url": "https://www.masonline.com.ar/promociones-bancarias",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "media"
+  },
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": false
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "en-el-acto",
+   "id": "carrefour-tarjeta-carrefour",
+   "stores": [
+    "carrefour"
+   ],
+   "channels": [
+    "online"
+   ],
+   "weekdays": [
+    1,
+    3,
+    5,
+    6,
+    0
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 15
+   },
+   "requires": [
+    {
+     "issuers": [
+      "tarjeta-carrefour"
+     ],
+     "kinds": [
+      "credito"
+     ]
+    }
+   ],
+   "title": "15 % con Tarjeta Carrefour",
+   "conditions": [
+    "Con la Tarjeta Carrefour de crédito.",
+    "Se descuenta al pagar, en carrefour.com.ar.",
+    "No se suma a otras ofertas.",
+    "Sin tope."
+   ],
+   "legalUrl": "https://www.carrefour.com.ar/descuentos-bancarios",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "carrefour-bp",
+     "url": "https://www.carrefour.com.ar/descuentos-bancarios",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "en-el-acto",
+   "id": "carrefour-cuentadni-miercoles",
+   "stores": [
+    "carrefour"
+   ],
+   "channels": [
+    "sucursal"
+   ],
+   "weekdays": [
+    3
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 10
+   },
+   "minPurchase": 15000,
+   "requires": [
+    {
+     "issuers": [
+      "cuentadni"
+     ]
+    }
+   ],
+   "title": "10 % con Cuenta DNI",
+   "conditions": [
+    "Solo en sucursales."
+   ],
+   "legalUrl": "https://www.carrefour.com.ar/descuentos-bancarios",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "carrefour-bp",
+     "url": "https://www.carrefour.com.ar/descuentos-bancarios",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "media"
+  },
+  {
+   "excludes": [],
+   "caps": [],
+   "stacking": {
+    "withStoreOffers": "no-dice"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "en-el-acto",
+   "id": "carrefour-galicia-cuotas",
+   "stores": [
+    "carrefour"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [],
+   "benefit": {
+    "type": "cuotas",
+    "count": 3
+   },
+   "requires": [
+    {
+     "issuers": [
+      "galicia"
+     ],
+     "kinds": [
+      "credito"
+     ]
+    }
+   ],
+   "title": "3 cuotas sin interés con Galicia",
+   "conditions": [
+    "Con crédito Galicia.",
+    "No baja el total: lo pagás en 3 cuotas."
+   ],
+   "legalUrl": "https://www.carrefour.com.ar/descuentos-bancarios",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "carrefour-bp",
+     "url": "https://www.carrefour.com.ar/descuentos-bancarios",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "media"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 25000,
+     "period": "mes",
+     "per": "banco"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice",
+    "exclusiveGroup": "modo-jumbo"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "jumbo-modo",
+   "stores": [
+    "jumbo"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    2,
+    4
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "minPurchase": 100000,
+   "requires": [
+    {
+     "via": "modo",
+     "how": "qr"
+    }
+   ],
+   "title": "20 % con MODO",
+   "conditions": [
+    "Pagando con MODO, cualquier banco adherido.",
+    "Compra mínima de $ 100.000.",
+    "Tope de $ 25.000 por mes y por banco."
+   ],
+   "legalUrl": "https://www.jumbo.com.ar/descuentos-del-dia",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "cencosud-jn",
+     "url": "https://www.jumbo.com.ar/descuentos-del-dia",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "billetera",
+     "id": "modo-pages",
+     "url": "https://www.modo.com.ar/promos/jumbo-noviembre26",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 25000,
+     "period": "mes",
+     "per": "banco"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice",
+    "exclusiveGroup": "modo-disco"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "disco-modo",
+   "stores": [
+    "disco"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    5,
+    6
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "minPurchase": 100000,
+   "requires": [
+    {
+     "via": "modo",
+     "how": "qr"
+    }
+   ],
+   "title": "20 % con MODO",
+   "conditions": [
+    "Pagando con MODO, cualquier banco adherido.",
+    "Compra mínima de $ 100.000.",
+    "Tope de $ 25.000 por mes y por banco."
+   ],
+   "legalUrl": "https://www.disco.com.ar/descuentos-del-dia",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "cencosud-jn",
+     "url": "https://www.disco.com.ar/descuentos-del-dia",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "billetera",
+     "id": "modo-pages",
+     "url": "https://www.modo.com.ar/promos/disco-noviembre26",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  },
+  {
+   "excludes": [],
+   "caps": [
+    {
+     "amount": 25000,
+     "period": "mes",
+     "per": "banco"
+    }
+   ],
+   "stacking": {
+    "withStoreOffers": "no-dice",
+    "exclusiveGroup": "modo-vea"
+   },
+   "validFrom": "2026-11-01",
+   "validTo": "2026-11-30",
+   "verifiedAt": "2026-11-01T12:00:00-03:00",
+   "settlement": "reintegro",
+   "refundWithinDays": 30,
+   "id": "vea-modo",
+   "stores": [
+    "vea"
+   ],
+   "channels": [
+    "sucursal",
+    "online"
+   ],
+   "weekdays": [
+    5
+   ],
+   "benefit": {
+    "type": "porcentaje",
+    "pct": 20
+   },
+   "minPurchase": 100000,
+   "requires": [
+    {
+     "via": "modo",
+     "how": "qr"
+    }
+   ],
+   "title": "20 % con MODO",
+   "conditions": [
+    "Pagando con MODO, cualquier banco adherido.",
+    "Compra mínima de $ 100.000.",
+    "Tope de $ 25.000 por mes y por banco."
+   ],
+   "legalUrl": "https://www.vea.com.ar/descuentos-del-dia",
+   "sources": [
+    {
+     "kind": "cadena",
+     "id": "cencosud-jn",
+     "url": "https://www.vea.com.ar/descuentos-del-dia",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    },
+    {
+     "kind": "billetera",
+     "id": "modo-pages",
+     "url": "https://www.modo.com.ar/promos/vea-noviembre26",
+     "fetchedAt": "2026-11-01T12:00:00-03:00",
+     "textHash": ""
+    }
+   ],
+   "confidence": "alta"
+  }
+ ]
+}

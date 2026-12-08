@@ -1,0 +1,30 @@
+name: Checks
+description: Typecheck, tests, catálogo y huella nativa. Lo mismo bloquea un PR y un OTA.
+
+# One list of gates for ci.yml (on every PR) and ota.yml (right before
+# publishing). CI only runs on PRs and nothing forces a green PR
+# (no branch ruleset is set up), so a red PR can still be merged or a commit pushed straight to
+# staging/main: the OTA job has to re-check on its own. Steps run in order and
+# a failing one fails the job, so nothing after this action runs.
+runs:
+  using: composite
+  steps:
+    - name: Typecheck
+      shell: bash
+      run: pnpm typecheck
+
+    - name: Tests
+      shell: bash
+      run: pnpm test --ci
+
+    # Allergens and Sin TACC: an error here is a safety bug, not a lint.
+    - name: Validate catalog
+      shell: bash
+      run: pnpm validate
+
+    # runtimeVersion follows app.json "version", so this is the only thing
+    # that says "this change touches native": bump the version and plan a
+    # build, or an OTA lands native-incompatible JS on the TestFlight build.
+    - name: Native fingerprint
+      shell: bash
+      run: pnpm fingerprint:check

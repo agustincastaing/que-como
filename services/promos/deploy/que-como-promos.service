@@ -1,0 +1,16 @@
+[Unit]
+Description=Qué Como: una corrida del pipeline del feed de promos
+Documentation=https://github.com/agustincastaing/que-como/blob/main/services/promos/README.md
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=agustin
+Group=agustin
+WorkingDirectory=/home/agustin/apps/que-como-datos/deploy
+ExecStart=/usr/bin/docker compose run --rm --no-TTY pipeline
+TimeoutStartSec=20min
+Nice=10
+SyslogIdentifier=que-como-promos

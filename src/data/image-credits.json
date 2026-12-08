@@ -1,0 +1,322 @@
+{
+  "milanesas-con-pure": {
+    "author": "Valeria Boltneva",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/pork-chop-and-potatoes-17628617/",
+    "match": "close",
+    "notes": "Chicken cutlet (breaded) on mashed potato; no beef milanesa with puré available. Stand-in."
+  },
+  "milanesas-de-pollo-con-ensalada": {
+    "author": "Novkov Visuals",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/crispy-schnitzel-with-fresh-salad-on-plate-34636425/",
+    "match": "exact"
+  },
+  "milanesas-de-berenjena": {
+    "author": "Valeria Boltneva",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/dinner-served-on-a-plate-in-a-restaurant-18058357/",
+    "match": "close",
+    "notes": "Breaded vegetarian cutlet with carrot/sprout salad; no breaded-eggplant photo found. Visual stand-in."
+  },
+  "suprema-napolitana-con-papas": {
+    "author": "Sergei Starostin",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/chicken-parmigiana-with-french-fries-served-34902480/",
+    "match": "exact"
+  },
+  "pastel-de-papa": {
+    "author": "Caio Niceas",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-cheese-topped-baked-casserole-in-yellow-pot-36580990/",
+    "match": "close",
+    "notes": "Golden baked potato/cheese casserole in a cazuela; no good free shepherd's-pie photo found."
+  },
+  "tarta-de-jamon-y-queso": {
+    "author": "Antoni Shkraba",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/sliced-pie-on-white-ceramic-plate-5852265/",
+    "match": "exact"
+  },
+  "tarta-de-verdura": {
+    "author": "Nano Erdozain",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-homemade-spinach-quiche-slice-29538421/",
+    "match": "exact",
+    "notes": "Spinach-and-cheese quiche slice (acelga ≈ espinaca)."
+  },
+  "tarta-de-zapallitos": {
+    "author": "Jacob Thomas",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/brown-pie-on-white-ceramic-plate-6060956/",
+    "match": "exact"
+  },
+  "tarta-de-atun": {
+    "author": "Alesia Kozik",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-an-italian-pizza-6072095/",
+    "match": "close",
+    "notes": "Fish (salmon) and cherry tomato quiche; tuna pie not available. Same look."
+  },
+  "empanadas-de-carne": {
+    "author": "Daniel Torobekov",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-delicious-empanadas-on-wooden-chopping-board-13689920/",
+    "match": "exact"
+  },
+  "guiso-de-lentejas": {
+    "author": "Vural Yavas",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/rustic-lentil-stew-with-red-bell-peppers-35646479/",
+    "match": "exact"
+  },
+  "locro": {
+    "author": "Oriana Fotos",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-bowl-of-healthy-meal-5268849/",
+    "match": "close",
+    "notes": "Corn-on-the-cob, potato and meat stew in a bowl; visual match to locro."
+  },
+  "humita-en-olla": {
+    "author": "Max Griss",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/a-mouthwatering-corn-soup-6693174/",
+    "match": "close",
+    "notes": "Creamy corn chowder with corn kernels and croutons; stand-in for creamy corn stew."
+  },
+  "estofado-de-carne": {
+    "author": "IARA MELO",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/savory-brazilian-beef-stew-with-potatoes-30635686/",
+    "match": "exact"
+  },
+  "fideos-con-tuco": {
+    "author": "Gu Ko",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-spaghetti-bolognese-with-fresh-herbs-31637792/",
+    "match": "exact"
+  },
+  "noquis-con-filetto": {
+    "author": "Max Griss",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/food-on-dish-12041931/",
+    "match": "exact"
+  },
+  "ravioles-con-salsa-rosa": {
+    "author": "Nadin Sh",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/ravioli-served-in-sauce-with-cream-18674110/",
+    "match": "close",
+    "notes": "Ravioli in creamy orange (rosé-like) sauce with burrata dollops."
+  },
+  "fideos-con-pesto": {
+    "author": "Daniele Sgura",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-pesto-pasta-on-a-plate-4162492/",
+    "match": "exact"
+  },
+  "fideos-con-brocoli": {
+    "author": "Livilla Latini",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/pasta-broccoli-27850107/",
+    "match": "exact"
+  },
+  "lasagna-de-carne": {
+    "author": "Augusto Carneiro Junior",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-cheese-and-meat-lasagna-on-plate-31119092/",
+    "match": "exact"
+  },
+  "canelones-de-verdura": {
+    "author": "Alexey Demidov",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/photograph-of-a-dish-with-tomato-sauce-12409905/",
+    "match": "close",
+    "notes": "Spinach cannelloni, but with tomato sauce instead of salsa blanca."
+  },
+  "pollo-al-horno-con-papas": {
+    "author": "Rinat Askarov",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/roasted-chicken-leg-with-herb-potatoes-30578207/",
+    "match": "exact"
+  },
+  "pollo-al-verdeo-con-arroz": {
+    "author": "Shameel mukkath",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/a-plate-of-chicken-and-rice-with-tomatoes-and-herbs-15058966/",
+    "match": "close",
+    "notes": "Sliced chicken breast over creamy rice with herbs/parmesan; no scallion sauce."
+  },
+  "pollo-a-la-mostaza": {
+    "author": "Rafał Nawrocki",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/a-delicious-meal-on-a-plate-8738951/",
+    "match": "close",
+    "notes": "Chicken breast in grain-mustard sauce with mashed vegetables (not specifically pumpkin)."
+  },
+  "arroz-con-pollo": {
+    "author": "Andres Alaniz",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/chicken-with-rice-served-on-plate-21821575/",
+    "match": "exact"
+  },
+  "wok-de-pollo": {
+    "author": "Ana Palade",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/food-in-a-pan-15735597/",
+    "match": "exact"
+  },
+  "fajitas-de-pollo": {
+    "author": "Kevin Kay Agno",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/grilled-chicken-fajita-with-colorful-peppers-33332968/",
+    "match": "close",
+    "notes": "Grilled chicken, peppers and onions on a skillet; no tortillas in frame."
+  },
+  "ensalada-cesar-con-pollo": {
+    "author": "Shameel mukkath",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/vegetable-salad-with-chicken-strips-5639372/",
+    "match": "exact"
+  },
+  "bife-con-ensalada": {
+    "author": "Dmitriy Ganin",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-marbled-beef-steaks-on-plate-7538073/",
+    "match": "exact"
+  },
+  "albondigas-con-arroz": {
+    "author": "Rachel Claire",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/white-rice-and-meat-loafs-in-chili-and-tomato-sauce-5863621/",
+    "match": "exact"
+  },
+  "hamburguesas-caseras": {
+    "author": "Kunal Lakhotia",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-cheeseburger-with-fries-and-sauce-29173097/",
+    "match": "exact"
+  },
+  "tacos-de-carne": {
+    "author": "Chitokan C.",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-photograph-of-a-plate-with-tacos-3264572/",
+    "match": "exact"
+  },
+  "bondiola-con-batatas": {
+    "author": "Sebastian Coman Photography",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-photo-of-fried-meat-3655917/",
+    "match": "close",
+    "notes": "Golden roast pork joint with roasted carrots; no sweet potato."
+  },
+  "merluza-al-horno": {
+    "author": "Nicu Cobasnean",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/fried-fish-with-potatoes-and-lemon-19748960/",
+    "match": "close",
+    "notes": "Pan-fried/roast white fish fillet with roasted potatoes and lemon."
+  },
+  "merluza-a-la-romana": {
+    "author": "Laura Oliveira",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-plated-fish-with-fries-and-salad-34474376/",
+    "match": "close",
+    "notes": "Breaded fish fillet with salad, fries and rice."
+  },
+  "salmon-con-vegetales": {
+    "author": "Cristian Mihaila",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/dish-with-baked-salmon-and-vegetables-14537687/",
+    "match": "exact"
+  },
+  "tortilla-de-papa": {
+    "author": "MikeGz",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/photo-of-a-piece-of-spanish-omelette-14941247/",
+    "match": "exact"
+  },
+  "revuelto-gramajo": {
+    "author": "Gonzalo Acuña",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-of-a-delicious-meal-11867597/",
+    "match": "exact"
+  },
+  "pizza-casera": {
+    "author": "Sophia Carola",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/pizza-with-basil-leaves-13463104/",
+    "match": "exact"
+  },
+  "polenta-con-salsa": {
+    "author": "Costin Cerednicenco",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-romanian-cuisine-with-polenta-and-beef-29716501/",
+    "match": "close",
+    "notes": "Polenta rounds with meat stew in sauce, cream/cheese sauce and tomatoes (mămăligă-style plate)."
+  },
+  "risotto-de-hongos": {
+    "author": "Cristian Mihaila",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/classic-italian-risotto-14537683/",
+    "match": "exact"
+  },
+  "crema-de-calabaza": {
+    "author": "AISHA SHAH",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/creamy-pumpkin-soup-with-croutons-in-white-bowl-33212632/",
+    "match": "exact"
+  },
+  "zapallitos-rellenos": {
+    "author": "Kally Dru",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-of-baked-stuffed-round-zucchini-38501031/",
+    "match": "exact"
+  },
+  "berenjenas-a-la-parmesana": {
+    "author": "Nadin Sh",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/eggplant-parmesan-dish-19295802/",
+    "match": "exact"
+  },
+  "ensalada-de-garbanzos": {
+    "author": "Adrianna CA",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-chickpeas-on-plate-23384616/",
+    "match": "exact"
+  },
+  "hamburguesas-de-lentejas": {
+    "author": "Bert Christiaens",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/tasty-burgers-in-wooden-box-5555667/",
+    "match": "close",
+    "notes": "Veggie burgers in paper wraps with dip; legume patty not confirmed as lentil."
+  },
+  "curry-de-garbanzos": {
+    "author": "Filipp Romanovski",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/curry-soup-in-bowl-17902961/",
+    "match": "close",
+    "notes": "Chickpea, chard and potato curry-style stew with rice on the side."
+  },
+  "bowl-de-quinoa": {
+    "author": "Matthew Baxter",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/colorful-bowl-with-egg-and-vegetables-36071503/",
+    "match": "close",
+    "notes": "Roasted sweet potato, mushroom and quinoa bowl topped with a fried egg."
+  },
+  "salteado-de-tofu": {
+    "author": "Todra Payne",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/colorful-veggie-noodle-stir-fry-close-up-34088263/",
+    "match": "exact"
+  },
+  "guiso-de-arroz": {
+    "author": "Nadin Sh",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/cooked-food-on-white-ceramic-plate-14286683/",
+    "match": "close",
+    "notes": "Rice pilaf with braised beef, tomato and greens."
+  }
+}

@@ -1,0 +1,158 @@
+// The stores' search endpoints are the ones their own websites call from a browser, and the app
+// calls them the same way. See docs/DATA-SOURCES.md.
+export const UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+
+/** Longest a store call may take. */
+export const REQUEST_TIMEOUT_MS = 12_000;
+
+// Runs on the phone: native fetch has no CORS, so the app talks to the stores
+// directly (no proxy server). AbortSignal.timeout isn't in every RN runtime.
+export async function getJson<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
+  const ctrl = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The abort asks the platform's fetch to stop; the deadline is what guarantees the call ends. The
+  // global fetch is expo/fetch (native, SDK 58), and a request that ignored the abort would hang
+  // forever, and with it every caller sharing that search (stores/index.ts), until a relaunch.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      ctrl.abort();
+      reject(new Error(`timeout <- ${url}`));
+    }, REQUEST_TIMEOUT_MS);
+  });
+  const call = (async () => {
+    const res = await fetch(url, {
+      ...init,
+      headers: { "User-Agent": UA, Accept: "application/json", ...(init.headers ?? {}) },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText} <- ${url}`);
+    return (await res.json()) as T;
+  })();
+  try {
+    return await Promise.race([call, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const round2 = (n: number) => Math.round(n * 100) / 100;
+
+// ---------------------------------------------------------------------------
+// Store answers are untrusted input: a schema change, a bad product or a
+// compromised edge must cost one product, never the whole search or a "$ NaN".
+
+/** A price we can add up: a finite number above zero (NaN, null, "1.234" and 0 are not). */
+export const isPrice = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+
+/** A non-empty id from a string or a number field; null otherwise. */
+export function idOf(v: unknown): string | null {
+  if (typeof v === "string") return v.trim() ? v.trim() : null;
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  return null;
+}
+
+export const textOf = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+/**
+ * A link we're willing to open as the store's: https, on exactly `host`, with
+ * no credentials or custom port. Relative paths resolve against the host.
+ * Anything else (another site, http:, javascript:, itms-apps:…) is null.
+ */
+export function storeUrl(raw: unknown, host: string): string | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const u = new URL(raw.trim(), `https://${host}/`);
+    if (u.protocol !== "https:" || u.hostname !== host || u.port || u.username || u.password) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+/** Normalize each product on its own: one that throws or comes back null is skipped, the rest of the search survives. */
+export function normalizeEach<T>(raw: unknown[], normalize: (p: unknown) => T | null): T[] {
+  const out: T[] = [];
+  for (const p of raw) {
+    try {
+      const n = normalize(p);
+      if (n) out.push(n);
+    } catch {}
+  }
+  return out;
+}
+
+/** Pack content from a product name: "Leche 1 L", "Arroz 500 g", "x 200 cc.", "Pack 6 x 1,5 Lts", "Huevos x 12". */
+export function parseContent(name: string): { amount: number; unit: "g" | "ml" | "u" } | null {
+  const s = name.toLowerCase().replace(/(\d),(\d)/g, "$1.$2");
+  const re =
+    /(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|kgs|kgm|kilo|kilos|g|gr|grs|grm|grms|gramos|l|lt|lts|ltr|ltrs|litro|litros|ml|mlt|cc|cm3|cmq)\b\.?/g;
+  let m: RegExpExecArray | null;
+  let last: RegExpExecArray | null = null;
+  while ((m = re.exec(s))) last = m;
+  if (last) {
+    const count = last[1] ? Number(last[1]) : 1;
+    const qty = Number(last[2]) * count;
+    const u = last[3];
+    if (["kg", "kgs", "kgm", "kilo", "kilos"].includes(u)) return { amount: qty * 1000, unit: "g" };
+    if (["g", "gr", "grs", "grm", "grms", "gramos"].includes(u)) return { amount: qty, unit: "g" };
+    if (["l", "lt", "lts", "ltr", "ltrs", "litro", "litros"].includes(u)) return { amount: qty * 1000, unit: "ml" };
+    return { amount: qty, unit: "ml" };
+  }
+  const units = s.match(/(?:x\s*(\d+)\s*(?:u|un|uni|unid|unidades)?\b)|(?:(\d+)\s*(?:u|un|uni|unid|unidades)\b)/);
+  if (units) return { amount: Number(units[1] ?? units[2]), unit: "u" };
+  return null;
+}
+
+export function unitPriceFrom(price: number, content: ReturnType<typeof parseContent>) {
+  if (!content || content.unit === "u") return { unitPrice: price, unit: "un" as const };
+  return { unitPrice: round2(price / (content.amount / 1000)), unit: content.unit === "g" ? ("kg" as const) : ("l" as const) };
+}
+
+
+/**
+ * Tiny in-memory TTL cache, per device: it lives as long as the app's JS
+ * runtime and starts empty on every launch. Each phone talks to the stores
+ * itself, so there is nothing shared between people (no server, no Redis).
+ * What must outlive a restart is persisted on its own (see stores/index.ts).
+ */
+export class TtlCache<V> {
+  private map = new Map<string, { v: V; at: number }>();
+  // Plain fields, not parameter properties: scripts/ run this file with Node's type stripping.
+  private ttlMs: number;
+  private max: number;
+  constructor(ttlMs: number, max = 2000) {
+    this.ttlMs = ttlMs;
+    this.max = max;
+  }
+  get(k: string): V | undefined {
+    const e = this.map.get(k);
+    if (!e) return undefined;
+    if (Date.now() - e.at > this.ttlMs) {
+      this.map.delete(k);
+      return undefined;
+    }
+    return e.v;
+  }
+  set(k: string, v: V) {
+    if (this.map.size >= this.max) this.map.delete(this.map.keys().next().value as string);
+    this.map.set(k, { v, at: Date.now() });
+  }
+  clear() {
+    this.map.clear();
+  }
+}
+
+/** Run async work with bounded concurrency. */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}

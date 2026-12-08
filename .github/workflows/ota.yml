@@ -1,0 +1,124 @@
+name: OTA
+
+# Publishes an over-the-air update on every merge (there is no server to
+# deploy first):
+#
+#   staging → channel "preview"     (TestFlight builds, eas.json profile preview)
+#   main    → channel "production"  (App Store builds, profile production)
+#
+# production promotes the update group already live on preview when the trees
+# match, instead of bundling again (scripts/update-ota.sh). Runbook:
+# docs/RELEASE.md.
+#
+# Needs the EXPO_TOKEN secret: an Expo access token for the account that owns
+# the project in app.json.
+
+on:
+  push:
+    branches: [staging, main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Canal a publicar (preview solo desde staging, production solo desde main)
+        type: choice
+        options: [preview, production]
+        default: preview
+
+# The job only reads the repo; publishing goes through EXPO_TOKEN, not the
+# GitHub token.
+permissions:
+  contents: read
+
+# One group per channel, so a push and a manual dispatch to the same channel
+# serialize. A dispatch from the wrong branch gets a group of its own: it
+# fails in "Resolver canal" anyway, and it must not take a slot in the
+# channel's queue.
+#
+# GitHub keeps one running and one pending run per group; a newer run cancels
+# the pending one (cancel-in-progress: false only protects the running one).
+# With merges A (running), B (pending) and C, B is cancelled. That is
+# harmless because the diff base is the commit live on the channel, not the
+# previous tip of the branch: C checks out a tip that already contains B, and
+# compares it against what A (or whatever is live) left, so B's change ships
+# with C.
+concurrency:
+  group: ota-${{ (github.event_name != 'workflow_dispatch' || (inputs.target == 'preview' && github.ref_name == 'staging') || (inputs.target == 'production' && github.ref_name == 'main')) && (github.ref_name == 'main' && 'production' || 'preview') || format('rechazado-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  ota:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The ref and the input reach bash through env, never interpolated into
+      # the script: a branch name can hold `;`, `$` or quotes.
+      - name: Resolver canal
+        id: env
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            case "$TARGET:$GITHUB_REF_NAME" in
+              preview:staging | production:main) profile="$TARGET" ;;
+              preview:*) echo "::error::preview se publica solo desde staging (elegiste $GITHUB_REF_NAME)"; exit 1 ;;
+              production:*) echo "::error::production se publica solo desde main (elegiste $GITHUB_REF_NAME)"; exit 1 ;;
+              *) echo "::error::Canal desconocido: $TARGET"; exit 1 ;;
+            esac
+          else
+            case "$GITHUB_REF_NAME" in
+              staging) profile=preview ;;
+              main) profile=production ;;
+              *) echo "::error::Rama sin canal mapeado: $GITHUB_REF_NAME"; exit 1 ;;
+            esac
+          fi
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+
+      # Full history: the diff goes against the commit live on the channel,
+      # which can be many merges back. No credentials kept: nothing pushes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Before the diff, not after: asking EAS what is live needs eas-cli,
+      # which comes from the lockfile.
+      - uses: ./.github/actions/setup
+
+      # A change that does not touch the bundle does not deserve every tester
+      # downloading a new one. The base is what EAS says is live on the
+      # channel (scripts/ota-changed.sh has the exclusion list and why).
+      - name: ¿Cambió el bundle?
+        id: diff
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PROFILE: ${{ steps.env.outputs.profile }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::Falta el secret EXPO_TOKEN"
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "publicación manual: publico igual"
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          scripts/ota-changed.sh "$PROFILE"
+
+      # Last guard before shipping JS to installed binaries. A failing check
+      # fails the job, and the publish step below never runs (its `if` carries
+      # an implicit success()).
+      - uses: ./.github/actions/checks
+        if: steps.diff.outputs.changed == 'yes'
+
+      # Through scripts/update-ota.sh so CI and a terminal publish the same
+      # way: it derives the message from HEAD (the PR title of a merge commit)
+      # and, for production, promotes the preview group when the trees match.
+      - name: Publicar el OTA
+        if: steps.diff.outputs.changed == 'yes'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PROFILE: ${{ steps.env.outputs.profile }}
+        run: scripts/update-ota.sh "$PROFILE"

@@ -1,0 +1,10 @@
+# The workflows pin actions to a commit SHA, so nothing moves them unless
+# something proposes the bump. npm dependencies are left out on purpose: Expo
+# pins them per SDK (`npx expo install --fix`).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    target-branch: staging
+    schedule:
+      interval: monthly

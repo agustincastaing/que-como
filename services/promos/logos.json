@@ -1,0 +1,187 @@
+{
+  "bancor": {
+    "color": "#EE622C",
+    "source": "https://www.bancor.com.ar/assets-e2/uploads/thumbnail_favicon_512px_213b5b78c1.png",
+    "kind": "emisor"
+  },
+  "bbva": {
+    "color": "#001491",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b5/cf/8b/b5cf8bc1-e6ff-7c59-4b7f-589ca01d045d/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "bna": {
+    "color": "#00738D",
+    "source": "https://www.bna.com.ar/Images/ico/apple-touch-icon-144.png",
+    "kind": "emisor"
+  },
+  "brubank": {
+    "color": "#6149DA",
+    "source": "https://cdn.prod.website-files.com/63091bbd808ef433808b70cd/6ae0ae81e5f216562920bbde_favicon.png",
+    "kind": "emisor"
+  },
+  "carrefour": {
+    "color": "#005BAA",
+    "source": "https://carrefourar.vtexassets.com/assets/vtex/assets-builder/carrefourar.theme/17.1.1/logo/isotipo___6ef9d993a624c69c95cffe86770b1517.svg",
+    "kind": "cadena"
+  },
+  "cencopay": {
+    "color": "#0600C4",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a0/78/16/a07816cb-c41f-8d40-11d2-15daa3b0b8f8/AppIcon-0-1x_U007emarketing-0-8-0-85-220-0.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "changomas": {
+    "color": "#FF3D00",
+    "source": "https://masonlineprod.vtexassets.com/assets/vtex.file-manager-graphql/images/1f676005-1a66-4379-abe1-e8c39b539f10___3b7e04ce085fbfa38121c0692ad1dd9b.svg",
+    "kind": "cadena"
+  },
+  "ciudad": {
+    "color": "#019ADB",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c6/61/4a/c6614a3e-94d2-b4df-c546-3cdcfd2e1efc/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "columbia": {
+    "color": "#082D74",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/06/41/c0/0641c0b5-9d5c-9eeb-83c0-576de5225e36/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "comafi": {
+    "color": "#02866C",
+    "source": "https://www.comafi.com.ar/icon.svg",
+    "kind": "emisor"
+  },
+  "credicoop": {
+    "color": "#EB6347",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a5/ab/0f/a5ab0fac-a770-5a0f-eb31-33bcd2d6967a/AppIcon-1x_U007emarketing-0-11-0-0-85-220-0.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "cuenta-carrefour": {
+    "color": "#005BAA",
+    "source": "https://carrefourar.vtexassets.com/assets/vtex/assets-builder/carrefourar.theme/17.1.1/logo/isotipo___6ef9d993a624c69c95cffe86770b1517.svg",
+    "kind": "emisor"
+  },
+  "cuentadni": {
+    "color": "#25B3B6",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/97/7a/ba/977aba41-e46a-39c9-d9f2-2c5be16221b2/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "del-sol": {
+    "color": "#E78104",
+    "source": "https://www.masonline.com.ar/_v/gdn-services/attachments/financing-banks/a58230b6-3575-11ef-8452-0affd045eab9/image/LogoId%20%20Banco%20Sol.png",
+    "kind": "emisor"
+  },
+  "disco": {
+    "color": "#FE0102",
+    "source": "https://discoargentina.vtexassets.com/assets/vtex.file-manager-graphql/images/bd790034-1117-4263-90e5-04f3f5a27503___ab950355900559ccc0bc0cb131364561.png",
+    "kind": "cadena"
+  },
+  "entre-rios": {
+    "color": "#D02E28",
+    "source": "https://www.bancoentrerios.com.ar/assets/favicon/entre-rios/apple-touch-icon.png",
+    "kind": "emisor"
+  },
+  "galicia": {
+    "color": "#FA6401",
+    "source": "https://www.galicia.ar/etc.clientlibs/galicia/clientlibs/clientlib-react/resources/logoGalicia.png",
+    "kind": "emisor"
+  },
+  "hipotecario": {
+    "color": "#F1801F",
+    "source": "https://www.hipotecario.com.ar/wp-content/uploads/2019/07/favicon_bh.png",
+    "kind": "emisor"
+  },
+  "icbc": {
+    "color": "#D4141B",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ad/37/75/ad37750e-f2d1-b762-b15a-6e7304f54711/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "jumbo": {
+    "color": "#2DC850",
+    "source": "https://jumboargentinaio.vtexassets.com/assets/vtex/assets-builder/jumboargentinaio.store-theme/8.0.21/img/logos/logo-jumbo___298a91c7745ef5319749159e7332eec5.svg",
+    "kind": "cadena"
+  },
+  "macro": {
+    "color": "#003AFF",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6f/dd/57/6fdd57fe-ede9-1f4a-78ab-aaec5052c354/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "mercadopago": {
+    "color": "#00BBFE",
+    "source": "https://http2.mlstatic.com/frontend-assets/mp-web-navigation/ui-navigation/7.8.2/mercadopago/favicon.svg",
+    "kind": "emisor"
+  },
+  "modo": {
+    "color": "#008858",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/21/07/b1/2107b13d-9e3b-59fa-8ab4-85bd3ac88d15/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "naranjax": {
+    "color": "#FF4900",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5d/6b/b8/5d6bb866-5331-ae0e-06f0-01537f926169/AppIcon-5-0-0-1x_U007emarketing-0-6-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "patagonia": {
+    "color": "#000D3F",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/88/42/9c/88429ca2-836e-0008-7afb-7c5984577cf3/AppIcon-1x_U007emarketing-0-11-0-85-220-0.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "personalpay": {
+    "color": "#5950F9",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/36/01/5a360135-6f98-251c-80d7-8ef66f5dfe9d/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "prex": {
+    "color": "#0B0523",
+    "source": "https://www.masonline.com.ar/_v/gdn-services/attachments/financing-banks/f48a1f9c-a16b-11ed-83ab-0ef4775110c3/image/Prex.png",
+    "kind": "emisor"
+  },
+  "provincia": {
+    "color": "#21B278",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f4/eb/a6/f4eba65e-4cc9-ff87-45f3-1eb724b002dd/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "san-juan": {
+    "color": "#FFC903",
+    "source": "https://www.bancosanjuan.com/assets/favicon/san-juan/apple-touch-icon.png",
+    "kind": "emisor"
+  },
+  "santa-cruz": {
+    "color": "#0074BF",
+    "source": "https://www.bancosantacruz.com/assets/favicon/santa-cruz/apple-touch-icon.png",
+    "kind": "emisor"
+  },
+  "santa-fe": {
+    "color": "#189D4A",
+    "source": "https://www.bancosantafe.com.ar/assets/favicon/santa-fe/apple-touch-icon.png",
+    "kind": "emisor"
+  },
+  "santander": {
+    "color": "#EC0000",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/1b/2a/f6/1b2af688-7dd0-49ab-f72e-5fc95e4344fd/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "supervielle": {
+    "color": "#EE2527",
+    "source": "https://www.supervielle.com.ar/static/favicon.png",
+    "kind": "emisor"
+  },
+  "tarjeta-carrefour": {
+    "color": "#005BAA",
+    "source": "https://carrefourar.vtexassets.com/assets/vtex/assets-builder/carrefourar.theme/17.1.1/logo/isotipo___6ef9d993a624c69c95cffe86770b1517.svg",
+    "kind": "emisor"
+  },
+  "uala": {
+    "color": "#03299B",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/39/fe/b5/39feb59f-fb2f-a112-1245-50bcd31894f8/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/512x512bb.jpg",
+    "kind": "emisor"
+  },
+  "vea": {
+    "color": "#FFF800",
+    "source": "https://veaargentina.vtexassets.com/assets/vtex.file-manager-graphql/images/90afb408-ae59-49dc-93d3-024dfad89cb3___512e889dc7a3dba0a62a4b47dffde6d1.png",
+    "kind": "cadena"
+  },
+  "yoy": {
+    "color": "#FF155D",
+    "source": "https://www.masonline.com.ar/_v/gdn-services/attachments/financing-banks/7daf51ea-1f6b-11ef-8452-0e6ca8a392fd/image/YOY_Chico.png",
+    "kind": "emisor"
+  }
+}

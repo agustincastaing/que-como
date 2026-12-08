@@ -1,0 +1,1392 @@
+[
+  {
+    "id": "carne-picada",
+    "name": "Carne picada común",
+    "category": "carniceria",
+    "searchTerms": [
+      "carne picada comun",
+      "picada especial",
+      "carne picada novillo"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 14500,
+    "shelfLifeDays": 2,
+    "soldByWeight": true
+  },
+  {
+    "id": "nalga",
+    "name": "Nalga",
+    "category": "carniceria",
+    "searchTerms": [
+      "nalga",
+      "nalga feteada"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 17000,
+    "shelfLifeDays": 3,
+    "soldByWeight": true
+  },
+  {
+    "id": "bife-chorizo",
+    "name": "Bife de chorizo",
+    "category": "carniceria",
+    "searchTerms": [
+      "bife de chorizo",
+      "bife de chorizo novillito"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 25000,
+    "shelfLifeDays": 3,
+    "soldByWeight": true
+  },
+  {
+    "id": "carne-estofado",
+    "name": "Carne para estofado (aguja o roast beef en cubos)",
+    "category": "carniceria",
+    "searchTerms": [
+      "roast beef",
+      "carne para guiso",
+      "aguja de novillo"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 13990,
+    "shelfLifeDays": 3,
+    "soldByWeight": true
+  },
+  {
+    "id": "pechuga-pollo",
+    "name": "Pechuga de pollo",
+    "category": "carniceria",
+    "searchTerms": [
+      "pechuga de pollo",
+      "pechuga sin piel",
+      "pechugas de pollo x kg"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 8640,
+    "shelfLifeDays": 2,
+    "soldByWeight": true
+  },
+  {
+    "id": "pata-muslo",
+    "name": "Pata y muslo de pollo",
+    "category": "carniceria",
+    "searchTerms": [
+      "pata y muslo de pollo",
+      "muslo de pollo"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 5200,
+    "shelfLifeDays": 2,
+    "soldByWeight": true
+  },
+  {
+    "id": "bondiola-cerdo",
+    "name": "Bondiola de cerdo",
+    "category": "carniceria",
+    "searchTerms": [
+      "bondiola de cerdo",
+      "bondiola cerdo x kg"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 11000,
+    "shelfLifeDays": 3,
+    "soldByWeight": true
+  },
+  {
+    "id": "chorizo-colorado",
+    "name": "Chorizo colorado",
+    "category": "carniceria",
+    "searchTerms": [
+      "chorizo colorado",
+      "chorizo colorado x kg",
+      "chorizo colorado parrillero"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 21000,
+    "shelfLifeDays": 7,
+    "soldByWeight": true
+  },
+  {
+    "id": "jamon-cocido",
+    "name": "Jamón cocido",
+    "category": "fiambreria",
+    "searchTerms": [
+      "jamon cocido x kg",
+      "jamon cocido natural"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 17170,
+    "shelfLifeDays": 5,
+    "soldByWeight": true
+  },
+  {
+    "id": "panceta-ahumada",
+    "name": "Panceta ahumada",
+    "category": "fiambreria",
+    "searchTerms": [
+      "panceta ahumada",
+      "panceta ahumada feteada"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 35020,
+    "shelfLifeDays": 10,
+    "soldByWeight": true
+  },
+  {
+    "id": "noquis-papa",
+    "name": "Ñoquis de papa",
+    "category": "fiambreria",
+    "searchTerms": [
+      "noquis de papa",
+      "noquis de papa 500 g",
+      "ñoquis"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 2060,
+    "shelfLifeDays": 10,
+    "allergens": [
+      "gluten",
+      "huevo"
+    ]
+  },
+  {
+    "id": "ravioles-ricota",
+    "name": "Ravioles de ricota y verdura",
+    "category": "fiambreria",
+    "searchTerms": [
+      "ravioles de ricota",
+      "ravioles de verdura y ricota"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 3420,
+    "shelfLifeDays": 10,
+    "allergens": [
+      "gluten",
+      "lacteos",
+      "huevo"
+    ]
+  },
+  {
+    "id": "tapas-tarta",
+    "name": "Tapas para tarta (pascualina) x2",
+    "category": "fiambreria",
+    "searchTerms": [
+      "tapas para pascualina",
+      "tapas para tartas",
+      "tapas de tarta"
+    ],
+    "pack": {
+      "size": 2,
+      "unit": "u",
+      "label": "2 tapas"
+    },
+    "estPriceArs": 1340,
+    "shelfLifeDays": 10,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "tapas-empanadas",
+    "name": "Tapas para empanadas al horno x12",
+    "category": "fiambreria",
+    "searchTerms": [
+      "tapas para empanadas horno",
+      "tapas de empanadas criollas"
+    ],
+    "pack": {
+      "size": 12,
+      "unit": "u",
+      "label": "12 tapas"
+    },
+    "estPriceArs": 1530,
+    "shelfLifeDays": 10,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "tapas-canelones",
+    "name": "Tapas para canelones x12",
+    "category": "fiambreria",
+    "searchTerms": [
+      "tapas para canelones",
+      "tapas lasagna y canelones",
+      "panqueques para canelones"
+    ],
+    "pack": {
+      "size": 12,
+      "unit": "u",
+      "label": "12 tapas"
+    },
+    "estPriceArs": 2800,
+    "shelfLifeDays": 10,
+    "allergens": [
+      "gluten",
+      "huevo"
+    ]
+  },
+  {
+    "id": "tofu",
+    "name": "Tofu firme",
+    "category": "fiambreria",
+    "searchTerms": [
+      "tofu firme",
+      "tofu natural",
+      "tofu"
+    ],
+    "pack": {
+      "size": 300,
+      "unit": "g",
+      "label": "300 g"
+    },
+    "estPriceArs": 8250,
+    "shelfLifeDays": 10,
+    "allergens": [
+      "soja"
+    ]
+  },
+  {
+    "id": "merluza-filet",
+    "name": "Filet de merluza",
+    "category": "pescaderia",
+    "searchTerms": [
+      "filet de merluza",
+      "merluza filet"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 13990,
+    "shelfLifeDays": 2,
+    "soldByWeight": true,
+    "allergens": [
+      "pescado"
+    ]
+  },
+  {
+    "id": "salmon-filet",
+    "name": "Filet de salmón rosado",
+    "category": "pescaderia",
+    "searchTerms": [
+      "filet de salmon rosado",
+      "salmon rosado x kg"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 43000,
+    "shelfLifeDays": 2,
+    "soldByWeight": true,
+    "allergens": [
+      "pescado"
+    ]
+  },
+  {
+    "id": "leche",
+    "name": "Leche entera 1 L",
+    "category": "lacteos",
+    "searchTerms": [
+      "leche entera 1 litro",
+      "leche entera sachet"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "ml",
+      "label": "1 L"
+    },
+    "estPriceArs": 1920,
+    "shelfLifeDays": 7,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "manteca",
+    "name": "Manteca",
+    "category": "lacteos",
+    "searchTerms": [
+      "manteca 200 g",
+      "manteca"
+    ],
+    "pack": {
+      "size": 200,
+      "unit": "g",
+      "label": "200 g"
+    },
+    "estPriceArs": 2810,
+    "shelfLifeDays": 60,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "crema-leche",
+    "name": "Crema de leche",
+    "category": "lacteos",
+    "searchTerms": [
+      "crema de leche 200",
+      "crema de leche"
+    ],
+    "pack": {
+      "size": 200,
+      "unit": "ml",
+      "label": "200 ml"
+    },
+    "estPriceArs": 2480,
+    "shelfLifeDays": 14,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "queso-cremoso",
+    "name": "Queso cremoso",
+    "category": "lacteos",
+    "searchTerms": [
+      "queso cremoso x kg",
+      "queso cremoso"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 15000,
+    "shelfLifeDays": 14,
+    "soldByWeight": true,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "muzzarella",
+    "name": "Muzzarella",
+    "category": "lacteos",
+    "searchTerms": [
+      "muzzarella x kg",
+      "queso muzzarella"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 15290,
+    "shelfLifeDays": 14,
+    "soldByWeight": true,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "queso-rallado",
+    "name": "Queso rallado (tipo parmesano / reggianito)",
+    "category": "lacteos",
+    "searchTerms": [
+      "queso rallado 120 g",
+      "queso rallado"
+    ],
+    "pack": {
+      "size": 120,
+      "unit": "g",
+      "label": "120 g"
+    },
+    "estPriceArs": 6100,
+    "shelfLifeDays": 60,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "ricota",
+    "name": "Ricota",
+    "category": "lacteos",
+    "searchTerms": [
+      "ricota 500 g",
+      "ricota",
+      "ricotta"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 3670,
+    "shelfLifeDays": 7,
+    "allergens": [
+      "lacteos"
+    ]
+  },
+  {
+    "id": "huevos",
+    "name": "Huevos (maple x12)",
+    "category": "lacteos",
+    "searchTerms": [
+      "huevos 12 unidades",
+      "huevos blancos x12"
+    ],
+    "pack": {
+      "size": 12,
+      "unit": "u",
+      "label": "maple x12"
+    },
+    "estPriceArs": 4300,
+    "shelfLifeDays": 28,
+    "allergens": [
+      "huevo"
+    ]
+  },
+  {
+    "id": "papa",
+    "name": "Papa",
+    "category": "verduleria",
+    "searchTerms": [
+      "papa x kg",
+      "papa cepillada"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 3500,
+    "shelfLifeDays": 21,
+    "soldByWeight": true
+  },
+  {
+    "id": "cebolla",
+    "name": "Cebolla",
+    "category": "verduleria",
+    "searchTerms": [
+      "cebolla x kg",
+      "cebolla"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 3490,
+    "shelfLifeDays": 30,
+    "soldByWeight": true
+  },
+  {
+    "id": "cebolla-morada",
+    "name": "Cebolla morada",
+    "category": "verduleria",
+    "searchTerms": [
+      "cebolla morada x kg",
+      "cebolla morada",
+      "cebolla roja x kg"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 5000,
+    "shelfLifeDays": 30,
+    "soldByWeight": true
+  },
+  {
+    "id": "zanahoria",
+    "name": "Zanahoria",
+    "category": "verduleria",
+    "searchTerms": [
+      "zanahoria x kg",
+      "zanahoria"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 2000,
+    "shelfLifeDays": 14,
+    "soldByWeight": true
+  },
+  {
+    "id": "zapallo-anco",
+    "name": "Zapallo anco (calabaza)",
+    "category": "verduleria",
+    "searchTerms": [
+      "zapallo anco x kg",
+      "zapallo anco",
+      "calabaza"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 4500,
+    "shelfLifeDays": 14,
+    "soldByWeight": true
+  },
+  {
+    "id": "zapallito",
+    "name": "Zapallito redondo",
+    "category": "verduleria",
+    "searchTerms": [
+      "zapallito redondo x kg",
+      "zapallito"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 5940,
+    "shelfLifeDays": 6,
+    "soldByWeight": true
+  },
+  {
+    "id": "tomate",
+    "name": "Tomate redondo",
+    "category": "verduleria",
+    "searchTerms": [
+      "tomate redondo x kg",
+      "tomate"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 5790,
+    "shelfLifeDays": 6,
+    "soldByWeight": true
+  },
+  {
+    "id": "morron-rojo",
+    "name": "Morrón rojo",
+    "category": "verduleria",
+    "searchTerms": [
+      "morron rojo x kg",
+      "pimiento rojo"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 8500,
+    "shelfLifeDays": 8,
+    "soldByWeight": true
+  },
+  {
+    "id": "berenjena",
+    "name": "Berenjena",
+    "category": "verduleria",
+    "searchTerms": [
+      "berenjena x kg",
+      "berenjena"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 4840,
+    "shelfLifeDays": 7,
+    "soldByWeight": true
+  },
+  {
+    "id": "brocoli",
+    "name": "Brócoli",
+    "category": "verduleria",
+    "searchTerms": [
+      "brocoli x kg",
+      "brocoli"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 5300,
+    "shelfLifeDays": 5,
+    "soldByWeight": true
+  },
+  {
+    "id": "batata",
+    "name": "Batata",
+    "category": "verduleria",
+    "searchTerms": [
+      "batata x kg",
+      "batata"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 3750,
+    "shelfLifeDays": 21,
+    "soldByWeight": true
+  },
+  {
+    "id": "lechuga",
+    "name": "Lechuga mantecosa",
+    "category": "verduleria",
+    "searchTerms": [
+      "lechuga mantecosa x kg",
+      "lechuga"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 3700,
+    "shelfLifeDays": 4,
+    "soldByWeight": true
+  },
+  {
+    "id": "limon",
+    "name": "Limón",
+    "category": "verduleria",
+    "searchTerms": [
+      "limon x kg",
+      "limon"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 2000,
+    "shelfLifeDays": 21,
+    "soldByWeight": true,
+    "avoid": [
+      "galletit",
+      "almohadit",
+      "pez ",
+      "filet",
+      "merluza",
+      "jugo",
+      "gaseosa",
+      "agua saborizada",
+      "caramelo",
+      "te ",
+      "limoncello",
+      "detergente",
+      "lavavajilla",
+      "desodorante",
+      "pimienta"
+    ]
+  },
+  {
+    "id": "palta",
+    "name": "Palta",
+    "category": "verduleria",
+    "searchTerms": [
+      "palta x unidad",
+      "palta"
+    ],
+    "pack": {
+      "size": 1,
+      "unit": "u",
+      "label": "1 palta"
+    },
+    "estPriceArs": 1300,
+    "shelfLifeDays": 5
+  },
+  {
+    "id": "champinones",
+    "name": "Champiñones frescos",
+    "category": "verduleria",
+    "searchTerms": [
+      "champignones frescos",
+      "champignon blanco bandeja",
+      "champignon"
+    ],
+    "pack": {
+      "size": 200,
+      "unit": "g",
+      "label": "bandeja 200 g"
+    },
+    "estPriceArs": 6990,
+    "shelfLifeDays": 5
+  },
+  {
+    "id": "espinaca",
+    "name": "Espinaca",
+    "category": "verduleria",
+    "searchTerms": [
+      "espinaca atado",
+      "espinaca"
+    ],
+    "pack": {
+      "size": 300,
+      "unit": "g",
+      "label": "1 atado (~300 g)"
+    },
+    "estPriceArs": 2000,
+    "shelfLifeDays": 4
+  },
+  {
+    "id": "acelga",
+    "name": "Acelga",
+    "category": "verduleria",
+    "searchTerms": [
+      "acelga paquete",
+      "acelga"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "1 atado (~500 g)"
+    },
+    "estPriceArs": 1600,
+    "shelfLifeDays": 4
+  },
+  {
+    "id": "cebolla-verdeo",
+    "name": "Cebolla de verdeo",
+    "category": "verduleria",
+    "searchTerms": [
+      "cebolla de verdeo atado",
+      "cebolla de verdeo"
+    ],
+    "pack": {
+      "size": 200,
+      "unit": "g",
+      "label": "1 atado (~200 g)"
+    },
+    "estPriceArs": 1700,
+    "shelfLifeDays": 5
+  },
+  {
+    "id": "perejil",
+    "name": "Perejil fresco",
+    "category": "verduleria",
+    "searchTerms": [
+      "perejil atado",
+      "perejil fresco"
+    ],
+    "pack": {
+      "size": 60,
+      "unit": "g",
+      "label": "1 atado (~60 g)"
+    },
+    "estPriceArs": 1500,
+    "shelfLifeDays": 6,
+    "avoid": [
+      "parmesana",
+      "alicante",
+      "dos anclas",
+      "mccormick",
+      "deshidrat",
+      "seco",
+      "disecad",
+      "frasco",
+      "sobre"
+    ]
+  },
+  {
+    "id": "albahaca",
+    "name": "Albahaca fresca",
+    "category": "verduleria",
+    "searchTerms": [
+      "albahaca atado",
+      "albahaca fresca"
+    ],
+    "pack": {
+      "size": 40,
+      "unit": "g",
+      "label": "1 atado (~40 g)"
+    },
+    "estPriceArs": 2000,
+    "shelfLifeDays": 4
+  },
+  {
+    "id": "ajo",
+    "name": "Ajo",
+    "category": "verduleria",
+    "searchTerms": [
+      "ajo cabeza",
+      "ajo suelto x kg"
+    ],
+    "pack": {
+      "size": 50,
+      "unit": "g",
+      "label": "1 cabeza (~50 g)"
+    },
+    "estPriceArs": 1060,
+    "shelfLifeDays": 45
+  },
+  {
+    "id": "arroz",
+    "name": "Arroz largo fino",
+    "category": "almacen",
+    "searchTerms": [
+      "arroz largo fino 1 kg",
+      "arroz largo fino 00000"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 1490,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "arroz-arborio",
+    "name": "Arroz arborio (para risotto)",
+    "category": "almacen",
+    "searchTerms": [
+      "arroz arborio 500 g",
+      "arroz para risotto"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 8950,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "fideos-spaghetti",
+    "name": "Fideos spaghetti",
+    "category": "almacen",
+    "searchTerms": [
+      "fideos spaghetti 500 g",
+      "fideos tallarines 500 g"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 910,
+    "shelfLifeDays": 365,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "fideos-tirabuzon",
+    "name": "Fideos cortos (tirabuzón o mostachol)",
+    "category": "almacen",
+    "searchTerms": [
+      "fideos tirabuzon 500 g",
+      "fideos mostachol 500 g"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 1010,
+    "shelfLifeDays": 365,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "lasagna-placas",
+    "name": "Tapas para lasagna precocidas",
+    "category": "almacen",
+    "searchTerms": [
+      "lasagna precocida 400 g",
+      "tapas para lasagna"
+    ],
+    "pack": {
+      "size": 400,
+      "unit": "g",
+      "label": "400 g"
+    },
+    "estPriceArs": 6260,
+    "shelfLifeDays": 365,
+    "allergens": [
+      "gluten",
+      "huevo"
+    ]
+  },
+  {
+    "id": "harina-000",
+    "name": "Harina de trigo 000",
+    "category": "almacen",
+    "searchTerms": [
+      "harina 000 1 kg",
+      "harina de trigo 000"
+    ],
+    "pack": {
+      "size": 1000,
+      "unit": "g",
+      "label": "1 kg"
+    },
+    "estPriceArs": 1150,
+    "shelfLifeDays": 365,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "pan-rallado",
+    "name": "Pan rallado",
+    "category": "almacen",
+    "searchTerms": [
+      "pan rallado 500 g",
+      "pan rallado"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 1500,
+    "shelfLifeDays": 365,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "polenta",
+    "name": "Polenta instantánea",
+    "category": "almacen",
+    "searchTerms": [
+      "polenta instantanea 500 g",
+      "polenta"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 1440,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "maiz-pisado",
+    "name": "Maíz blanco pisado (para locro)",
+    "category": "almacen",
+    "searchTerms": [
+      "maiz blanco pisado",
+      "maiz pisado para locro"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 1200,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "lentejas",
+    "name": "Lentejas secas",
+    "category": "almacen",
+    "searchTerms": [
+      "lentejas secas 500 g",
+      "lentejas"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 1610,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "lentejas-lata",
+    "name": "Lentejas en lata",
+    "category": "almacen",
+    "searchTerms": [
+      "lentejas remojadas lata 300 g",
+      "lentejas en lata"
+    ],
+    "pack": {
+      "size": 300,
+      "unit": "g",
+      "label": "lata 300 g"
+    },
+    "estPriceArs": 1100,
+    "shelfLifeDays": 730
+  },
+  {
+    "id": "garbanzos-lata",
+    "name": "Garbanzos en lata",
+    "category": "almacen",
+    "searchTerms": [
+      "garbanzos lata 300 g",
+      "garbanzos remojados"
+    ],
+    "pack": {
+      "size": 300,
+      "unit": "g",
+      "label": "lata 300 g"
+    },
+    "estPriceArs": 930,
+    "shelfLifeDays": 730
+  },
+  {
+    "id": "porotos-alubia",
+    "name": "Porotos alubia secos",
+    "category": "almacen",
+    "searchTerms": [
+      "porotos alubia 500 g",
+      "porotos alubia"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "g",
+      "label": "500 g"
+    },
+    "estPriceArs": 2000,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "quinoa",
+    "name": "Quinoa",
+    "category": "almacen",
+    "searchTerms": [
+      "quinoa 250 g",
+      "quinoa"
+    ],
+    "pack": {
+      "size": 250,
+      "unit": "g",
+      "label": "250 g"
+    },
+    "estPriceArs": 6340,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "levadura-seca",
+    "name": "Levadura seca instantánea",
+    "category": "almacen",
+    "searchTerms": [
+      "levadura seca instantanea",
+      "levadura seca sobre"
+    ],
+    "pack": {
+      "size": 20,
+      "unit": "g",
+      "label": "sobre 20 g"
+    },
+    "estPriceArs": 1050,
+    "shelfLifeDays": 180
+  },
+  {
+    "id": "pure-tomate",
+    "name": "Puré de tomate",
+    "category": "almacen",
+    "searchTerms": [
+      "pure de tomate 520 g",
+      "pure de tomate",
+      "tomate triturado"
+    ],
+    "pack": {
+      "size": 520,
+      "unit": "g",
+      "label": "brik 520 g"
+    },
+    "estPriceArs": 920,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "tomate-perita-lata",
+    "name": "Tomate perita en lata",
+    "category": "almacen",
+    "searchTerms": [
+      "tomate perita lata 400 g",
+      "tomates peritas"
+    ],
+    "pack": {
+      "size": 400,
+      "unit": "g",
+      "label": "lata 400 g"
+    },
+    "estPriceArs": 1600,
+    "shelfLifeDays": 730
+  },
+  {
+    "id": "choclo-lata",
+    "name": "Choclo cremoso en lata",
+    "category": "almacen",
+    "searchTerms": [
+      "choclo cremoso lata 300 g",
+      "choclo cremoso"
+    ],
+    "pack": {
+      "size": 300,
+      "unit": "g",
+      "label": "lata 300 g"
+    },
+    "estPriceArs": 1200,
+    "shelfLifeDays": 730
+  },
+  {
+    "id": "arvejas-lata",
+    "name": "Arvejas en lata",
+    "category": "almacen",
+    "searchTerms": [
+      "arvejas lata 350 g",
+      "arvejas remojadas"
+    ],
+    "pack": {
+      "size": 350,
+      "unit": "g",
+      "label": "lata 350 g"
+    },
+    "estPriceArs": 900,
+    "shelfLifeDays": 730
+  },
+  {
+    "id": "atun-lata",
+    "name": "Atún en lata (lomitos al natural)",
+    "category": "almacen",
+    "searchTerms": [
+      "lomitos de atun al natural 170 g",
+      "atun al natural lata"
+    ],
+    "pack": {
+      "size": 170,
+      "unit": "g",
+      "label": "lata 170 g"
+    },
+    "estPriceArs": 2000,
+    "shelfLifeDays": 730,
+    "allergens": [
+      "pescado"
+    ]
+  },
+  {
+    "id": "caldo-verdura",
+    "name": "Caldo de verdura en cubos x12",
+    "category": "almacen",
+    "searchTerms": [
+      "caldo de verdura 12 unidades",
+      "caldo de verdura cubos"
+    ],
+    "pack": {
+      "size": 12,
+      "unit": "u",
+      "label": "caja x12"
+    },
+    "estPriceArs": 1540,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "mostaza",
+    "name": "Mostaza",
+    "category": "almacen",
+    "searchTerms": [
+      "mostaza 250 g",
+      "mostaza"
+    ],
+    "pack": {
+      "size": 250,
+      "unit": "g",
+      "label": "250 g"
+    },
+    "estPriceArs": 1100,
+    "shelfLifeDays": 180
+  },
+  {
+    "id": "mayonesa",
+    "name": "Mayonesa",
+    "category": "almacen",
+    "searchTerms": [
+      "mayonesa 475 g",
+      "mayonesa"
+    ],
+    "pack": {
+      "size": 475,
+      "unit": "g",
+      "label": "475 g"
+    },
+    "estPriceArs": 2300,
+    "shelfLifeDays": 120,
+    "allergens": [
+      "huevo"
+    ]
+  },
+  {
+    "id": "salsa-soja",
+    "name": "Salsa de soja",
+    "category": "almacen",
+    "searchTerms": [
+      "salsa de soja 500 cc",
+      "salsa de soja"
+    ],
+    "pack": {
+      "size": 500,
+      "unit": "ml",
+      "label": "500 ml"
+    },
+    "estPriceArs": 4100,
+    "shelfLifeDays": 365,
+    "allergens": [
+      "soja",
+      "gluten"
+    ]
+  },
+  {
+    "id": "curry-polvo",
+    "name": "Curry en polvo",
+    "category": "almacen",
+    "searchTerms": [
+      "curry 50 g",
+      "curry en polvo"
+    ],
+    "pack": {
+      "size": 50,
+      "unit": "g",
+      "label": "50 g"
+    },
+    "estPriceArs": 1030,
+    "shelfLifeDays": 365
+  },
+  {
+    "id": "leche-coco",
+    "name": "Leche de coco",
+    "category": "almacen",
+    "searchTerms": [
+      "leche de coco 400 ml",
+      "crema de coco"
+    ],
+    "pack": {
+      "size": 400,
+      "unit": "ml",
+      "label": "lata 400 ml"
+    },
+    "estPriceArs": 5200,
+    "shelfLifeDays": 730
+  },
+  {
+    "id": "nueces",
+    "name": "Nueces peladas",
+    "category": "almacen",
+    "searchTerms": [
+      "nueces peladas 100 g",
+      "nueces peladas"
+    ],
+    "pack": {
+      "size": 100,
+      "unit": "g",
+      "label": "100 g"
+    },
+    "estPriceArs": 5200,
+    "shelfLifeDays": 120,
+    "allergens": [
+      "frutos_secos"
+    ]
+  },
+  {
+    "id": "pan-hamburguesa",
+    "name": "Pan de hamburguesa x4",
+    "category": "panaderia",
+    "searchTerms": [
+      "pan para hamburguesa 4 unidades",
+      "pan de hamburguesa"
+    ],
+    "pack": {
+      "size": 4,
+      "unit": "u",
+      "label": "4 panes"
+    },
+    "estPriceArs": 1960,
+    "shelfLifeDays": 5,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "pan-lactal",
+    "name": "Pan lactal blanco",
+    "category": "panaderia",
+    "searchTerms": [
+      "pan lactal blanco",
+      "pan blanco en rodajas"
+    ],
+    "pack": {
+      "size": 315,
+      "unit": "g",
+      "label": "bolsa 315 g"
+    },
+    "estPriceArs": 3600,
+    "shelfLifeDays": 7,
+    "allergens": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "wraps",
+    "name": "Tortillas de trigo (wraps) x10",
+    "category": "panaderia",
+    "searchTerms": [
+      "tortillas rapiditas 10 unidades",
+      "wraps tortillas"
+    ],
+    "pack": {
+      "size": 10,
+      "unit": "u",
+      "label": "paquete x10"
+    },
+    "estPriceArs": 4380,
+    "shelfLifeDays": 14,
+    "allergens": [
+      "gluten"
+    ]
+  }
+]

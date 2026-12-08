@@ -1,0 +1,184 @@
+// Coto in the app, as far as the follow-up depends on it: what the browser reports when it closes
+// partway («Salir igual», the login wall) and the handoff sheet asking about it inline: what's left
+// to load comes first, and «Seguir cargando» opens Coto again with only that.
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act } from "react";
+import { Alert, type AlertButton } from "react-native";
+import { createRoot, type Root } from "test-renderer";
+import { getState, hydrateAppState, resetAppStateForTests, setState } from "@/lib/app-state";
+import { catalog } from "@/lib/catalog";
+import { resetFollowUp } from "@/lib/handoff-followup";
+import { generatePlan } from "@/lib/planner";
+import { resetReminderOffer } from "@/lib/reminder-offer";
+import { COTO_HOME, type CotoCartItem } from "@/lib/stores/coto";
+import type { Profile } from "@/lib/types";
+import { CotoCartModal, type CotoResult, cotoResult } from "../coto-cart";
+import type { DisplayLine } from "../model";
+import { HandoffSheet } from "../sheets";
+
+jest.mock("react-native-worklets", () => ({}));
+jest.mock("react-native-reanimated", () => require("../../../../jest/reanimated-mock"));
+jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/components/ui/icons", () => new Proxy({}, { get: (_, k) => (k === "__esModule" ? true : () => null) }));
+jest.mock("expo-router", () => ({ router: { push: jest.fn(), navigate: jest.fn() }, useIsFocused: () => true }));
+jest.mock("expo-notifications", () => ({
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: false })),
+  IosAuthorizationStatus: { PROVISIONAL: 3, EPHEMERAL: 4 },
+}));
+jest.mock("expo-clipboard", () => ({ setStringAsync: async () => {} }));
+jest.mock("@/lib/ui-store", () => ({ ...jest.requireActual("@/lib/ui-store"), showToast: () => {} }));
+// The WebView: its props, and the scripts injected into it.
+const mockWeb: { props: Record<string, (e: unknown) => void>; scripts: string[] } = { props: {}, scripts: [] };
+jest.mock("react-native-webview", () => {
+  const { forwardRef: fr, useImperativeHandle: uih } = require("react");
+  return {
+    WebView: fr((props: Record<string, (e: unknown) => void>, ref: unknown) => {
+      mockWeb.props = props;
+      uih(ref, () => ({ injectJavaScript: (s: string) => mockWeb.scripts.push(s), goBack: () => {}, reload: () => {} }));
+      return null;
+    }),
+  };
+});
+
+const item = (n: string): CotoCartItem => ({ skuId: `sku-${n}`, productId: `p-${n}`, qty: 1, name: `Producto ${n}` });
+const items = ["a", "b", "c", "d", "e"].map(item);
+
+async function settle() {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
+async function press(root: Root, label: string) {
+  const host = root.container.queryAll((n) => n.props.accessibilityLabel === label && n.props.accessibilityRole === "button")[0];
+  let fiber = host?.unstable_fiber ?? null;
+  while (fiber && !(fiber.memoizedProps?.label === label && typeof fiber.memoizedProps.onPress === "function")) fiber = fiber.return;
+  if (!fiber) throw new Error(`no «${label}»`);
+  const onPress = fiber.memoizedProps.onPress as () => unknown;
+  await act(async () => {
+    await onPress();
+  });
+  await settle();
+}
+
+/** Coto's page has loaded; start loading the list and report `done` of them tried. */
+async function loadSome(root: Root, label: string, report: Record<string, unknown>) {
+  await act(async () => mockWeb.props.onNavigationStateChange({ url: COTO_HOME, canGoBack: false, loading: false }));
+  await press(root, label);
+  const id = /var ID="([^"]+)"/.exec(mockWeb.scripts.at(-1) ?? "")![1];
+  await act(async () => mockWeb.props.onMessage({ nativeEvent: { url: COTO_HOME, data: JSON.stringify({ qc: id, ...report }) } }));
+}
+
+let alerts: AlertButton[][] = [];
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  mockWeb.props = {};
+  mockWeb.scripts = [];
+  alerts = [];
+  jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => void alerts.push(buttons ?? []));
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe("what Coto reports when it closes", () => {
+  it("cotoResult: what was never tried, by name and as items to resume", () => {
+    expect(cotoResult(items, 2, 1, ["Producto b"])).toEqual({ added: 1, failed: ["Producto b"], pending: ["Producto c", "Producto d", "Producto e"], remaining: items.slice(2) });
+    expect(cotoResult(items, 5, 5, [])).toMatchObject({ pending: [], remaining: [] });
+  });
+
+  async function open() {
+    const closed: CotoResult[] = [];
+    const root = createRoot();
+    await act(async () => root.render(<CotoCartModal open items={items} onClose={(r) => closed.push(r)} />));
+    await settle();
+    return { root, closed };
+  }
+
+  it("«Salir igual» mid-load: what went in, what failed, and the products never tried", async () => {
+    const { root, closed } = await open();
+    await loadSome(root, "Cargar 5 productos", { type: "progress", done: 2, total: 5, added: 1, failed: ["Producto b"] });
+    await press(root, "Cerrar Coto");
+    expect(closed).toEqual([]);
+    const leave = alerts[0].find((b) => b.text === "Salir igual")!;
+    await act(async () => leave.onPress?.());
+    expect(closed).toEqual([{ added: 1, failed: ["Producto b"], pending: ["Producto c", "Producto d", "Producto e"], remaining: items.slice(2) }]);
+    act(() => root.unmount());
+  });
+
+  it("stopped by the login wall, then closed: from where it stopped", async () => {
+    const { root, closed } = await open();
+    await loadSome(root, "Cargar 5 productos", { type: "login", at: 3, added: 3, failed: [] });
+    await press(root, "Cerrar Coto");
+    expect(alerts).toEqual([]);
+    expect(closed).toEqual([{ added: 3, failed: [], pending: ["Producto d", "Producto e"], remaining: items.slice(3) }]);
+    act(() => root.unmount());
+  });
+});
+
+describe("the handoff sheet after Coto", () => {
+  const profile: Profile = {
+    adults: 2,
+    kids: 0,
+    budgetWeekly: 90000,
+    diet: "omnivoro",
+    avoidAllergens: [],
+    dislikedProteins: [],
+    dislikedIngredients: [],
+    time: "normal",
+    meals: ["cena"],
+    days: 5,
+    leftovers: false,
+    store: "coto",
+  };
+  const okLine = (ingredientId: string, name: string) => ({ ingredientId, resolved: { ingredientId, needed: 1, status: "ok", product: { name } } }) as unknown as DisplayLine;
+  const lines = [okLine("arroz", "Producto a"), okLine("polenta", "Producto c"), okLine("lentejas", "Producto d"), okLine("cebolla", "Producto e"), okLine("papa", "Producto b")];
+
+  beforeEach(async () => {
+    resetAppStateForTests();
+    await hydrateAppState();
+    setState({ profile, plan: generatePlan(profile, catalog, { seed: 7, startDate: new Date(2026, 10, 2) }) });
+    resetReminderOffer();
+    resetFollowUp();
+  });
+
+  async function sheet() {
+    let closed = 0;
+    const root = createRoot();
+    const store = { id: "coto", name: "Coto Digital" } as never;
+    await act(async () =>
+      root.render(<HandoffSheet open onClose={() => closed++} store={store} handoff={{ kind: "list", items }} added={5} missing={[]} lines={lines} listText="LISTA" />),
+    );
+    await settle();
+    return { root, closed: () => closed };
+  }
+  const texts = (root: Root) => root.container.queryAll((n) => typeof n.props.accessibilityLabel === "string").map((n) => n.props.accessibilityLabel as string);
+
+  it("a load cut short opens on what's left, not «¿Llegó todo?»; «Seguir cargando» reopens Coto with only that", async () => {
+    const { root } = await sheet();
+    await press(root, "Abrir Coto y cargar el carrito");
+    await loadSome(root, "Cargar 5 productos", { type: "progress", done: 2, total: 5, added: 1, failed: ["Producto b"] });
+    await press(root, "Cerrar Coto");
+    await act(async () => alerts[0].find((b) => b.text === "Salir igual")!.onPress?.());
+    await settle();
+    expect(texts(root)).toEqual(expect.arrayContaining(["Seguir cargando", "Producto c", "Producto d", "Producto e", "Producto b"]));
+    expect(texts(root)).not.toContain("Sí, ya está");
+
+    await press(root, "Seguir cargando");
+    // Only the three never tried: the first two would go in twice.
+    await loadSome(root, "Cargar 3 productos", { type: "done", added: 3, total: 3, failed: [] });
+    await press(root, "Listo");
+    await settle();
+    expect(texts(root)).toContain("Sí, ya está");
+    act(() => root.unmount());
+  });
+
+  it("«Faltaron cosas» after a partial load keeps Coto's failures out of next week's pantry", async () => {
+    const { root } = await sheet();
+    await press(root, "Abrir Coto y cargar el carrito");
+    await loadSome(root, "Cargar 5 productos", { type: "done", added: 4, total: 5, failed: ["Producto b"] });
+    await press(root, "Listo");
+    await press(root, "Faltaron cosas");
+    expect(getState().tweaks).toMatchObject({ shoppedFor: getState().plan!.id, notBought: ["papa"] });
+    act(() => root.unmount());
+  });
+});

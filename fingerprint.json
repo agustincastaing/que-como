@@ -1,0 +1,1040 @@
+{
+  "ios": {
+    "sources": [
+      {
+        "type": "file",
+        "filePath": ".gitignore",
+        "reasons": [
+          "bareGitIgnore"
+        ],
+        "hash": "1cdca9fc890f2e085bfd8252f1712f49a9aaa371"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/icon.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "57afb20bb70f40792e092ca4c125e1bd49a96ce0"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/splash-icon.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "a1a8b84f8ddd0596da0802fb5f5c7c7e5fa61cd4"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/splash-icon-dark.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "5deeb1b99a56b68b04fb156c5703c2bd5aea6029"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/without-push-entitlement.js",
+        "reasons": [
+          "expoConfigPlugins"
+        ],
+        "hash": "fbabc44af9324a0e773c149a80b18388aae8c4e0"
+      },
+      {
+        "type": "contents",
+        "id": "expoAutolinkingConfig:ios",
+        "contents": "{\"extraDependencies\":[],\"coreFeatures\":[],\"modules\":[{\"packageName\":\"@expo/dom-webview\",\"pods\":[{\"podName\":\"ExpoDomWebView\"}],\"swiftModuleNames\":[\"ExpoDomWebView\"],\"modules\":[{\"name\":null,\"class\":\"DomWebViewModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.2\"},{\"packageName\":\"@expo/log-box\",\"pods\":[{\"podName\":\"ExpoLogBox\"}],\"swiftModuleNames\":[\"ExpoLogBox\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.13\"},{\"packageName\":\"expo\",\"pods\":[{\"podName\":\"Expo\"}],\"swiftModuleNames\":[\"Expo\"],\"modules\":[{\"name\":null,\"class\":\"ExpoFetchModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.21\"},{\"packageName\":\"expo-application\",\"pods\":[{\"podName\":\"ExpoApplication\"}],\"swiftModuleNames\":[\"ExpoApplication\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.1.2\"},{\"packageName\":\"expo-asset\",\"pods\":[{\"podName\":\"ExpoAsset\"}],\"swiftModuleNames\":[\"ExpoAsset\"],\"modules\":[{\"name\":null,\"class\":\"AssetModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.19\"},{\"packageName\":\"expo-blur\",\"pods\":[{\"podName\":\"ExpoBlur\"}],\"swiftModuleNames\":[\"ExpoBlur\"],\"modules\":[{\"name\":null,\"class\":\"BlurViewModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.5\"},{\"packageName\":\"expo-clipboard\",\"pods\":[{\"podName\":\"ExpoClipboard\"}],\"swiftModuleNames\":[\"ExpoClipboard\"],\"modules\":[{\"name\":null,\"class\":\"ClipboardModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.4\"},{\"packageName\":\"expo-constants\",\"pods\":[{\"podName\":\"EXConstants\"}],\"swiftModuleNames\":[\"EXConstants\"],\"modules\":[{\"name\":null,\"class\":\"ConstantsModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.14\"},{\"packageName\":\"expo-eas-client\",\"pods\":[{\"podName\":\"EASClient\"}],\"swiftModuleNames\":[\"EASClient\"],\"modules\":[{\"name\":null,\"class\":\"EASClientModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.2\"},{\"packageName\":\"expo-file-system\",\"pods\":[{\"podName\":\"ExpoFileSystem\"}],\"swiftModuleNames\":[\"ExpoFileSystem\"],\"modules\":[{\"name\":null,\"class\":\"FileSystemModule\"},{\"name\":null,\"class\":\"FileSystemLegacyModule\"}],\"appDelegateSubscribers\":[\"FileSystemBackgroundSessionHandler\"],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.13\"},{\"packageName\":\"expo-font\",\"pods\":[{\"podName\":\"ExpoFont\"}],\"swiftModuleNames\":[\"ExpoFont\"],\"modules\":[{\"name\":null,\"class\":\"FontLoaderModule\"},{\"name\":null,\"class\":\"FontUtilsModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.11\"},{\"packageName\":\"expo-glass-effect\",\"pods\":[{\"podName\":\"ExpoGlassEffect\"}],\"swiftModuleNames\":[\"ExpoGlassEffect\"],\"modules\":[{\"name\":null,\"class\":\"GlassEffectModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.5\"},{\"packageName\":\"expo-haptics\",\"pods\":[{\"podName\":\"ExpoHaptics\"}],\"swiftModuleNames\":[\"ExpoHaptics\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.7\"},{\"packageName\":\"expo-image\",\"pods\":[{\"podName\":\"ExpoImage\"}],\"swiftModuleNames\":[\"ExpoImage\"],\"modules\":[{\"name\":null,\"class\":\"ImageModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.18\"},{\"packageName\":\"expo-json-utils\",\"pods\":[{\"podName\":\"EXJSONUtils\"}],\"swiftModuleNames\":[\"EXJSONUtils\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-keep-awake\",\"pods\":[{\"podName\":\"ExpoKeepAwake\"}],\"swiftModuleNames\":[\"ExpoKeepAwake\"],\"modules\":[{\"name\":null,\"class\":\"KeepAwakeModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.3\"},{\"packageName\":\"expo-linking\",\"pods\":[{\"podName\":\"ExpoLinking\"}],\"swiftModuleNames\":[\"ExpoLinking\"],\"modules\":[{\"name\":null,\"class\":\"ExpoLinkingModule\"}],\"appDelegateSubscribers\":[\"LinkingAppDelegateSubscriber\"],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.15\"},{\"packageName\":\"expo-manifests\",\"pods\":[{\"podName\":\"EXManifests\"}],\"swiftModuleNames\":[\"EXManifests\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-modules-core\",\"pods\":[{\"podName\":\"ExpoModulesCore\"},{\"podName\":\"ExpoModulesWorklets\"}],\"swiftModuleNames\":[\"ExpoModulesCore\",\"ExpoModulesWorklets\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.28\"},{\"packageName\":\"expo-modules-jsi\",\"pods\":[{\"podName\":\"ExpoModulesJSI\"}],\"swiftModuleNames\":[\"ExpoModulesJSI\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.21\"},{\"packageName\":\"expo-notifications\",\"pods\":[{\"podName\":\"ExpoNotifications\"}],\"swiftModuleNames\":[\"ExpoNotifications\"],\"modules\":[{\"name\":null,\"class\":\"BackgroundModule\"},{\"name\":null,\"class\":\"BadgeModule\"},{\"name\":null,\"class\":\"CategoriesModule\"},{\"name\":null,\"class\":\"EmitterModule\"},{\"name\":null,\"class\":\"HandlerModule\"},{\"name\":null,\"class\":\"PermissionsModule\"},{\"name\":null,\"class\":\"PresentationModule\"},{\"name\":null,\"class\":\"PushTokenModule\"},{\"name\":null,\"class\":\"SchedulerModule\"},{\"name\":null,\"class\":\"ServerRegistrationModule\"}],\"appDelegateSubscribers\":[\"NotificationsAppDelegateSubscriber\"],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.1.7\"},{\"packageName\":\"expo-router\",\"pods\":[{\"podName\":\"ExpoRouter\"}],\"swiftModuleNames\":[\"ExpoRouter\"],\"modules\":[{\"name\":null,\"class\":\"ExpoHeadModule\"},{\"name\":null,\"class\":\"LinkPreviewNativeModule\"},{\"name\":null,\"class\":\"RouterToolbarModule\"}],\"appDelegateSubscribers\":[\"ExpoHeadAppDelegateSubscriber\"],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.28\"},{\"packageName\":\"expo-splash-screen\",\"pods\":[{\"podName\":\"ExpoSplashScreen\"}],\"swiftModuleNames\":[\"ExpoSplashScreen\"],\"modules\":[{\"name\":null,\"class\":\"SplashScreenModule\"}],\"appDelegateSubscribers\":[\"SplashScreenAppDelegateSubscriber\"],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.12\"},{\"packageName\":\"expo-status-bar\",\"pods\":[{\"podName\":\"ExpoStatusBar\"}],\"swiftModuleNames\":[\"ExpoStatusBar\"],\"modules\":[{\"name\":null,\"class\":\"StatusBarModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.4\"},{\"packageName\":\"expo-structured-headers\",\"pods\":[{\"podName\":\"EXStructuredHeaders\"}],\"swiftModuleNames\":[\"EXStructuredHeaders\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-symbols\",\"pods\":[{\"podName\":\"ExpoSymbols\"}],\"swiftModuleNames\":[\"ExpoSymbols\"],\"modules\":[{\"name\":null,\"class\":\"SymbolModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.4\"},{\"packageName\":\"expo-system-ui\",\"pods\":[{\"podName\":\"ExpoSystemUI\"}],\"swiftModuleNames\":[\"ExpoSystemUI\"],\"modules\":[{\"name\":null,\"class\":\"ExpoSystemUIModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.7\"},{\"packageName\":\"expo-updates\",\"pods\":[{\"podName\":\"EXUpdates\"}],\"swiftModuleNames\":[\"EXUpdates\"],\"modules\":[{\"name\":null,\"class\":\"UpdatesModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[\"ExpoUpdatesReactDelegateHandler\"],\"debugOnly\":false,\"packageVersion\":\"58.0.19\"},{\"packageName\":\"expo-updates-interface\",\"pods\":[{\"podName\":\"EXUpdatesInterface\"}],\"swiftModuleNames\":[\"EXUpdatesInterface\"],\"modules\":[],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-web-browser\",\"pods\":[{\"podName\":\"ExpoWebBrowser\"}],\"swiftModuleNames\":[\"ExpoWebBrowser\"],\"modules\":[{\"name\":null,\"class\":\"WebBrowserModule\"}],\"appDelegateSubscribers\":[],\"reactDelegateHandlers\":[],\"debugOnly\":false,\"packageVersion\":\"58.0.7\"}]}",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "b92fc43e958b0bf7584a1ed57f797126e10bb5f9"
+      },
+      {
+        "type": "contents",
+        "id": "expoConfig",
+        "contents": "{\"android\":{\"adaptiveIcon\":{\"backgroundColor\":\"#c2511d\",\"foregroundImage\":\"./assets/images/adaptive-icon.png\"},\"package\":\"ar.quecomo.app\",\"predictiveBackGestureEnabled\":false},\"backgroundColor\":\"#ffffff\",\"experiments\":{\"reactCompiler\":true,\"typedRoutes\":false},\"extra\":{\"eas\":{\"projectId\":\"3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"router\":{\"asyncRoutes\":{\"web\":true}}},\"icon\":\"./assets/images/icon.png\",\"ios\":{\"bundleIdentifier\":\"ar.quecomo.app\",\"infoPlist\":{\"CFBundleDevelopmentRegion\":\"es\",\"CFBundleDisplayName\":\"Qué Como\",\"ITSAppUsesNonExemptEncryption\":false},\"supportsTablet\":false},\"name\":\"Que Como\",\"orientation\":\"portrait\",\"owner\":\"aguscastaing\",\"platforms\":[\"android\",\"ios\",\"web\"],\"plugins\":[\"./plugins/without-push-entitlement\",\"expo-font\",\"expo-router\",\"expo-web-browser\",[\"expo-notifications\",{\"color\":\"#c2511d\"}],[\"expo-splash-screen\",{\"backgroundColor\":\"#ffffff\",\"dark\":{\"backgroundColor\":\"#101114\",\"image\":\"./assets/images/splash-icon-dark.png\"},\"image\":\"./assets/images/splash-icon.png\",\"imageWidth\":120}]],\"runtimeVersion\":{\"policy\":\"appVersion\"},\"scheme\":\"quecomo\",\"sdkVersion\":\"58.0.0\",\"slug\":\"que-como\",\"updates\":{\"url\":\"https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"userInterfaceStyle\":\"automatic\",\"web\":{\"favicon\":\"./assets/images/favicon.png\",\"output\":\"single\"}}",
+        "reasons": [
+          "expoConfig"
+        ],
+        "hash": "be92c6588b27477da2fde948446f023a955e217b"
+      },
+      {
+        "type": "contents",
+        "id": "packageJson:scripts",
+        "contents": "{\"start\":\"expo start\",\"web\":\"expo start --web\",\"typecheck\":\"tsc --noEmit\",\"lint\":\"expo lint\",\"test\":\"jest\",\"validate\":\"node scripts/validate-catalog.mjs\",\"fingerprint:check\":\"node scripts/fingerprint-check.mjs\",\"fingerprint:write\":\"node scripts/fingerprint-check.mjs --write\",\"update:preview\":\"scripts/update-ota.sh preview\",\"update:prod\":\"scripts/update-ota.sh production\",\"ota:rollback:preview\":\"scripts/rollback-ota.sh preview\",\"ota:rollback:prod\":\"scripts/rollback-ota.sh production\"}",
+        "reasons": [
+          "packageJson:scripts"
+        ],
+        "hash": "314e07ef0984843aacedce510319131812e12d07"
+      },
+      {
+        "type": "contents",
+        "id": "rncoreAutolinkingConfig:ios",
+        "contents": "[{\"name\":\"@react-native-async-storage/async-storage\",\"platforms\":{\"ios\":{\"version\":\"2.2.0\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"@react-native-community/slider\",\"platforms\":{\"ios\":{\"version\":\"5.2.1\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"@react-native-masked-view/masked-view\",\"platforms\":{\"ios\":{\"version\":\"0.3.2\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"expo\",\"platforms\":{\"ios\":{\"version\":\"58.0.21\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-gesture-handler\",\"platforms\":{\"ios\":{\"version\":\"3.3.0\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-reanimated\",\"platforms\":{\"ios\":{\"version\":\"4.7.1\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-safe-area-context\",\"platforms\":{\"ios\":{\"version\":\"5.10.1\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-screens\",\"platforms\":{\"ios\":{\"version\":\"4.30.1\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-svg\",\"platforms\":{\"ios\":{\"version\":\"15.16.0\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-webview\",\"platforms\":{\"ios\":{\"version\":\"14.0.1\",\"configurations\":[],\"scriptPhases\":[]}}},{\"name\":\"react-native-worklets\",\"platforms\":{\"ios\":{\"version\":\"0.13.0\",\"configurations\":[],\"scriptPhases\":[]}}}]",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "c2b65f38daaaf0fbf1b80541d07ca15ac8a9eed2"
+      },
+      {
+        "type": "package",
+        "name": "@expo/dom-webview",
+        "version": "58.0.2",
+        "filePath": "node_modules/@expo/dom-webview/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "592df346659d7102a9998e7b5c8508f6dab74bf3"
+      },
+      {
+        "type": "package",
+        "name": "@expo/log-box",
+        "version": "58.0.13",
+        "filePath": "node_modules/@expo/log-box/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "4de037cee94485905cf773d698516a991976f5ac"
+      },
+      {
+        "type": "package",
+        "name": "@react-native-async-storage/async-storage",
+        "version": "2.2.0",
+        "filePath": "node_modules/@react-native-async-storage/async-storage/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "8a5963dc836c31c08e79caf1faa1b48fdcbc9d64"
+      },
+      {
+        "type": "package",
+        "name": "@react-native-community/slider",
+        "version": "5.2.1",
+        "filePath": "node_modules/@react-native-community/slider/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "870d20cc49eb4f78d6c668d4174eba67eb74e82d"
+      },
+      {
+        "type": "package",
+        "name": "@react-native-masked-view/masked-view",
+        "version": "0.3.2",
+        "filePath": "node_modules/@react-native-masked-view/masked-view/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "ba16984526fb4c6315b1da5b3907fca3eaf9d6ae"
+      },
+      {
+        "type": "package",
+        "name": "expo-application",
+        "version": "58.1.2",
+        "filePath": "node_modules/expo-application/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "db0b459435ce4a752758d7cdbc1df33bf3bac027"
+      },
+      {
+        "type": "package",
+        "name": "expo-asset",
+        "version": "58.0.19",
+        "filePath": "node_modules/expo-asset/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "2064c24c8f1ef2266245b528f1b1738f196d7f9a"
+      },
+      {
+        "type": "package",
+        "name": "expo-blur",
+        "version": "58.0.5",
+        "filePath": "node_modules/expo-blur/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "3ecae69fa883a5a5ccd35f217ca64a65e0dc13d1"
+      },
+      {
+        "type": "package",
+        "name": "expo-clipboard",
+        "version": "58.0.4",
+        "filePath": "node_modules/expo-clipboard/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "9bcc52eed5ed5b51baa9794f57ef0d0acefd0d3e"
+      },
+      {
+        "type": "package",
+        "name": "expo-constants",
+        "version": "58.0.14",
+        "filePath": "node_modules/expo-constants/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "db36987215984226188f982718d05266620d8511"
+      },
+      {
+        "type": "package",
+        "name": "expo-eas-client",
+        "version": "58.0.2",
+        "filePath": "node_modules/expo-eas-client/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "0a9781e2f05ca950813f070aac5b4bedbac36bb3"
+      },
+      {
+        "type": "package",
+        "name": "expo-file-system",
+        "version": "58.0.13",
+        "filePath": "node_modules/expo-file-system/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "92746762041490dfbf50df3885c2bd3d708e7742"
+      },
+      {
+        "type": "package",
+        "name": "expo-font",
+        "version": "58.0.11",
+        "filePath": "node_modules/expo-font/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "323576f6a9fff2f2c75bc1643d0e16fcc21a0d9f"
+      },
+      {
+        "type": "package",
+        "name": "expo-glass-effect",
+        "version": "58.0.5",
+        "filePath": "node_modules/expo-glass-effect/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "ef42f66beb2eeec63174cb17ce550899f3e66057"
+      },
+      {
+        "type": "package",
+        "name": "expo-haptics",
+        "version": "58.0.7",
+        "filePath": "node_modules/expo-haptics/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "e268d113b95501e100c18639dae4e781e018a21c"
+      },
+      {
+        "type": "package",
+        "name": "expo-image",
+        "version": "58.0.18",
+        "filePath": "node_modules/expo-image/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "585bcb4e1e4b1717de084b53861ce610794f1bc3"
+      },
+      {
+        "type": "package",
+        "name": "expo-json-utils",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-json-utils/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "daa24420fb192cbf168963610a0755526a1de9cb"
+      },
+      {
+        "type": "package",
+        "name": "expo-keep-awake",
+        "version": "58.0.3",
+        "filePath": "node_modules/expo-keep-awake/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "f5655fc825abad20baafddc92b34ac0dbf844538"
+      },
+      {
+        "type": "package",
+        "name": "expo-linking",
+        "version": "58.0.15",
+        "filePath": "node_modules/expo-linking/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "4b33ea305bc1c8024522579ea69104685f38cd9c"
+      },
+      {
+        "type": "package",
+        "name": "expo-manifests",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-manifests/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "c4b677b1cae6221f99c5abc8855c198a708ba95f"
+      },
+      {
+        "type": "package",
+        "name": "expo-modules-core",
+        "version": "58.0.28",
+        "filePath": "node_modules/expo-modules-core/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoAutolinkingIos"
+        ],
+        "hash": "ed65e83bd2f1d118e9a886c1625d20d9637c1493"
+      },
+      {
+        "type": "package",
+        "name": "expo-modules-jsi",
+        "version": "58.0.21",
+        "filePath": "node_modules/expo-modules-jsi/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "69b0f8acd582b210f8b81b222564f4711e4b2408"
+      },
+      {
+        "type": "package",
+        "name": "expo-notifications",
+        "version": "58.1.7",
+        "filePath": "node_modules/expo-notifications/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "400bd2736dea8a5fec1cfb41e6428abb17d5eeb9"
+      },
+      {
+        "type": "package",
+        "name": "expo-router",
+        "version": "58.0.28",
+        "filePath": "node_modules/expo-router/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "d160705aab49759a5e8fb9383c787b1e3239c068"
+      },
+      {
+        "type": "package",
+        "name": "expo-splash-screen",
+        "version": "58.0.12",
+        "filePath": "node_modules/expo-splash-screen/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "cd9282c07c2e77b7b2cb640be9648684d7afc8de"
+      },
+      {
+        "type": "package",
+        "name": "expo-status-bar",
+        "version": "58.0.4",
+        "filePath": "node_modules/expo-status-bar/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "a38cc2ba1a472786ec55c06d8817def71d54aeb5"
+      },
+      {
+        "type": "package",
+        "name": "expo-structured-headers",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-structured-headers/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "2cbf07e4fc95cb1459b8ad6fa75d9b99b77ac219"
+      },
+      {
+        "type": "package",
+        "name": "expo-symbols",
+        "version": "58.0.4",
+        "filePath": "node_modules/expo-symbols/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "4d5f36b8fb64f1eb2170465ae2cac2225b271a2b"
+      },
+      {
+        "type": "package",
+        "name": "expo-system-ui",
+        "version": "58.0.7",
+        "filePath": "node_modules/expo-system-ui/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "b3fbf861f27538535f77d6a6b12bff291062fa86"
+      },
+      {
+        "type": "package",
+        "name": "expo-updates-interface",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-updates-interface/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "d94095e0f741e49d5c1a7c15ecc9aa3c0f6c3661"
+      },
+      {
+        "type": "package",
+        "name": "expo-updates",
+        "version": "58.0.19",
+        "filePath": "node_modules/expo-updates/package.json",
+        "reasons": [
+          "expoAutolinkingIos"
+        ],
+        "hash": "d64f69abc388a3ef93aa78110df2ea22538ec0ef"
+      },
+      {
+        "type": "package",
+        "name": "expo-web-browser",
+        "version": "58.0.7",
+        "filePath": "node_modules/expo-web-browser/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "2da3d8c89f7bb68a13ab850eadee771edf2ce655"
+      },
+      {
+        "type": "package",
+        "name": "expo",
+        "version": "58.0.21",
+        "filePath": "node_modules/expo/package.json",
+        "reasons": [
+          "expoAutolinkingIos",
+          "expoConfigPlugins",
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "b40510d47a0008d5867e1edeea6eaed25e3a04db"
+      },
+      {
+        "type": "package",
+        "name": "react-native-gesture-handler",
+        "version": "3.3.0",
+        "filePath": "node_modules/react-native-gesture-handler/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "7e8ac2342d83d65910b561867457a6d7f8dffe94"
+      },
+      {
+        "type": "package",
+        "name": "react-native-reanimated",
+        "version": "4.7.1",
+        "filePath": "node_modules/react-native-reanimated/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "6699bc04bbc9772c6d34f40ffd8ee3bbbe426a93"
+      },
+      {
+        "type": "package",
+        "name": "react-native-safe-area-context",
+        "version": "5.10.1",
+        "filePath": "node_modules/react-native-safe-area-context/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "95a0b801e1dec74365ef0a625c145f3a56442323"
+      },
+      {
+        "type": "package",
+        "name": "react-native-screens",
+        "version": "4.30.1",
+        "filePath": "node_modules/react-native-screens/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "c08499bd5fce3186fd0044cbf64a5fcedc0a8085"
+      },
+      {
+        "type": "package",
+        "name": "react-native-svg",
+        "version": "15.16.0",
+        "filePath": "node_modules/react-native-svg/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "cfc51f5633731580cb19384a4e0dfef6483d149f"
+      },
+      {
+        "type": "package",
+        "name": "react-native-webview",
+        "version": "14.0.1",
+        "filePath": "node_modules/react-native-webview/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "d039330d8e69bbfe5b6d942ff54337aa36755a85"
+      },
+      {
+        "type": "package",
+        "name": "react-native-worklets",
+        "version": "0.13.0",
+        "filePath": "node_modules/react-native-worklets/package.json",
+        "reasons": [
+          "rncoreAutolinkingIos"
+        ],
+        "hash": "3cc06d04f4e8c5ddb71e9909fb90f4f79e4cb6e0"
+      },
+      {
+        "type": "package",
+        "name": "react-native",
+        "version": "0.88.1",
+        "filePath": "node_modules/react-native/package.json",
+        "reasons": [
+          "package:react-native"
+        ],
+        "hash": "3d79b024d068c716345e84d76f6e2801dcaa2bda"
+      }
+    ],
+    "hash": "6271c9e8aa2916d1a65ebba3dd3a5707a7b24850"
+  },
+  "android": {
+    "sources": [
+      {
+        "type": "file",
+        "filePath": ".gitignore",
+        "reasons": [
+          "bareGitIgnore"
+        ],
+        "hash": "1cdca9fc890f2e085bfd8252f1712f49a9aaa371"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/icon.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "57afb20bb70f40792e092ca4c125e1bd49a96ce0"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/adaptive-icon.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "d99bb5d82a02940fa64dfcddaff214cb2e0f5a23"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/splash-icon.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "a1a8b84f8ddd0596da0802fb5f5c7c7e5fa61cd4"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/images/splash-icon-dark.png",
+        "reasons": [
+          "expoConfigExternalFile"
+        ],
+        "overrideHashKey": "expoConfigExternalFile:contentsOnly",
+        "hash": "5deeb1b99a56b68b04fb156c5703c2bd5aea6029"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/without-push-entitlement.js",
+        "reasons": [
+          "expoConfigPlugins"
+        ],
+        "hash": "fbabc44af9324a0e773c149a80b18388aae8c4e0"
+      },
+      {
+        "type": "contents",
+        "id": "expoAutolinkingConfig:android",
+        "contents": "{\"extraDependencies\":[],\"coreFeatures\":[],\"modules\":[{\"packageName\":\"@expo/dom-webview\",\"projects\":[{\"name\":\"expo-dom-webview\",\"modules\":[{\"classifier\":\"expo.modules.webview.DomWebViewModule\",\"name\":null}],\"services\":[],\"packages\":[]}],\"packageVersion\":\"58.0.2\"},{\"packageName\":\"@expo/log-box\",\"projects\":[{\"name\":\"expo-log-box\",\"modules\":[],\"services\":[],\"packages\":[\"expo.modules.logbox.ExpoLogBoxPackage\"]}],\"packageVersion\":\"58.0.13\"},{\"packageName\":\"expo\",\"projects\":[{\"name\":\"expo\",\"modules\":[{\"classifier\":\"expo.modules.fetch.ExpoFetchModule\",\"name\":null}],\"services\":[],\"packages\":[\"expo.modules.ExpoModulesPackage\"]}],\"packageVersion\":\"58.0.21\"},{\"packageName\":\"expo-application\",\"projects\":[{\"name\":\"expo-application\",\"modules\":[],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.application\",\"repository\":\"local-maven-repo\",\"version\":\"58.1.2\"}}],\"packageVersion\":\"58.1.2\"},{\"packageName\":\"expo-asset\",\"projects\":[{\"name\":\"expo-asset\",\"modules\":[{\"classifier\":\"expo.modules.asset.AssetModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"expo.modules.asset\",\"artifactId\":\"expo.modules.asset\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.19\"}}],\"packageVersion\":\"58.0.19\"},{\"packageName\":\"expo-blur\",\"projects\":[{\"name\":\"expo-blur\",\"modules\":[{\"classifier\":\"expo.modules.blur.BlurModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.blur\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.5\"}}],\"packageVersion\":\"58.0.5\"},{\"packageName\":\"expo-clipboard\",\"projects\":[{\"name\":\"expo-clipboard\",\"modules\":[{\"classifier\":\"expo.modules.clipboard.ClipboardModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.clipboard\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.4\"}}],\"packageVersion\":\"58.0.4\"},{\"packageName\":\"expo-constants\",\"projects\":[{\"name\":\"expo-constants\",\"modules\":[{\"classifier\":\"expo.modules.constants.ConstantsModule\",\"name\":null}],\"services\":[\"expo.modules.constants.ConstantsService\"],\"packages\":[]}],\"packageVersion\":\"58.0.14\"},{\"packageName\":\"expo-eas-client\",\"projects\":[{\"name\":\"expo-eas-client\",\"modules\":[{\"classifier\":\"expo.modules.easclient.EASClientModule\",\"name\":null}],\"services\":[],\"packages\":[]}],\"packageVersion\":\"58.0.2\"},{\"packageName\":\"expo-file-system\",\"projects\":[{\"name\":\"expo-file-system\",\"modules\":[{\"classifier\":\"expo.modules.filesystem.FileSystemModule\",\"name\":null},{\"classifier\":\"expo.modules.filesystem.legacy.FileSystemLegacyModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.filesystem\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.13\"}}],\"packageVersion\":\"58.0.13\"},{\"packageName\":\"expo-font\",\"projects\":[{\"name\":\"expo-font\",\"modules\":[{\"classifier\":\"expo.modules.font.FontLoaderModule\",\"name\":null},{\"classifier\":\"expo.modules.font.FontUtilsModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.font\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.11\"}}],\"packageVersion\":\"58.0.11\"},{\"packageName\":\"expo-haptics\",\"projects\":[{\"name\":\"expo-haptics\",\"modules\":[],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.haptics\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.7\"}}],\"packageVersion\":\"58.0.7\"},{\"packageName\":\"expo-image\",\"projects\":[{\"name\":\"expo-image\",\"modules\":[{\"classifier\":\"expo.modules.image.ExpoImageModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"expo.modules.image\",\"artifactId\":\"expo.modules.image\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.18\"}}],\"packageVersion\":\"58.0.18\"},{\"packageName\":\"expo-json-utils\",\"projects\":[{\"name\":\"expo-json-utils\",\"modules\":[],\"services\":[],\"packages\":[]}],\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-keep-awake\",\"projects\":[{\"name\":\"expo-keep-awake\",\"modules\":[{\"classifier\":\"expo.modules.keepawake.KeepAwakeModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.keepawake\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.3\"}}],\"packageVersion\":\"58.0.3\"},{\"packageName\":\"expo-linking\",\"projects\":[{\"name\":\"expo-linking\",\"modules\":[{\"classifier\":\"expo.modules.linking.ExpoLinkingModule\",\"name\":null}],\"services\":[],\"packages\":[\"expo.modules.linking.ExpoLinkingPackage\"],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.linking\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.15\"}}],\"packageVersion\":\"58.0.15\"},{\"packageName\":\"expo-manifests\",\"projects\":[{\"name\":\"expo-manifests\",\"modules\":[],\"services\":[],\"packages\":[]}],\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-modules-core\",\"projects\":[{\"name\":\"expo-modules-core\",\"modules\":[],\"services\":[],\"packages\":[\"expo.modules.adapters.react.ReactAdapterPackage\",\"expo.modules.core.BasePackage\",\"expo.modules.kotlin.edgeToEdge.EdgeToEdgePackage\"]}],\"plugins\":[{\"id\":\"expo-module-gradle-plugin\",\"group\":\"expo.modules\",\"applyToRootProject\":false}],\"packageVersion\":\"58.0.28\"},{\"packageName\":\"expo-notifications\",\"projects\":[{\"name\":\"expo-notifications\",\"modules\":[{\"classifier\":\"expo.modules.notifications.badge.BadgeModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.background.ExpoBackgroundNotificationTasksModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.categories.ExpoNotificationCategoriesModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.channels.NotificationChannelGroupManagerModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.channels.NotificationChannelManagerModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.emitting.NotificationsEmitter\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.handling.NotificationsHandler\",\"name\":null},{\"classifier\":\"expo.modules.notifications.permissions.NotificationPermissionsModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.presentation.ExpoNotificationPresentationModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.scheduling.NotificationScheduler\",\"name\":null},{\"classifier\":\"expo.modules.notifications.serverregistration.ServerRegistrationModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.tokens.PushTokenModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.topics.TopicSubscriptionModule\",\"name\":null},{\"classifier\":\"expo.modules.notifications.notifications.channels.AndroidXNotificationsChannelsProvider\",\"name\":null}],\"services\":[],\"packages\":[\"expo.modules.notifications.NotificationsPackage\"],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.notifications\",\"repository\":\"local-maven-repo\",\"version\":\"58.1.7\"}}],\"packageVersion\":\"58.1.7\"},{\"packageName\":\"expo-router\",\"projects\":[{\"name\":\"expo-router\",\"modules\":[{\"classifier\":\"expo.modules.router.ExpoRouterModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"expo.modules.router\",\"artifactId\":\"expo.modules.router\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.28\"}}],\"packageVersion\":\"58.0.28\"},{\"packageName\":\"expo-splash-screen\",\"projects\":[{\"name\":\"expo-splash-screen\",\"modules\":[{\"classifier\":\"expo.modules.splashscreen.SplashScreenModule\",\"name\":null}],\"services\":[],\"packages\":[],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.splashscreen\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.12\"}}],\"packageVersion\":\"58.0.12\"},{\"packageName\":\"expo-status-bar\",\"projects\":[{\"name\":\"expo-status-bar\",\"modules\":[],\"services\":[],\"packages\":[\"expo.modules.statusbar.StatusBarPackage\"],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.statusbar\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.4\"}}],\"packageVersion\":\"58.0.4\"},{\"packageName\":\"expo-structured-headers\",\"projects\":[{\"name\":\"expo-structured-headers\",\"modules\":[],\"services\":[],\"packages\":[]}],\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-system-ui\",\"projects\":[{\"name\":\"expo-system-ui\",\"modules\":[{\"classifier\":\"expo.modules.systemui.SystemUIModule\",\"name\":null}],\"services\":[],\"packages\":[\"expo.modules.systemui.SystemUIPackage\"],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.systemui\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.7\"}}],\"packageVersion\":\"58.0.7\"},{\"packageName\":\"expo-updates\",\"projects\":[{\"name\":\"expo-updates\",\"modules\":[{\"classifier\":\"expo.modules.updates.UpdatesModule\",\"name\":null}],\"services\":[],\"packages\":[\"expo.modules.updates.UpdatesPackage\"]}],\"plugins\":[{\"id\":\"expo-updates-gradle-plugin\",\"group\":\"expo.modules\"}],\"packageVersion\":\"58.0.19\"},{\"packageName\":\"expo-updates-interface\",\"projects\":[{\"name\":\"expo-updates-interface\",\"modules\":[],\"services\":[],\"packages\":[]}],\"packageVersion\":\"58.0.1\"},{\"packageName\":\"expo-web-browser\",\"projects\":[{\"name\":\"expo-web-browser\",\"modules\":[{\"classifier\":\"expo.modules.webbrowser.WebBrowserModule\",\"name\":null}],\"services\":[],\"packages\":[\"expo.modules.webbrowser.WebBrowserPackage\"],\"publication\":{\"groupId\":\"host.exp.exponent\",\"artifactId\":\"expo.modules.webbrowser\",\"repository\":\"local-maven-repo\",\"version\":\"58.0.7\"}}],\"packageVersion\":\"58.0.7\"}]}",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "9bac88e3e6db20a6ee9b6e3827ab259064bacfe5"
+      },
+      {
+        "type": "contents",
+        "id": "expoConfig",
+        "contents": "{\"android\":{\"adaptiveIcon\":{\"backgroundColor\":\"#c2511d\",\"foregroundImage\":\"./assets/images/adaptive-icon.png\"},\"package\":\"ar.quecomo.app\",\"predictiveBackGestureEnabled\":false},\"backgroundColor\":\"#ffffff\",\"experiments\":{\"reactCompiler\":true,\"typedRoutes\":false},\"extra\":{\"eas\":{\"projectId\":\"3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"router\":{\"asyncRoutes\":{\"web\":true}}},\"icon\":\"./assets/images/icon.png\",\"ios\":{\"bundleIdentifier\":\"ar.quecomo.app\",\"infoPlist\":{\"CFBundleDevelopmentRegion\":\"es\",\"CFBundleDisplayName\":\"Qué Como\",\"ITSAppUsesNonExemptEncryption\":false},\"supportsTablet\":false},\"name\":\"Que Como\",\"orientation\":\"portrait\",\"owner\":\"aguscastaing\",\"platforms\":[\"android\",\"ios\",\"web\"],\"plugins\":[\"./plugins/without-push-entitlement\",\"expo-font\",\"expo-router\",\"expo-web-browser\",[\"expo-notifications\",{\"color\":\"#c2511d\"}],[\"expo-splash-screen\",{\"backgroundColor\":\"#ffffff\",\"dark\":{\"backgroundColor\":\"#101114\",\"image\":\"./assets/images/splash-icon-dark.png\"},\"image\":\"./assets/images/splash-icon.png\",\"imageWidth\":120}]],\"runtimeVersion\":{\"policy\":\"appVersion\"},\"scheme\":\"quecomo\",\"sdkVersion\":\"58.0.0\",\"slug\":\"que-como\",\"updates\":{\"url\":\"https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540\"},\"userInterfaceStyle\":\"automatic\",\"web\":{\"favicon\":\"./assets/images/favicon.png\",\"output\":\"single\"}}",
+        "reasons": [
+          "expoConfig"
+        ],
+        "hash": "be92c6588b27477da2fde948446f023a955e217b"
+      },
+      {
+        "type": "contents",
+        "id": "packageJson:scripts",
+        "contents": "{\"start\":\"expo start\",\"web\":\"expo start --web\",\"typecheck\":\"tsc --noEmit\",\"lint\":\"expo lint\",\"test\":\"jest\",\"validate\":\"node scripts/validate-catalog.mjs\",\"fingerprint:check\":\"node scripts/fingerprint-check.mjs\",\"fingerprint:write\":\"node scripts/fingerprint-check.mjs --write\",\"update:preview\":\"scripts/update-ota.sh preview\",\"update:prod\":\"scripts/update-ota.sh production\",\"ota:rollback:preview\":\"scripts/rollback-ota.sh preview\",\"ota:rollback:prod\":\"scripts/rollback-ota.sh production\"}",
+        "reasons": [
+          "packageJson:scripts"
+        ],
+        "hash": "314e07ef0984843aacedce510319131812e12d07"
+      },
+      {
+        "type": "contents",
+        "id": "rncoreAutolinkingConfig:android",
+        "contents": "[{\"name\":\"@react-native-async-storage/async-storage\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.reactnativecommunity.asyncstorage.AsyncStoragePackage;\",\"packageInstance\":\"new AsyncStoragePackage()\",\"buildTypes\":[],\"libraryName\":\"rnasyncstorage\",\"componentDescriptors\":[],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"@react-native-community/slider\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.reactnativecommunity.slider.ReactSliderPackage;\",\"packageInstance\":\"new ReactSliderPackage()\",\"buildTypes\":[],\"libraryName\":\"RNCSlider\",\"componentDescriptors\":[\"RNCSliderComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"@react-native-masked-view/masked-view\",\"platforms\":{\"android\":{\"packageImportPath\":\"import org.reactnative.maskedview.RNCMaskedViewPackage;\",\"packageInstance\":\"new RNCMaskedViewPackage()\",\"buildTypes\":[],\"componentDescriptors\":[],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"expo\",\"platforms\":{\"android\":{\"packageImportPath\":\"import expo.modules.ExpoModulesPackage;\",\"packageInstance\":\"new ExpoModulesPackage()\",\"buildTypes\":[],\"componentDescriptors\":[],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-gesture-handler\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.swmansion.gesturehandler.RNGestureHandlerPackage;\",\"packageInstance\":\"new RNGestureHandlerPackage()\",\"buildTypes\":[],\"libraryName\":\"rngesturehandler_codegen\",\"componentDescriptors\":[\"RNGestureHandlerDetectorComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-reanimated\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.swmansion.reanimated.ReanimatedPackage;\",\"packageInstance\":\"new ReanimatedPackage()\",\"buildTypes\":[],\"libraryName\":\"rnreanimated\",\"componentDescriptors\":[\"REASharedTransitionBoundaryComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-safe-area-context\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.th3rdwave.safeareacontext.SafeAreaContextPackage;\",\"packageInstance\":\"new SafeAreaContextPackage()\",\"buildTypes\":[],\"libraryName\":\"safeareacontext\",\"componentDescriptors\":[\"RNCSafeAreaProviderComponentDescriptor\",\"RNCSafeAreaViewComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-screens\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.swmansion.rnscreens.RNScreensPackage;\",\"packageInstance\":\"new RNScreensPackage()\",\"buildTypes\":[],\"libraryName\":\"rnscreens\",\"componentDescriptors\":[\"RNSFullWindowOverlayComponentDescriptor\",\"RNSScreenContainerComponentDescriptor\",\"RNSScreenNavigationContainerComponentDescriptor\",\"RNSScreenStackHeaderConfigComponentDescriptor\",\"RNSScreenStackHeaderSubviewComponentDescriptor\",\"RNSScreenStackComponentDescriptor\",\"RNSSearchBarComponentDescriptor\",\"RNSScreenComponentDescriptor\",\"RNSScreenFooterComponentDescriptor\",\"RNSScreenContentWrapperComponentDescriptor\",\"RNSModalScreenComponentDescriptor\",\"RNSTabsHostComponentDescriptor\",\"RNSSafeAreaViewComponentDescriptor\",\"RNSStackScreenComponentDescriptor\",\"RNSStackHeaderConfigComponentDescriptor\",\"RNSStackHeaderSubviewComponentDescriptor\",\"RNSFormSheetHostComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-svg\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.horcrux.svg.SvgPackage;\",\"packageInstance\":\"new SvgPackage()\",\"buildTypes\":[],\"libraryName\":\"rnsvg\",\"componentDescriptors\":[\"RNSVGCircleComponentDescriptor\",\"RNSVGClipPathComponentDescriptor\",\"RNSVGDefsComponentDescriptor\",\"RNSVGFeBlendComponentDescriptor\",\"RNSVGFeColorMatrixComponentDescriptor\",\"RNSVGFeCompositeComponentDescriptor\",\"RNSVGFeFloodComponentDescriptor\",\"RNSVGFeGaussianBlurComponentDescriptor\",\"RNSVGFeMergeComponentDescriptor\",\"RNSVGFeOffsetComponentDescriptor\",\"RNSVGFilterComponentDescriptor\",\"RNSVGEllipseComponentDescriptor\",\"RNSVGForeignObjectComponentDescriptor\",\"RNSVGGroupComponentDescriptor\",\"RNSVGImageComponentDescriptor\",\"RNSVGLinearGradientComponentDescriptor\",\"RNSVGLineComponentDescriptor\",\"RNSVGMarkerComponentDescriptor\",\"RNSVGMaskComponentDescriptor\",\"RNSVGPathComponentDescriptor\",\"RNSVGPatternComponentDescriptor\",\"RNSVGRadialGradientComponentDescriptor\",\"RNSVGRectComponentDescriptor\",\"RNSVGSvgViewAndroidComponentDescriptor\",\"RNSVGSymbolComponentDescriptor\",\"RNSVGTextComponentDescriptor\",\"RNSVGTextPathComponentDescriptor\",\"RNSVGTSpanComponentDescriptor\",\"RNSVGUseComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-webview\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.reactnativecommunity.webview.RNCWebViewPackage;\",\"packageInstance\":\"new RNCWebViewPackage()\",\"buildTypes\":[],\"libraryName\":\"RNCWebViewSpec\",\"componentDescriptors\":[\"RNCWebViewComponentDescriptor\"],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}},{\"name\":\"react-native-worklets\",\"platforms\":{\"android\":{\"packageImportPath\":\"import com.swmansion.worklets.WorkletsPackage;\",\"packageInstance\":\"new WorkletsPackage()\",\"buildTypes\":[],\"libraryName\":\"rnworklets\",\"componentDescriptors\":[],\"cxxModuleCMakeListsModuleName\":null,\"cxxModuleCMakeListsPath\":null,\"cxxModuleHeaderName\":null,\"isPureCxxDependency\":false}}}]",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "7017b26c0ee6dc76f69fd58ab2ebe41bfe5854c6"
+      },
+      {
+        "type": "package",
+        "name": "@expo/dom-webview",
+        "version": "58.0.2",
+        "filePath": "node_modules/@expo/dom-webview/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "592df346659d7102a9998e7b5c8508f6dab74bf3"
+      },
+      {
+        "type": "package",
+        "name": "@expo/log-box",
+        "version": "58.0.13",
+        "filePath": "node_modules/@expo/log-box/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "4de037cee94485905cf773d698516a991976f5ac"
+      },
+      {
+        "type": "package",
+        "name": "@react-native-async-storage/async-storage",
+        "version": "2.2.0",
+        "filePath": "node_modules/@react-native-async-storage/async-storage/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "8a5963dc836c31c08e79caf1faa1b48fdcbc9d64"
+      },
+      {
+        "type": "package",
+        "name": "@react-native-community/slider",
+        "version": "5.2.1",
+        "filePath": "node_modules/@react-native-community/slider/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "870d20cc49eb4f78d6c668d4174eba67eb74e82d"
+      },
+      {
+        "type": "package",
+        "name": "@react-native-masked-view/masked-view",
+        "version": "0.3.2",
+        "filePath": "node_modules/@react-native-masked-view/masked-view/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "ba16984526fb4c6315b1da5b3907fca3eaf9d6ae"
+      },
+      {
+        "type": "package",
+        "name": "expo-application",
+        "version": "58.1.2",
+        "filePath": "node_modules/expo-application/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "db0b459435ce4a752758d7cdbc1df33bf3bac027"
+      },
+      {
+        "type": "package",
+        "name": "expo-asset",
+        "version": "58.0.19",
+        "filePath": "node_modules/expo-asset/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "2064c24c8f1ef2266245b528f1b1738f196d7f9a"
+      },
+      {
+        "type": "package",
+        "name": "expo-blur",
+        "version": "58.0.5",
+        "filePath": "node_modules/expo-blur/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "3ecae69fa883a5a5ccd35f217ca64a65e0dc13d1"
+      },
+      {
+        "type": "package",
+        "name": "expo-clipboard",
+        "version": "58.0.4",
+        "filePath": "node_modules/expo-clipboard/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "9bcc52eed5ed5b51baa9794f57ef0d0acefd0d3e"
+      },
+      {
+        "type": "package",
+        "name": "expo-constants",
+        "version": "58.0.14",
+        "filePath": "node_modules/expo-constants/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "db36987215984226188f982718d05266620d8511"
+      },
+      {
+        "type": "package",
+        "name": "expo-eas-client",
+        "version": "58.0.2",
+        "filePath": "node_modules/expo-eas-client/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "0a9781e2f05ca950813f070aac5b4bedbac36bb3"
+      },
+      {
+        "type": "package",
+        "name": "expo-file-system",
+        "version": "58.0.13",
+        "filePath": "node_modules/expo-file-system/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "92746762041490dfbf50df3885c2bd3d708e7742"
+      },
+      {
+        "type": "package",
+        "name": "expo-font",
+        "version": "58.0.11",
+        "filePath": "node_modules/expo-font/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "323576f6a9fff2f2c75bc1643d0e16fcc21a0d9f"
+      },
+      {
+        "type": "package",
+        "name": "expo-haptics",
+        "version": "58.0.7",
+        "filePath": "node_modules/expo-haptics/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "e268d113b95501e100c18639dae4e781e018a21c"
+      },
+      {
+        "type": "package",
+        "name": "expo-image",
+        "version": "58.0.18",
+        "filePath": "node_modules/expo-image/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "585bcb4e1e4b1717de084b53861ce610794f1bc3"
+      },
+      {
+        "type": "package",
+        "name": "expo-json-utils",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-json-utils/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "daa24420fb192cbf168963610a0755526a1de9cb"
+      },
+      {
+        "type": "package",
+        "name": "expo-keep-awake",
+        "version": "58.0.3",
+        "filePath": "node_modules/expo-keep-awake/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "f5655fc825abad20baafddc92b34ac0dbf844538"
+      },
+      {
+        "type": "package",
+        "name": "expo-linking",
+        "version": "58.0.15",
+        "filePath": "node_modules/expo-linking/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "4b33ea305bc1c8024522579ea69104685f38cd9c"
+      },
+      {
+        "type": "package",
+        "name": "expo-manifests",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-manifests/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "c4b677b1cae6221f99c5abc8855c198a708ba95f"
+      },
+      {
+        "type": "package",
+        "name": "expo-modules-core",
+        "version": "58.0.28",
+        "filePath": "node_modules/expo-modules-core/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "ed65e83bd2f1d118e9a886c1625d20d9637c1493"
+      },
+      {
+        "type": "package",
+        "name": "expo-notifications",
+        "version": "58.1.7",
+        "filePath": "node_modules/expo-notifications/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "400bd2736dea8a5fec1cfb41e6428abb17d5eeb9"
+      },
+      {
+        "type": "package",
+        "name": "expo-router",
+        "version": "58.0.28",
+        "filePath": "node_modules/expo-router/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "d160705aab49759a5e8fb9383c787b1e3239c068"
+      },
+      {
+        "type": "package",
+        "name": "expo-splash-screen",
+        "version": "58.0.12",
+        "filePath": "node_modules/expo-splash-screen/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "cd9282c07c2e77b7b2cb640be9648684d7afc8de"
+      },
+      {
+        "type": "package",
+        "name": "expo-status-bar",
+        "version": "58.0.4",
+        "filePath": "node_modules/expo-status-bar/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "a38cc2ba1a472786ec55c06d8817def71d54aeb5"
+      },
+      {
+        "type": "package",
+        "name": "expo-structured-headers",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-structured-headers/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "2cbf07e4fc95cb1459b8ad6fa75d9b99b77ac219"
+      },
+      {
+        "type": "package",
+        "name": "expo-system-ui",
+        "version": "58.0.7",
+        "filePath": "node_modules/expo-system-ui/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "b3fbf861f27538535f77d6a6b12bff291062fa86"
+      },
+      {
+        "type": "package",
+        "name": "expo-updates-interface",
+        "version": "58.0.1",
+        "filePath": "node_modules/expo-updates-interface/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "d94095e0f741e49d5c1a7c15ecc9aa3c0f6c3661"
+      },
+      {
+        "type": "package",
+        "name": "expo-updates",
+        "version": "58.0.19",
+        "filePath": "node_modules/expo-updates/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoAutolinkingAndroid"
+        ],
+        "hash": "d64f69abc388a3ef93aa78110df2ea22538ec0ef"
+      },
+      {
+        "type": "package",
+        "name": "expo-web-browser",
+        "version": "58.0.7",
+        "filePath": "node_modules/expo-web-browser/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoConfigPlugins",
+          "expoConfigPlugins",
+          "expoConfigPlugins"
+        ],
+        "hash": "2da3d8c89f7bb68a13ab850eadee771edf2ce655"
+      },
+      {
+        "type": "package",
+        "name": "expo",
+        "version": "58.0.21",
+        "filePath": "node_modules/expo/package.json",
+        "reasons": [
+          "expoAutolinkingAndroid",
+          "expoConfigPlugins",
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "b40510d47a0008d5867e1edeea6eaed25e3a04db"
+      },
+      {
+        "type": "package",
+        "name": "react-native-gesture-handler",
+        "version": "3.3.0",
+        "filePath": "node_modules/react-native-gesture-handler/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "7e8ac2342d83d65910b561867457a6d7f8dffe94"
+      },
+      {
+        "type": "package",
+        "name": "react-native-reanimated",
+        "version": "4.7.1",
+        "filePath": "node_modules/react-native-reanimated/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "6699bc04bbc9772c6d34f40ffd8ee3bbbe426a93"
+      },
+      {
+        "type": "package",
+        "name": "react-native-safe-area-context",
+        "version": "5.10.1",
+        "filePath": "node_modules/react-native-safe-area-context/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "95a0b801e1dec74365ef0a625c145f3a56442323"
+      },
+      {
+        "type": "package",
+        "name": "react-native-screens",
+        "version": "4.30.1",
+        "filePath": "node_modules/react-native-screens/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "c08499bd5fce3186fd0044cbf64a5fcedc0a8085"
+      },
+      {
+        "type": "package",
+        "name": "react-native-svg",
+        "version": "15.16.0",
+        "filePath": "node_modules/react-native-svg/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "cfc51f5633731580cb19384a4e0dfef6483d149f"
+      },
+      {
+        "type": "package",
+        "name": "react-native-webview",
+        "version": "14.0.1",
+        "filePath": "node_modules/react-native-webview/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "d039330d8e69bbfe5b6d942ff54337aa36755a85"
+      },
+      {
+        "type": "package",
+        "name": "react-native-worklets",
+        "version": "0.13.0",
+        "filePath": "node_modules/react-native-worklets/package.json",
+        "reasons": [
+          "rncoreAutolinkingAndroid"
+        ],
+        "hash": "3cc06d04f4e8c5ddb71e9909fb90f4f79e4cb6e0"
+      },
+      {
+        "type": "package",
+        "name": "react-native",
+        "version": "0.88.1",
+        "filePath": "node_modules/react-native/package.json",
+        "reasons": [
+          "package:react-native"
+        ],
+        "hash": "3d79b024d068c716345e84d76f6e2801dcaa2bda"
+      }
+    ],
+    "hash": "ae52057d55c629dac5242836b917a09eee17cce9"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "que-como-promos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pipeline del feed de promos bancarias de Qué Como.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "run": "tsx src/run.ts",
+    "dry": "tsx src/run.ts --out ./.local/public --state ./.local/state",
+    "typecheck": "tsc -p .",
+    "test": "cd ../.. && pnpm exec jest --selectProjects promos",
+    "logos": "tsx scripts/build-logos.ts",
+    "check-feed": "tsx scripts/check-feed.ts",
+    "record-fixtures": "tsx scripts/record-fixtures.ts",
+    "snapshot": "tsx scripts/snapshot.ts",
+    "report": "tsx scripts/report.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.3.0",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22",
+    "sharp": "0.35.5",
+    "typescript": "~6.0.3"
+  }
+}

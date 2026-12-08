@@ -1,0 +1,3 @@
+# Dependencias (npm) y corridas locales del pipeline
+node_modules/
+.local/

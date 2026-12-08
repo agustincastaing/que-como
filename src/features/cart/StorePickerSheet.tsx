@@ -1,0 +1,187 @@
+// "Cambiar de súper": every store, with the compared ones' totals and best promo day. A row says
+// what its comparison is doing: the total (and how many products the store doesn't have), «Comparando…»
+// with how far it got, why it failed (with «Probá de nuevo»), or «Comparar» for a store not compared yet.
+
+import { Check } from "@/components/ui/icons";
+import { View } from "react-native";
+import Animated, { FadeIn, interpolateColor, LayoutAnimationConfig, ReduceMotion, useAnimatedStyle } from "react-native-reanimated";
+import { clear, Sheet, T, Tappable, tapHaptic, useSelect } from "@/components/ui";
+import { track } from "@/lib/analytics";
+import { setState } from "@/lib/app-state";
+import { formatArs } from "@/lib/format";
+import type { StoreId } from "@/lib/types";
+import { DUR, EASE_STANDARD, HIT, makeStyles, useColors } from "@/theme";
+import type { CompareRow } from "./useComparison";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  /** The tap that picks a store: the parent gives its one haptic (a tick, or the budget warning). */
+  onPick: () => void;
+  rows: CompareRow[];
+  current: StoreId;
+  cheapest: StoreId | null;
+  /** "El más barato hoy", or "… de los que comparamos" when not every chain is compared. */
+  cheapestLabel: string;
+  /** The store's best promo day this week, if any. */
+  promoLine: (id: StoreId) => string | null;
+  onCompare: (id: StoreId) => void;
+  onRetry: (id: StoreId) => void;
+}
+
+/** «No tiene 2 productos»: its total counts our estimate for them. */
+export function notFoundLabel(n: number) {
+  return n > 0 ? `No tiene ${n} ${n === 1 ? "producto" : "productos"}` : null;
+}
+
+/** What a row says for screen readers after the name. */
+function stateLabel(row: CompareRow) {
+  const st = row.state;
+  if (st.kind === "priced") return [formatArs(st.total), st.estimated ? "estimado" : null, notFoundLabel(row.notFound)].filter(Boolean).join(", ");
+  if (st.kind === "loading") return "Comparando precios";
+  if (st.kind === "failed") return st.reason;
+  return "Sin comparar";
+}
+
+/** A total that arrives while the sheet is open fades in instead of popping over «Comparando…». */
+const ARRIVE = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
+
+export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry }: Props) {
+  const s = useStyles();
+  return (
+    <Sheet open={open} onClose={onClose} title="Cambiar de súper">
+      <T v="bodySm" tone="muted" style={s.intro}>
+        Rearmamos la lista con sus productos y precios. Tu semana no cambia.
+      </T>
+      {/* What is already compared when the sheet opens just shows. */}
+      <LayoutAnimationConfig skipEntering>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.list}>
+          {rows.map((row, i) => {
+            const { meta, state } = row;
+            const selected = meta.id === current;
+            const isCheapest = cheapest === meta.id;
+            const promo = promoLine(meta.id);
+            const action = state.kind === "idle" ? "Comparar" : state.kind === "failed" ? "Probá de nuevo" : null;
+            const notFound = state.kind === "priced" ? notFoundLabel(row.notFound) : null;
+            return (
+              <View key={meta.id} style={[s.row, i > 0 && s.rowBorder]}>
+                <Tappable
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
+                  onPress={() => {
+                    onPick();
+                    if (meta.id !== current) track("Store Switched", { from: current, to: meta.id, source: "picker" });
+                    setState({ store: meta.id });
+                    onClose();
+                  }}
+                  style={s.pick}
+                >
+                  <Radio on={selected} />
+                  <View style={s.name}>
+                    <T weight="semibold">{meta.name}</T>
+                    {isCheapest && (
+                      <T v="meta" tone="albahaca" weight="medium">
+                        {cheapestLabel}
+                      </T>
+                    )}
+                    {state.kind === "loading" && state.of > 0 && (
+                      <T v="meta" tone="muted" tabular>
+                        {state.done} de {state.of} productos
+                      </T>
+                    )}
+                    {state.kind === "priced" && state.estimated && (
+                      <T v="meta" tone="muted">
+                        Total estimado: faltan precios
+                      </T>
+                    )}
+                    {!!notFound && (
+                      <T v="meta" tone="muted">
+                        {notFound}
+                      </T>
+                    )}
+                    {state.kind === "failed" && (
+                      <T v="meta" tone="tomate" weight="medium">
+                        {state.reason}
+                      </T>
+                    )}
+                    {!!promo && (
+                      <T v="meta" tone="muted">
+                        {promo}
+                      </T>
+                    )}
+                  </View>
+                  {state.kind === "priced" ? (
+                    <Animated.View key="total" entering={ARRIVE}>
+                      <T weight="semibold" tabular>
+                        {formatArs(state.total)}
+                      </T>
+                    </Animated.View>
+                  ) : state.kind === "loading" ? (
+                    <T v="bodySm" tone="muted">
+                      Comparando…
+                    </T>
+                  ) : null}
+                </Tappable>
+                {action && (
+                  <Tappable
+                    accessibilityRole="button"
+                    accessibilityLabel={action === "Comparar" ? `Comparar precios de ${meta.name}` : `Probá de nuevo con ${meta.name}`}
+                    onPress={() => {
+                      tapHaptic();
+                      if (action === "Comparar") onCompare(meta.id);
+                      else onRetry(meta.id);
+                    }}
+                    style={s.action}
+                    hitSlop={4}
+                  >
+                    <T v="label" tone="accent">
+                      {action}
+                    </T>
+                  </Tappable>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      </LayoutAnimationConfig>
+      {cheapest !== null && (
+        <T v="meta" tone="faint" style={s.note}>
+          El ahorro entre dos súper cuenta solo los productos que encontramos en los dos.
+        </T>
+      )}
+    </Sheet>
+  );
+}
+
+/** The radio mark eases between stores (fill, edge and check), like OptionCard; no animation on open. */
+function Radio({ on }: { on: boolean }) {
+  const s = useStyles();
+  const c = useColors();
+  const sel = useSelect(on);
+  const mark = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(sel.get(), [0, 1], [clear(c.cobalt), c.cobalt]),
+    borderColor: interpolateColor(sel.get(), [0, 1], [c.lineStrong, c.cobalt]),
+  }));
+  const tick = useAnimatedStyle(() => ({ opacity: sel.get(), transform: [{ scale: 0.6 + 0.4 * sel.get() }] }));
+  return (
+    <Animated.View style={[s.radio, mark]}>
+      <Animated.View style={tick}>
+        <Check size={16} strokeWidth={3} color={c.onCobalt} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  intro: { marginTop: 4 },
+  list: { marginTop: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: c.line },
+  pick: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 8 },
+  name: { flex: 1, minWidth: 0 },
+  radio: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: c.lineStrong, alignItems: "center", justifyContent: "center" },
+  // Its label ends on the prices' right edge; the padding is touch area only.
+  action: { minHeight: HIT, minWidth: HIT, paddingHorizontal: 8, marginRight: -8, alignItems: "center", justifyContent: "center" },
+  note: { marginTop: 8 },
+}));

@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Que Como",
+    "slug": "que-como",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "quecomo",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "ar.quecomo.app",
+      "supportsTablet": false,
+      "buildNumber": "7",
+      "infoPlist": {
+        "CFBundleDisplayName": "Qué Como",
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "es"
+      }
+    },
+    "android": {
+      "package": "ar.quecomo.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#c2511d",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120,
+          "dark": {
+            "image": "./assets/images/splash-icon-dark.png",
+            "backgroundColor": "#101114"
+          }
+        }
+      ],
+      "./plugins/without-push-entitlement",
+      [
+        "expo-notifications",
+        {
+          "color": "#c2511d"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "reactCompiler": true
+    },
+    "owner": "aguscastaing",
+    "backgroundColor": "#ffffff",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3736d9b7-3b8d-4204-85f0-fd8c4e5f3540"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3736d9b7-3b8d-4204-85f0-fd8c4e5f3540"
+    }
+  }
+}

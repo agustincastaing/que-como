@@ -1,0 +1,53 @@
+name: CI
+
+# pull_request only: everything reaches staging and main
+# through a PR, so a push run after the merge would re-run the same checks on
+# the same tree. A direct push to staging/main gets no CI here, but ota.yml
+# runs the same checks (.github/actions/checks) before publishing;
+# workflow_dispatch runs it by hand on any branch.
+on:
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+
+# Stated even though the repo default is already read-only: the file should
+# not depend on a settings page.
+permissions:
+  contents: read
+
+# A new push to a PR supersedes the run in flight; only the latest tree matters.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, tests, catalog and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Nothing here talks to GitHub after the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - uses: ./.github/actions/checks
+
+      # Only on PRs, not in the OTA gate (.github/actions/checks): a lint rule
+      # should never hold back a fix that's already merged. Warnings don't fail it.
+      - name: Lint
+        run: pnpm lint
+
+      # El pipeline de promos (services/promos) tiene sus propias dependencias
+      # (npm, no pnpm) y queda fuera del tsconfig de la app. Sus tests ya
+      # corrieron con el jest de la raíz; acá solo el typecheck.
+      - name: Typecheck del pipeline de promos
+        run: npm ci --prefix services/promos --ignore-scripts --no-audit --no-fund && npx --prefix services/promos tsc -p services/promos
+
+      # What `eas update` will do after the merge. Catches a missing photo or
+      # a bad import that tsc and jest never load. Not in the shared checks:
+      # on the OTA side `eas update` bundles anyway and fails the same way.
+      - name: Bundle (iOS)
+        run: pnpm exec expo export --platform ios --output-dir "$RUNNER_TEMP/export"

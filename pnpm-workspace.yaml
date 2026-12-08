@@ -1,0 +1,10 @@
+nodeLinker: hoisted
+allowBuilds:
+  "@parcel/watcher": false
+  # Both come in with eas-cli. dtrace-provider is an optional DTrace probe for
+  # bunyan (it falls back to a no-op without its node-gyp build); protobufjs's
+  # postinstall only warns about old CLI versions. Neither is needed.
+  dtrace-provider: false
+  protobufjs: false
+  sharp: false
+  unrs-resolver: false

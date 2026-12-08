@@ -1,0 +1,3983 @@
+[
+  {
+    "id": "milanesas-con-pure",
+    "name": "Milanesas de carne con puré de papas",
+    "description": "Las de siempre: doradas por fuera, tiernas por dentro, con puré bien cremoso.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 45,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "para-chicos",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "nalga",
+        "qty": 180,
+        "unit": "g",
+        "note": "en bifes finos"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "manteca",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g",
+        "note": "en gajos"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Pelá las papas, cortalas en trozos y hervilas en agua con sal unos 20 minutos, hasta que estén bien tiernas.",
+      "Mientras tanto, batí el huevo en un plato hondo con el ajo, el perejil, sal y pimienta.",
+      "Pasá cada bife por el huevo y después por el pan rallado, apretando para que se pegue parejo.",
+      "Calentá aceite en una sartén y dorá las milanesas 3 o 4 minutos de cada lado. Escurrilas sobre papel de cocina.",
+      "Escurrí las papas y pisalas con la manteca y la leche tibia hasta lograr un puré cremoso. Condimentá con sal y nuez moscada.",
+      "Serví las milanesas con el puré y un gajo de limón."
+    ],
+    "image": "/recipes/milanesas-con-pure.jpg"
+  },
+  {
+    "id": "milanesas-de-pollo-con-ensalada",
+    "name": "Milanesas de pollo con ensalada mixta",
+    "description": "Pechuga crocante y una ensalada fresca para no pasarse de pesado.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "para-chicos",
+      "sarten",
+      "liviano"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 180,
+        "unit": "g",
+        "note": "en filetes finos"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 40,
+        "unit": "g",
+        "note": "rallada"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cortá la pechuga en filetes finos y aplastalos con la palma de la mano o con un palo de amasar.",
+      "Batí el huevo con el perejil, sal y pimienta. Pasá cada filete por el huevo y luego por el pan rallado.",
+      "Dorá las milanesas en una sartén con un poco de aceite, 3 minutos de cada lado, hasta que estén bien cocidas.",
+      "Lavá y cortá la lechuga y el tomate. Mezclalos con la zanahoria rallada.",
+      "Condimentá la ensalada con sal, aceite y el jugo del limón.",
+      "Serví las milanesas calientes junto a la ensalada."
+    ],
+    "image": "/recipes/milanesas-de-pollo-con-ensalada.jpg"
+  },
+  {
+    "id": "milanesas-de-berenjena",
+    "name": "Milanesas de berenjena con ensalada",
+    "description": "Berenjena rebozada y al horno, con poco aceite y mucho sabor.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo"
+    ],
+    "protein": "huevo",
+    "tags": [
+      "horno",
+      "liviano",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "berenjena",
+        "qty": 280,
+        "unit": "g",
+        "note": "en rodajas de 1 cm"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C y poné una placa con un chorrito de aceite.",
+      "Cortá la berenjena en rodajas de 1 cm y salalas de ambos lados. Dejalas 10 minutos y secalas con papel de cocina.",
+      "Batí el huevo con el ajo, orégano, sal y pimienta. Pasá las rodajas por el huevo y por el pan rallado.",
+      "Acomodalas en la placa, rociá con un hilo de aceite y horneá 12 minutos. Dalas vuelta y horneá 10 minutos más.",
+      "Cortá la lechuga y el tomate, y condimentalos con sal, aceite y limón.",
+      "Serví las milanesas bien doradas con la ensalada."
+    ],
+    "image": "/recipes/milanesas-de-berenjena.jpg"
+  },
+  {
+    "id": "suprema-napolitana-con-papas",
+    "name": "Suprema a la napolitana con papas al horno",
+    "description": "Pechuga rebozada con salsa, jamón y muzzarella gratinada. Un clásico de restaurante.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "horno",
+      "para-chicos",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 180,
+        "unit": "g",
+        "note": "en filetes"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "jamon-cocido",
+        "qty": 30,
+        "unit": "g",
+        "note": "en fetas"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 80,
+        "unit": "g",
+        "note": "en fetas"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 250,
+        "unit": "g",
+        "note": "en gajos"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 210 °C. Cortá las papas en gajos, mezclalas con aceite, sal y pimienta y llevalas a una placa por 35 minutos.",
+      "Aplastá los filetes de pechuga y rebozalos con el huevo batido y el pan rallado.",
+      "Dorá las supremas en una sartén con aceite, 3 minutos de cada lado, y pasalas a otra placa.",
+      "Cubrí cada suprema con puré de tomate, el jamón y la muzzarella. Espolvoreá con orégano.",
+      "Llevá al horno 10 minutos, hasta que la muzzarella se derrita y gratine.",
+      "Serví las supremas con las papas al horno."
+    ],
+    "image": "/recipes/suprema-napolitana-con-papas.jpg"
+  },
+  {
+    "id": "pastel-de-papa",
+    "name": "Pastel de papa",
+    "description": "Carne bien sabrosa abajo y puré dorado arriba. Rinde para repetir.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 60,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "horno",
+      "rinde-sobras",
+      "para-chicos",
+      "invierno",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "carne-picada",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 70,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 0.5,
+        "unit": "u",
+        "note": "duro, picado"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "manteca",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Hervi las papas peladas en agua con sal hasta que estén tiernas, unos 20 minutos. Hervi también el huevo 10 minutos.",
+      "Rehogá la cebolla en una sartén con aceite hasta que esté transparente. Sumá la carne picada y cociná desgranándola 8 minutos.",
+      "Condimentá la carne con sal, pimienta, pimentón y comino. Agregá el huevo duro picado y apagá el fuego.",
+      "Pisá las papas con la manteca y la leche tibia hasta lograr un puré. Sazonalo con sal y nuez moscada.",
+      "En una fuente, poné primero la carne y cubrí con el puré. Rayá la superficie con un tenedor y espolvoreá el queso rallado.",
+      "Gratiná en horno fuerte (220 °C) 15 minutos, hasta que se dore."
+    ],
+    "image": "/recipes/pastel-de-papa.jpg"
+  },
+  {
+    "id": "tarta-de-jamon-y-queso",
+    "name": "Tarta de jamón y queso",
+    "description": "Rápida de armar, aguanta bien de un día para el otro.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 45,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "clasico",
+      "horno",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tapas-tarta",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "jamon-cocido",
+        "qty": 60,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 80,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 30,
+        "unit": "g",
+        "note": "picada"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C. Forrá un molde con una tapa de tarta, pinchala con un tenedor y dejá un poco de borde.",
+      "Rehogá la cebolla con un chorrito de aceite hasta que quede transparente.",
+      "Batí el huevo con la leche, sal, pimienta y nuez moscada.",
+      "Mezclá el jamón, el queso y la cebolla, y volcalo sobre la masa.",
+      "Vertí el huevo batido por encima y tapá con la otra tapa, sellando los bordes. Pinchala en el centro.",
+      "Horneá 30 minutos, hasta que esté dorada. Dejala reposar 5 minutos antes de cortar."
+    ],
+    "image": "/recipes/tarta-de-jamon-y-queso.jpg"
+  },
+  {
+    "id": "tarta-de-verdura",
+    "name": "Tarta de acelga",
+    "description": "La tarta de verdura de toda la vida, con acelga y un toque de queso.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "huevo",
+    "tags": [
+      "clasico",
+      "horno",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tapas-tarta",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "acelga",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 50,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Lavá bien la acelga, separá las hojas de los tallos y hervila 3 minutos. Escurrila, exprimila bien y picala.",
+      "Rehogá la cebolla en aceite hasta que esté blanda. Sumá la acelga y cociná 3 minutos más.",
+      "Fuera del fuego, mezclá con el queso cremoso, el huevo y la leche. Condimentá con sal, pimienta y nuez moscada.",
+      "Calentá el horno a 200 °C. Forrá un molde con una tapa de tarta y volcá el relleno.",
+      "Cubrí con la otra tapa, sellá los bordes, pinchala y espolvoreá el queso rallado.",
+      "Horneá 30 minutos, hasta que esté bien dorada."
+    ],
+    "image": "/recipes/tarta-de-verdura.jpg"
+  },
+  {
+    "id": "tarta-de-zapallitos",
+    "name": "Tarta de zapallitos",
+    "description": "Suave y cremosa, con zapallitos salteados y queso.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "huevo",
+    "tags": [
+      "clasico",
+      "horno",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tapas-tarta",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "zapallito",
+        "qty": 250,
+        "unit": "g",
+        "note": "en rodajas finas"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 50,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cortá los zapallitos en rodajas finas y la cebolla en cubitos.",
+      "Rehogá la cebolla en aceite, sumá los zapallitos y salteá 8 minutos hasta que se ablanden y largue el agua. Escurrí el exceso.",
+      "Calentá el horno a 200 °C. Forrá un molde con una tapa de tarta.",
+      "Mezclá las verduras con el huevo, el queso cremoso, sal y pimienta, y volcalo sobre la masa.",
+      "Tapá con la otra tapa, sellá los bordes, pinchala y espolvoreá con queso rallado.",
+      "Horneá 30 minutos, hasta que esté dorada."
+    ],
+    "image": "/recipes/tarta-de-zapallitos.jpg"
+  },
+  {
+    "id": "tarta-de-atun",
+    "name": "Tarta de atún",
+    "description": "Con atún, tomate y queso. Resuelve una cena con lo que hay en la alacena.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 45,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos",
+      "pescado"
+    ],
+    "protein": "pescado",
+    "tags": [
+      "clasico",
+      "horno",
+      "rapido"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tapas-tarta",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "atun-lata",
+        "qty": 85,
+        "unit": "g",
+        "note": "escurrido"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 60,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 40,
+        "unit": "g",
+        "note": "en cubos"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C. Forrá un molde con una tapa de tarta y pinchala con un tenedor.",
+      "Rehogá la cebolla en aceite hasta que esté transparente y sumá el tomate. Cociná 3 minutos.",
+      "Escurrí el atún y desmenuzalo con un tenedor. Mezclalo con la cebolla y el tomate.",
+      "Agregá el huevo batido, el queso cremoso, sal, pimienta y orégano.",
+      "Volcá el relleno sobre la masa y tapá con la otra tapa, sellando los bordes.",
+      "Horneá 30 minutos, hasta que esté dorada."
+    ],
+    "image": "/recipes/tarta-de-atun.jpg"
+  },
+  {
+    "id": "empanadas-de-carne",
+    "name": "Empanadas de carne al horno",
+    "description": "Jugosas, con cebolla de sobra y un toque de comino.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 60,
+    "difficulty": "media",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "horno",
+      "rinde-sobras",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tapas-empanadas",
+        "qty": 3,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "carne-picada",
+        "qty": 120,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 80,
+        "unit": "g",
+        "note": "picada fina"
+      },
+      {
+        "ingredientId": "cebolla-verdeo",
+        "qty": 20,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 0.5,
+        "unit": "u",
+        "note": "duro, picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino",
+      "ají molido"
+    ],
+    "steps": [
+      "Hervi el huevo 10 minutos, pelalo y picalo.",
+      "Rehogá la cebolla y la cebolla de verdeo en aceite hasta que estén bien blandas. Sumá la carne y cociná 5 minutos, sin que se seque.",
+      "Condimentá con sal, pimienta, pimentón, comino y ají molido. Agregá el huevo y dejá enfriar el relleno.",
+      "Calentá el horno a 220 °C. Poné una cucharada generosa de relleno en cada tapa.",
+      "Cerrá las empanadas y hacé el repulgue apretando bien los bordes.",
+      "Pasalas a una placa aceitada y horneá 15 a 20 minutos, hasta que estén doradas."
+    ],
+    "image": "/recipes/empanadas-de-carne.jpg"
+  },
+  {
+    "id": "guiso-de-lentejas",
+    "name": "Guiso de lentejas",
+    "description": "Un guiso espeso y reconfortante, sin remojo previo.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [],
+    "protein": "legumbres",
+    "tags": [
+      "clasico",
+      "olla",
+      "invierno",
+      "rinde-sobras",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "lentejas",
+        "qty": 90,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 100,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 60,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 40,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "caldo-verdura",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino",
+      "laurel"
+    ],
+    "steps": [
+      "Enjuagá las lentejas y escurrilas.",
+      "En una olla con aceite, rehogá la cebolla, el morrón y el ajo 5 minutos.",
+      "Sumá la zanahoria, la papa, el puré de tomate, el caldo desmenuzado, las lentejas y una hoja de laurel.",
+      "Cubrí con agua (unos 3 dedos por encima) y condimentá con pimentón y comino.",
+      "Cociná a fuego bajo, tapado, 35 a 40 minutos, revolviendo de vez en cuando y agregando agua si hace falta.",
+      "Probá la sal y serví bien caliente."
+    ],
+    "image": "/recipes/guiso-de-lentejas.jpg"
+  },
+  {
+    "id": "locro",
+    "name": "Locro",
+    "description": "El plato patrio del invierno: maíz, porotos, zapallo y carnes, a fuego lento.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 180,
+    "difficulty": "media",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "olla",
+      "invierno",
+      "rinde-sobras",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "maiz-pisado",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "porotos-alubia",
+        "qty": 40,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "zapallo-anco",
+        "qty": 150,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "carne-estofado",
+        "qty": 80,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "chorizo-colorado",
+        "qty": 50,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "panceta-ahumada",
+        "qty": 30,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "cebolla-verdeo",
+        "qty": 30,
+        "unit": "g",
+        "note": "picada"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino",
+      "ají molido"
+    ],
+    "steps": [
+      "La noche anterior, poné el maíz y los porotos en remojo en agua fría.",
+      "Escurrí el maíz y los porotos y ponelos en una olla grande con agua nueva. Hervilos a fuego bajo 1 hora.",
+      "Aparte, sellá la carne y la panceta en una sartén con aceite. Agregalas a la olla junto con la cebolla picada.",
+      "Sumá el zapallo en cubos y seguí la cocción 45 minutos más, revolviendo seguido y agregando agua caliente si se espesa de más.",
+      "Incorporá el chorizo colorado y cociná 20 minutos más, hasta que el zapallo se deshaga y el maíz esté tierno.",
+      "Servilo con la cebolla de verdeo picada por encima y una salsa de pimentón y ají molido en aceite."
+    ],
+    "image": "/recipes/locro.jpg"
+  },
+  {
+    "id": "humita-en-olla",
+    "name": "Humita en olla",
+    "description": "Choclo cremoso con cebolla, morrón y queso, cocinado a fuego suave.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "clasico",
+      "olla",
+      "invierno",
+      "rapido"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "choclo-lata",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 40,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 40,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 40,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 50,
+        "unit": "ml"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "azúcar"
+    ],
+    "steps": [
+      "Rehogá la cebolla y el morrón en aceite hasta que estén blandos, unos 8 minutos.",
+      "Sumá el puré de tomate y cociná 3 minutos más.",
+      "Agregá el choclo cremoso, la leche, una pizca de azúcar, pimentón, sal y pimienta.",
+      "Cociná a fuego bajo 15 minutos, revolviendo seguido para que no se pegue.",
+      "Incorporá el queso cremoso en cubos y revolvé hasta que se derrita.",
+      "Serví caliente, con un poco de pimentón por encima."
+    ],
+    "image": "/recipes/humita-en-olla.jpg"
+  },
+  {
+    "id": "estofado-de-carne",
+    "name": "Estofado de carne con papas",
+    "description": "Carne que se deshace con el tenedor, papas y zanahorias en una salsa espesa.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 120,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "olla",
+      "invierno",
+      "rinde-sobras",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "carne-estofado",
+        "qty": 200,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 200,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 70,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "arvejas-lata",
+        "qty": 40,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "caldo-verdura",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "laurel"
+    ],
+    "steps": [
+      "Secá bien la carne y sellala en una olla con aceite caliente hasta que esté dorada por todos lados. Reservala.",
+      "En la misma olla, rehogá la cebolla y el ajo hasta que estén transparentes.",
+      "Volvé a poner la carne, sumá el puré de tomate, el caldo desmenuzado, pimentón, laurel y agua hasta cubrir.",
+      "Tapá y cociná a fuego bajo 1 hora y media.",
+      "Agregá la papa y la zanahoria y cociná 25 minutos más, hasta que estén tiernas.",
+      "Sumá las arvejas escurridas, cociná 5 minutos y ajustá la sal."
+    ],
+    "image": "/recipes/estofado-de-carne.jpg"
+  },
+  {
+    "id": "fideos-con-tuco",
+    "name": "Fideos con tuco",
+    "description": "Salsa de tomate con carne y morrón, la de los domingos.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "para-chicos",
+      "olla"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-tirabuzon",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "carne-picada",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 40,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano",
+      "azúcar"
+    ],
+    "steps": [
+      "Rehogá la cebolla, el morrón y el ajo en aceite 6 minutos.",
+      "Sumá la carne picada y cociná desgranándola con una cuchara hasta que cambie de color.",
+      "Agregá el puré de tomate, orégano, sal, pimienta y una pizca de azúcar para cortar la acidez.",
+      "Cociná la salsa a fuego bajo 20 minutos, agregando un chorrito de agua si se seca.",
+      "Mientras tanto, hervi los fideos en abundante agua con sal el tiempo del paquete y escurrilos.",
+      "Mezclá los fideos con el tuco y serví con queso rallado."
+    ],
+    "image": "/recipes/fideos-con-tuco.jpg"
+  },
+  {
+    "id": "noquis-con-filetto",
+    "name": "Ñoquis de papa con salsa filetto",
+    "description": "Salsa de tomate fresca, con ajo y albahaca, en 20 minutos.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 20,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "ninguna",
+    "tags": [
+      "rapido",
+      "clasico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "noquis-papa",
+        "qty": 220,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate-perita-lata",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "laminado"
+      },
+      {
+        "ingredientId": "albahaca",
+        "qty": 4,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Dorá apenas el ajo laminado en aceite, sin que se queme.",
+      "Sumá los tomates perita con su jugo y aplastalos con una cuchara de madera.",
+      "Cociná la salsa a fuego medio 12 minutos, con sal y pimienta, hasta que espese.",
+      "Hervi los ñoquis en agua con sal. Cuando suban a la superficie, esperá 1 minuto y escurrilos.",
+      "Mezclalos con la salsa y las hojas de albahaca.",
+      "Serví con queso rallado."
+    ],
+    "image": "/recipes/noquis-con-filetto.jpg"
+  },
+  {
+    "id": "ravioles-con-salsa-rosa",
+    "name": "Ravioles con salsa rosa",
+    "description": "Salsa cremosa de tomate y crema. A los chicos les encanta.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 20,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "rapido",
+      "para-chicos",
+      "olla"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "ravioles-ricota",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "crema-leche",
+        "qty": 60,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 30,
+        "unit": "g",
+        "note": "picada fina"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Rehogá la cebolla en un poco de aceite hasta que esté transparente.",
+      "Agregá el puré de tomate, sal y pimienta y cociná 8 minutos.",
+      "Sumá la crema de leche y una pizca de nuez moscada. Mezclá y cociná 3 minutos más, sin que hierva fuerte.",
+      "Hervi los ravioles en abundante agua con sal, el tiempo que indique el paquete.",
+      "Escurrilos con cuidado y mezclalos con la salsa.",
+      "Serví enseguida."
+    ],
+    "image": "/recipes/ravioles-con-salsa-rosa.jpg"
+  },
+  {
+    "id": "fideos-con-pesto",
+    "name": "Fideos con pesto",
+    "description": "Albahaca, nueces y queso: un pesto casero que se hace mientras hierven los fideos.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 20,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "frutos_secos",
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "ninguna",
+    "tags": [
+      "rapido",
+      "sin-horno"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-spaghetti",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "albahaca",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "nueces",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Poné a hervir agua con sal para los fideos.",
+      "Procesá o picá bien fino la albahaca, las nueces, el ajo y el queso rallado.",
+      "Sumá aceite de a poco hasta lograr una pasta cremosa. Probá la sal.",
+      "Hervi los fideos el tiempo del paquete. Reservá media taza del agua de cocción y escurrí.",
+      "Mezclá los fideos con el pesto en la misma olla, aflojando con un poco del agua reservada.",
+      "Serví enseguida, con más queso si querés."
+    ],
+    "image": "/recipes/fideos-con-pesto.jpg"
+  },
+  {
+    "id": "fideos-con-brocoli",
+    "name": "Fideos con brócoli, ajo y parmesano",
+    "description": "Económico y rápido: brócoli tierno, ajo dorado y mucho queso.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 25,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "ninguna",
+    "tags": [
+      "rapido",
+      "liviano"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-spaghetti",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "brocoli",
+        "qty": 150,
+        "unit": "g",
+        "note": "en ramitos"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "laminado"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 20,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "ají molido"
+    ],
+    "steps": [
+      "Cortá el brócoli en ramitos chicos.",
+      "Hervi los fideos en agua con sal. Tres minutos antes de que estén, sumá el brócoli a la misma olla.",
+      "Mientras tanto, dorá el ajo laminado en aceite a fuego bajo, con una pizca de ají molido.",
+      "Escurrí los fideos y el brócoli, reservando un poco del agua de cocción.",
+      "Volcalos en la sartén con el ajo y salteá 2 minutos, aplastando algo del brócoli para que haga salsa.",
+      "Serví con el queso rallado y pimienta."
+    ],
+    "image": "/recipes/fideos-con-brocoli.jpg"
+  },
+  {
+    "id": "lasagna-de-carne",
+    "name": "Lasagna de carne",
+    "description": "Capas de pasta, carne, salsa blanca y mucha muzzarella.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 75,
+    "difficulty": "media",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "horno",
+      "rinde-sobras",
+      "invierno",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "lasagna-placas",
+        "qty": 90,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "carne-picada",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 60,
+        "unit": "g",
+        "note": "en fetas"
+      },
+      {
+        "ingredientId": "jamon-cocido",
+        "qty": 30,
+        "unit": "g",
+        "note": "en fetas"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 150,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "manteca",
+        "qty": 12,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "harina-000",
+        "qty": 12,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Rehogá la cebolla en aceite, sumá la carne y cociná hasta que se dore. Agregá el puré de tomate, sal y pimienta y cociná 15 minutos.",
+      "Para la salsa blanca, derretí la manteca, sumá la harina y cociná 1 minuto. Agregá la leche de a poco, revolviendo, hasta que espese. Sazoná con sal y nuez moscada.",
+      "Calentá el horno a 200 °C. Si las placas lo piden, hidratalas unos minutos en agua caliente.",
+      "En una fuente, alterná capas: salsa blanca, placas, carne, jamón y muzzarella. Repetí hasta terminar.",
+      "Cerrá con una capa de placas, salsa blanca, muzzarella y queso rallado.",
+      "Tapá con papel aluminio y horneá 30 minutos. Destapá y gratiná 10 minutos más. Dejá reposar 10 minutos antes de cortar."
+    ],
+    "image": "/recipes/lasagna-de-carne.jpg"
+  },
+  {
+    "id": "canelones-de-verdura",
+    "name": "Canelones de verdura con salsa blanca",
+    "description": "Rellenos de acelga y ricota, gratinados con salsa blanca.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 60,
+    "difficulty": "media",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "horno",
+      "clasico",
+      "rinde-sobras",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tapas-canelones",
+        "qty": 3,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "acelga",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ricota",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 30,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 40,
+        "unit": "g",
+        "note": "en fetas"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "leche",
+        "qty": 150,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "manteca",
+        "qty": 12,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "harina-000",
+        "qty": 12,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Hervi la acelga 3 minutos, escurrila, exprimila bien y picala fina.",
+      "Rehogá la cebolla en aceite, sumá la acelga y cociná 3 minutos. Mezclá con la ricota, sal, pimienta y nuez moscada.",
+      "Para la salsa blanca, derretí la manteca, agregá la harina y cociná 1 minuto. Sumá la leche de a poco, revolviendo, hasta que espese. Salpimentá.",
+      "Calentá el horno a 200 °C. Rellená cada tapa con la mezcla y enrollala.",
+      "Poné un poco de salsa blanca en una fuente, acomodá los canelones y cubrilos con el resto de la salsa.",
+      "Sumá la muzzarella y el queso rallado y horneá 20 minutos, hasta que gratinen."
+    ],
+    "image": "/recipes/canelones-de-verdura.jpg"
+  },
+  {
+    "id": "pollo-al-horno-con-papas",
+    "name": "Pollo al horno con papas",
+    "description": "Pata muslo dorada con papas que se impregnan de jugo y ajo.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 70,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "horno",
+      "rinde-sobras",
+      "plato-unico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pata-muslo",
+        "qty": 350,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 300,
+        "unit": "g",
+        "note": "en gajos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "en gajos"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C.",
+      "Mezclá el ajo con aceite, jugo de limón, pimentón, orégano, sal y pimienta. Pintá el pollo con la mezcla.",
+      "Poné las papas y la cebolla en una asadera, condimentalas con sal y aceite.",
+      "Acomodá el pollo sobre las verduras, con la piel hacia arriba.",
+      "Horneá 50 a 60 minutos, regando con el jugo de la asadera a mitad de cocción.",
+      "El pollo está listo cuando la piel está dorada y el jugo sale claro al pincharlo."
+    ],
+    "image": "/recipes/pollo-al-horno-con-papas.jpg"
+  },
+  {
+    "id": "pollo-al-verdeo-con-arroz",
+    "name": "Pollo al verdeo con arroz",
+    "description": "Pechuga en salsa de verdeo y crema, con arroz blanco.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "lacteos"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 180,
+        "unit": "g",
+        "note": "en tiras o cubos"
+      },
+      {
+        "ingredientId": "cebolla-verdeo",
+        "qty": 60,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "crema-leche",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cociná el arroz en agua con sal, 18 minutos, y escurrilo.",
+      "Sellá el pollo en una sartén con aceite hasta que se dore. Reservalo.",
+      "En la misma sartén, rehogá el verdeo y el ajo 4 minutos.",
+      "Volvé a poner el pollo, agregá la crema, sal y pimienta y cociná a fuego bajo 8 minutos.",
+      "Probá la sal y ajustá la salsa con un chorrito de agua si quedó espesa.",
+      "Serví el pollo sobre el arroz."
+    ],
+    "image": "/recipes/pollo-al-verdeo-con-arroz.jpg"
+  },
+  {
+    "id": "pollo-a-la-mostaza",
+    "name": "Pollo a la mostaza con puré de calabaza",
+    "description": "Pechuga tierna en salsa de mostaza y crema, con un puré dulce de calabaza.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "lacteos"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 180,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "mostaza",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "crema-leche",
+        "qty": 50,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "zapallo-anco",
+        "qty": 250,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "manteca",
+        "qty": 10,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "picada"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Hervi el zapallo en cubos en agua con sal 15 minutos, hasta que esté muy tierno. Escurrilo.",
+      "Pisá el zapallo con la manteca, sal y nuez moscada hasta lograr un puré.",
+      "Sellá la pechuga en una sartén con aceite, 3 minutos de cada lado. Reservala.",
+      "En la misma sartén rehogá la cebolla 4 minutos. Sumá la mostaza y la crema y mezclá.",
+      "Volvé a poner la pechuga y cociná a fuego bajo 8 minutos, hasta que esté cocida por dentro.",
+      "Serví el pollo con la salsa sobre el puré de calabaza."
+    ],
+    "image": "/recipes/pollo-a-la-mostaza.jpg"
+  },
+  {
+    "id": "arroz-con-pollo",
+    "name": "Arroz con pollo",
+    "description": "Todo en una olla: pollo, arroz y verduras, bien sabroso.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "olla",
+      "rinde-sobras",
+      "plato-unico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pata-muslo",
+        "qty": 250,
+        "unit": "g",
+        "note": "trozado"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 50,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "arvejas-lata",
+        "qty": 40,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "caldo-verdura",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón"
+    ],
+    "steps": [
+      "Salpimentá el pollo y doralo en una olla con aceite por todos lados. Reservalo.",
+      "En la misma olla rehogá la cebolla, el morrón y el ajo 5 minutos.",
+      "Agregá el puré de tomate y el arroz y mezclá 1 minuto para que se nacare.",
+      "Sumá el pollo, el caldo desmenuzado, pimentón y agua caliente hasta cubrir el arroz por dos dedos.",
+      "Tapá y cociná a fuego bajo 20 minutos, sin revolver.",
+      "Incorporá las arvejas escurridas, tapá 5 minutos más y dejá reposar antes de servir."
+    ],
+    "image": "/recipes/arroz-con-pollo.jpg"
+  },
+  {
+    "id": "wok-de-pollo",
+    "name": "Wok de pollo y verduras",
+    "description": "Salteado rápido de pollo y verduras crocantes, con salsa de soja.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "soja"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "sarten",
+      "liviano",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 150,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 60,
+        "unit": "g",
+        "note": "en bastones"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 60,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "brocoli",
+        "qty": 80,
+        "unit": "g",
+        "note": "en ramitos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "en plumas"
+      },
+      {
+        "ingredientId": "salsa-soja",
+        "qty": 20,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cociná el arroz en agua con sal unos 18 minutos y escurrilo.",
+      "Cortá todas las verduras y el pollo en tiras finas, así se cocinan parejo.",
+      "Calentá bien una sartén grande con aceite y salteá el pollo con el ajo 4 minutos. Retiralo.",
+      "En la misma sartén salteá la zanahoria, la cebolla y el brócoli 4 minutos, que queden crocantes.",
+      "Sumá el morrón y el pollo, agregá la salsa de soja y salteá 2 minutos más.",
+      "Serví el wok sobre el arroz."
+    ],
+    "image": "/recipes/wok-de-pollo.jpg"
+  },
+  {
+    "id": "fajitas-de-pollo",
+    "name": "Fajitas de pollo",
+    "description": "Tiras de pollo y morrón en tortillas tibias, con palta.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "sarten",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 150,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "wraps",
+        "qty": 2,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 70,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "en plumas"
+      },
+      {
+        "ingredientId": "palta",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 15,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino",
+      "ají molido"
+    ],
+    "steps": [
+      "Mezclá las tiras de pollo con pimentón, comino, ají molido, sal y un chorrito de aceite.",
+      "Calentá una sartén y cociná el pollo 6 minutos, hasta que esté dorado. Retiralo.",
+      "En la misma sartén salteá la cebolla y el morrón 5 minutos.",
+      "Pisá la palta con el jugo de limón y sal para hacer un guacamole simple.",
+      "Calentá las tortillas 30 segundos de cada lado en una sartén seca.",
+      "Armá las fajitas con pollo, verduras y guacamole, y enrollalas."
+    ],
+    "image": "/recipes/fajitas-de-pollo.jpg"
+  },
+  {
+    "id": "ensalada-cesar-con-pollo",
+    "name": "Ensalada César con pollo",
+    "description": "Pechuga a la plancha, lechuga crocante y aderezo cremoso de limón.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "lacteos"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "liviano",
+      "verano",
+      "sarten",
+      "rapido"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pan-lactal",
+        "qty": 40,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "mayonesa",
+        "qty": 30,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "mostaza",
+        "qty": 5,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cortá el pan en cubos y tostalos en una sartén con un chorrito de aceite hasta que estén dorados.",
+      "Salpimentá la pechuga y cocinala a la plancha 5 minutos de cada lado. Dejala reposar y cortala en tiras.",
+      "Para el aderezo, mezclá la mayonesa con el jugo de limón, la mostaza, el ajo y la mitad del queso rallado. Aflojá con una cucharada de agua.",
+      "Cortá la lechuga en trozos grandes y ponela en un bowl.",
+      "Sumá el pollo, los croutons y el aderezo y mezclá suavemente.",
+      "Servila con el resto del queso rallado por encima."
+    ],
+    "image": "/recipes/ensalada-cesar-con-pollo.jpg"
+  },
+  {
+    "id": "bife-con-ensalada",
+    "name": "Bife a la plancha con ensalada criolla",
+    "description": "Un bife jugoso y una criolla de tomate, cebolla y morrón.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 20,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "vacuna",
+    "tags": [
+      "rapido",
+      "sarten",
+      "liviano",
+      "verano"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "bife-chorizo",
+        "qty": 200,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 120,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "en cubitos"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 40,
+        "unit": "g",
+        "note": "en cubitos"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "vinagre"
+    ],
+    "steps": [
+      "Sacá el bife de la heladera 15 minutos antes de cocinarlo.",
+      "Mezclá el tomate, la cebolla, el morrón y el perejil con sal, aceite y un chorrito de vinagre. Dejá reposar para que tome gusto.",
+      "Calentá bien una plancha o una sartén sin aceite.",
+      "Salá el bife y cocinalo 3 a 4 minutos de cada lado, según el punto que te guste.",
+      "Dejalo descansar 3 minutos antes de cortarlo.",
+      "Serví el bife con la ensalada criolla."
+    ],
+    "image": "/recipes/bife-con-ensalada.jpg"
+  },
+  {
+    "id": "albondigas-con-arroz",
+    "name": "Albóndigas en salsa con arroz",
+    "description": "Albóndigas tiernas en salsa de tomate, con arroz blanco.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 45,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "para-chicos",
+      "olla",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "carne-picada",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "rallada"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 80,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Mezclá la carne con el huevo, el pan rallado, la cebolla rallada, el ajo, el perejil, sal y pimienta.",
+      "Formá bolitas del tamaño de una nuez, mojándote las manos para que no se peguen.",
+      "Calentá aceite en una olla y sellá las albóndigas por tanda, hasta que se doren.",
+      "Agregá el puré de tomate, medio vaso de agua y orégano. Cociná tapado a fuego bajo 20 minutos.",
+      "Mientras tanto, hervi el arroz en agua con sal unos 18 minutos y escurrilo.",
+      "Serví las albóndigas con su salsa sobre el arroz."
+    ],
+    "image": "/recipes/albondigas-con-arroz.jpg"
+  },
+  {
+    "id": "hamburguesas-caseras",
+    "name": "Hamburguesas caseras con papas",
+    "description": "Hamburguesas jugosas con muzzarella derretida y papas al horno.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "para-chicos",
+      "horno",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "carne-picada",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pan-hamburguesa",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 30,
+        "unit": "g",
+        "note": "rallada"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 250,
+        "unit": "g",
+        "note": "en bastones"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 40,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 25,
+        "unit": "g",
+        "note": "en feta"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Calentá el horno a 220 °C. Cortá las papas en bastones, mezclalas con aceite y sal y horneálas 30 minutos, moviéndolas a mitad de cocción.",
+      "Mezclá la carne con la cebolla rallada, sal y pimienta. Formá una hamburguesa chata.",
+      "Cociná la hamburguesa en una sartén bien caliente 4 minutos de un lado.",
+      "Dala vuelta, poné la muzzarella arriba y cociná 3 minutos más, tapada, hasta que se derrita.",
+      "Tostá apenas el pan en la sartén.",
+      "Armá la hamburguesa con lechuga, tomate y la carne, y serví con las papas."
+    ],
+    "image": "/recipes/hamburguesas-caseras.jpg"
+  },
+  {
+    "id": "tacos-de-carne",
+    "name": "Tacos de carne",
+    "description": "Carne especiada, tomate, lechuga y queso en tortillas calientes.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 25,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "vacuna",
+    "tags": [
+      "rapido",
+      "sarten",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "carne-picada",
+        "qty": 130,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "wraps",
+        "qty": 2,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 70,
+        "unit": "g",
+        "note": "en cubitos"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 40,
+        "unit": "g",
+        "note": "en tiras finas"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 30,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 30,
+        "unit": "g",
+        "note": "rallada"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino",
+      "ají molido"
+    ],
+    "steps": [
+      "Rehogá la cebolla en aceite 3 minutos. Sumá la carne picada y cociná desgranándola hasta que se dore.",
+      "Condimentá con comino, pimentón, ají molido, sal y pimienta. Cociná 3 minutos más.",
+      "Cortá el tomate en cubitos y la lechuga en tiras finas.",
+      "Calentá las tortillas 30 segundos de cada lado en una sartén seca.",
+      "Rellenalas con la carne, el tomate, la lechuga y la muzzarella.",
+      "Doblá y comé enseguida."
+    ],
+    "image": "/recipes/tacos-de-carne.jpg"
+  },
+  {
+    "id": "bondiola-con-batatas",
+    "name": "Bondiola al horno con batatas",
+    "description": "Bondiola tierna, cocida despacio con batatas y cebolla.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 120,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "cerdo",
+    "tags": [
+      "horno",
+      "rinde-sobras",
+      "invierno",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "bondiola-cerdo",
+        "qty": 250,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "batata",
+        "qty": 250,
+        "unit": "g",
+        "note": "en trozos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "en gajos"
+      },
+      {
+        "ingredientId": "mostaza",
+        "qty": 10,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 180 °C.",
+      "Mezclá la mostaza con el ajo, pimentón, orégano, sal, pimienta y aceite. Untá bien la bondiola.",
+      "Poné la bondiola en una asadera con la cebolla y un chorro de agua en el fondo. Tapá con papel aluminio.",
+      "Horneá 1 hora y 15 minutos.",
+      "Agregá las batatas en trozos, salpimentadas, destapá y horneá 35 minutos más, regando con el jugo.",
+      "Dejá descansar la carne 10 minutos antes de cortarla en fetas."
+    ],
+    "image": "/recipes/bondiola-con-batatas.jpg"
+  },
+  {
+    "id": "merluza-al-horno",
+    "name": "Merluza al horno con papas",
+    "description": "Pescado tierno sobre una cama de papas, tomate y cebolla.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 45,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro",
+      "pescetariano"
+    ],
+    "allergens": [
+      "pescado"
+    ],
+    "protein": "pescado",
+    "tags": [
+      "horno",
+      "liviano",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "merluza-filet",
+        "qty": 180,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 250,
+        "unit": "g",
+        "note": "en rodajas finas"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "en aros"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 80,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 4,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C. Cortá las papas en rodajas finas y la cebolla en aros.",
+      "Armá en una fuente aceitada una cama con las papas y la cebolla. Salpimentá, rociá con aceite y horneá 20 minutos.",
+      "Condimentá la merluza con sal, pimienta, ajo, perejil y jugo de limón.",
+      "Apoyá la merluza sobre las papas y cubrila con el tomate en rodajas.",
+      "Rociá con un hilo de aceite y un poco de pimentón.",
+      "Horneá 15 a 18 minutos, hasta que el pescado se desarme fácilmente con el tenedor."
+    ],
+    "image": "/recipes/merluza-al-horno.jpg"
+  },
+  {
+    "id": "merluza-a-la-romana",
+    "name": "Merluza a la romana con ensalada",
+    "description": "Merluza rebozada y dorada, con ensalada fresca de lechuga, tomate y zanahoria.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "huevo",
+      "pescado"
+    ],
+    "protein": "pescado",
+    "tags": [
+      "clasico",
+      "sarten",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "merluza-filet",
+        "qty": 180,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "harina-000",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 1,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 40,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 30,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 40,
+        "unit": "g",
+        "note": "rallada"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Secá bien la merluza con papel de cocina y salpimentala.",
+      "Pasala por la harina, sacudí el exceso, luego por el huevo batido y por último por el pan rallado.",
+      "Calentá aceite abundante en una sartén y freí la merluza 3 minutos de cada lado, hasta que esté dorada.",
+      "Escurrila sobre papel de cocina.",
+      "Armá la ensalada con lechuga, tomate y zanahoria rallada, y condimentala con sal, aceite y limón.",
+      "Serví la merluza con gajos de limón."
+    ],
+    "image": "/recipes/merluza-a-la-romana.jpg"
+  },
+  {
+    "id": "salmon-con-vegetales",
+    "name": "Salmón con vegetales asados",
+    "description": "Un filet jugoso con papas, zapallitos y zanahorias asadas.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro",
+      "pescetariano"
+    ],
+    "allergens": [
+      "pescado"
+    ],
+    "protein": "pescado",
+    "tags": [
+      "horno",
+      "liviano",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "salmon-filet",
+        "qty": 160,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 150,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "zapallito",
+        "qty": 100,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 80,
+        "unit": "g",
+        "note": "en bastones"
+      },
+      {
+        "ingredientId": "cebolla-morada",
+        "qty": 40,
+        "unit": "g",
+        "note": "en gajos"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C.",
+      "Poné las papas y las zanahorias en una placa con aceite, sal y pimienta y horneá 15 minutos.",
+      "Sumá el zapallito y la cebolla morada y horneá 10 minutos más.",
+      "Condimentá el salmón con sal, pimienta, ajo y jugo de limón.",
+      "Hacé un lugar en la placa, poné el salmón con la piel hacia abajo y horneá 12 minutos.",
+      "Serví el salmón sobre las verduras, con más limón."
+    ],
+    "image": "/recipes/salmon-con-vegetales.jpg"
+  },
+  {
+    "id": "tortilla-de-papa",
+    "name": "Tortilla de papa",
+    "description": "Papa, cebolla y huevo: la tortilla jugosa de siempre.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "huevo"
+    ],
+    "protein": "huevo",
+    "tags": [
+      "clasico",
+      "sarten",
+      "sin-horno",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "papa",
+        "qty": 250,
+        "unit": "g",
+        "note": "en rodajas finas"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "en plumas"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 2,
+        "unit": "u"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Pelá las papas y cortalas en rodajas finas. Cortá la cebolla en plumas.",
+      "Cociná las papas y la cebolla en una sartén con bastante aceite, a fuego medio, 15 minutos, hasta que estén tiernas sin dorarse.",
+      "Escurrí las papas del aceite.",
+      "Batí los huevos con sal y pimienta y mezclalos con las papas y la cebolla. Dejá reposar 5 minutos.",
+      "Volcá todo en la sartén con un poco de aceite y cociná a fuego bajo 5 minutos, hasta que cuaje abajo.",
+      "Dala vuelta con ayuda de un plato y cociná 4 minutos del otro lado."
+    ],
+    "image": "/recipes/tortilla-de-papa.jpg"
+  },
+  {
+    "id": "revuelto-gramajo",
+    "name": "Revuelto gramajo",
+    "description": "Papas fritas, jamón y huevos revueltos en un solo plato.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 25,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "huevo"
+    ],
+    "protein": "huevo",
+    "tags": [
+      "clasico",
+      "rapido",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "papa",
+        "qty": 200,
+        "unit": "g",
+        "note": "en bastones finos"
+      },
+      {
+        "ingredientId": "jamon-cocido",
+        "qty": 50,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "huevos",
+        "qty": 2,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cortá las papas en bastones finos y freílas en aceite caliente hasta que estén doradas. Escurrilas sobre papel de cocina.",
+      "En otra sartén, rehogá la cebolla en un poco de aceite hasta que esté transparente.",
+      "Sumá el jamón en tiras y cociná 2 minutos.",
+      "Agregá los huevos batidos con sal y pimienta y revolvé a fuego bajo hasta que cuajen apenas.",
+      "Incorporá las papas fritas y mezclá suavemente.",
+      "Servilo con perejil picado por encima."
+    ],
+    "image": "/recipes/revuelto-gramajo.jpg"
+  },
+  {
+    "id": "pizza-casera",
+    "name": "Pizza casera de muzzarella",
+    "description": "Masa casera, salsa de tomate y mucha muzzarella.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 80,
+    "difficulty": "media",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "clasico",
+      "horno",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "harina-000",
+        "qty": 140,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "levadura-seca",
+        "qty": 4,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 120,
+        "unit": "g",
+        "note": "en fetas"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "aceite",
+      "orégano",
+      "azúcar",
+      "agua"
+    ],
+    "steps": [
+      "Mezclá la harina con la levadura, una pizca de sal y una pizca de azúcar. Sumá agua tibia y un chorrito de aceite y amasá 8 minutos.",
+      "Dejá levar la masa tapada en un bol, en un lugar tibio, 40 minutos.",
+      "Calentá el horno al máximo con la placa adentro.",
+      "Estirá la masa sobre una superficie enharinada y pasala a una placa aceitada.",
+      "Cubrila con el puré de tomate, la muzzarella y orégano.",
+      "Horneá 12 a 15 minutos, hasta que los bordes estén dorados y el queso burbujee."
+    ],
+    "image": "/recipes/pizza-casera.jpg"
+  },
+  {
+    "id": "polenta-con-salsa",
+    "name": "Polenta con salsa y queso",
+    "description": "Polenta cremosa con salsa de tomate y queso derretido.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 25,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "rapido",
+      "invierno",
+      "olla",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "polenta",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 120,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 40,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Rehogá la cebolla y el ajo en aceite 5 minutos. Sumá el puré de tomate, orégano, sal y pimienta y cociná 12 minutos a fuego bajo.",
+      "Mientras, poné a hervir agua con sal (unos 3 vasos por cada 80 g de polenta).",
+      "Volcá la polenta en forma de lluvia, revolviendo sin parar con un batidor o cuchara de madera.",
+      "Cociná 3 a 5 minutos, siempre revolviendo, hasta que espese.",
+      "Fuera del fuego, mezclale el queso cremoso para que se derrita.",
+      "Serví la polenta con la salsa por encima y queso rallado."
+    ],
+    "image": "/recipes/polenta-con-salsa.jpg"
+  },
+  {
+    "id": "risotto-de-hongos",
+    "name": "Risotto de hongos",
+    "description": "Arroz cremoso con champiñones y parmesano, de a poco y revolviendo.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "media",
+    "costTier": 3,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "clasico",
+      "olla",
+      "sin-horno"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "arroz-arborio",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "champinones",
+        "qty": 150,
+        "unit": "g",
+        "note": "laminados"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "picada fina"
+      },
+      {
+        "ingredientId": "caldo-verdura",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "manteca",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Calentá 3 tazas de agua con el caldo desmenuzado y mantenela caliente a fuego mínimo.",
+      "Salteá los champiñones en una sartén con aceite a fuego fuerte hasta que se doren. Reservalos.",
+      "En una olla, rehogá la cebolla y el ajo con la mitad de la manteca. Sumá el arroz y mezclá 2 minutos, hasta que esté brillante.",
+      "Agregá el caldo caliente de a un cucharón, revolviendo y esperando a que se absorba antes de poner más.",
+      "A los 18 minutos, cuando el arroz esté al dente y cremoso, sumá los hongos.",
+      "Fuera del fuego, mezclá el resto de la manteca, el queso rallado y el perejil. Serví enseguida."
+    ],
+    "image": "/recipes/risotto-de-hongos.jpg"
+  },
+  {
+    "id": "crema-de-calabaza",
+    "name": "Crema de calabaza con croutons",
+    "description": "Sopa aterciopelada de zapallo, con pan tostado crocante.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "ninguna",
+    "tags": [
+      "invierno",
+      "olla",
+      "rinde-sobras",
+      "liviano"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "zapallo-anco",
+        "qty": 300,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 80,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "crema-leche",
+        "qty": 40,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "pan-lactal",
+        "qty": 30,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "caldo-verdura",
+        "qty": 0.5,
+        "unit": "u"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "nuez moscada"
+    ],
+    "steps": [
+      "Rehogá la cebolla en una olla con aceite hasta que esté transparente.",
+      "Sumá el zapallo, la papa y el caldo desmenuzado, y cubrí con agua. Cociná 20 minutos, hasta que todo esté muy tierno.",
+      "Mientras tanto, cortá el pan en cubitos y tostalos en una sartén con un chorrito de aceite hasta que estén crocantes.",
+      "Procesá la sopa con una minipimer hasta que quede lisa.",
+      "Agregá la crema, sal, pimienta y nuez moscada. Calentá sin que hierva.",
+      "Serví en un plato hondo con los croutons por encima."
+    ],
+    "image": "/recipes/crema-de-calabaza.jpg"
+  },
+  {
+    "id": "zapallitos-rellenos",
+    "name": "Zapallitos rellenos",
+    "description": "Zapallitos al horno rellenos de choclo y queso, gratinados.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "horno",
+      "clasico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "zapallito",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "choclo-lata",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 40,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "queso-cremoso",
+        "qty": 40,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 30,
+        "unit": "g",
+        "note": "rallada"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Hervi los zapallitos enteros 10 minutos, hasta que estén apenas tiernos. Escurrilos y dejalos entibiar.",
+      "Cortalos al medio y ahuecalos con una cuchara. Picá la pulpa que sacaste.",
+      "Rehogá la cebolla en aceite, sumá la pulpa picada y cociná 5 minutos.",
+      "Mezclá con el choclo cremoso y el queso cremoso. Salpimentá.",
+      "Calentá el horno a 200 °C. Rellená las mitades de zapallito y cubrilas con muzzarella y pan rallado.",
+      "Horneá 20 minutos, hasta que estén gratinados."
+    ],
+    "image": "/recipes/zapallitos-rellenos.jpg"
+  },
+  {
+    "id": "berenjenas-a-la-parmesana",
+    "name": "Berenjenas a la parmesana",
+    "description": "Berenjenas asadas en capas con salsa de tomate y mucho queso.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 55,
+    "difficulty": "facil",
+    "costTier": 3,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "horno",
+      "clasico",
+      "rinde-sobras"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "berenjena",
+        "qty": 300,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "muzzarella",
+        "qty": 100,
+        "unit": "g",
+        "note": "en fetas"
+      },
+      {
+        "ingredientId": "queso-rallado",
+        "qty": 15,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "albahaca",
+        "qty": 4,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C. Cortá la berenjena en rodajas de 1 cm, pintalas con aceite, salalas y horneálas 20 minutos, dándolas vuelta una vez.",
+      "Mientras, rehogá el ajo en aceite, sumá el puré de tomate, sal y orégano y cociná 10 minutos.",
+      "En una fuente, poné una capa de salsa y una de berenjenas.",
+      "Cubrí con muzzarella, algunas hojas de albahaca y salsa. Repetí las capas.",
+      "Terminá con muzzarella y queso rallado.",
+      "Horneá 20 minutos, hasta que el queso esté dorado y burbujeante."
+    ],
+    "image": "/recipes/berenjenas-a-la-parmesana.jpg"
+  },
+  {
+    "id": "ensalada-de-garbanzos",
+    "name": "Ensalada tibia de garbanzos",
+    "description": "Garbanzos con tomate, morrón y cebolla morada, aliñados con limón.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 15,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [],
+    "protein": "legumbres",
+    "tags": [
+      "rapido",
+      "liviano",
+      "verano",
+      "sin-horno"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "garbanzos-lata",
+        "qty": 150,
+        "unit": "g",
+        "note": "escurridos"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 80,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "cebolla-morada",
+        "qty": 30,
+        "unit": "g",
+        "note": "en cubitos"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 50,
+        "unit": "g",
+        "note": "en cubitos"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "comino",
+      "ají molido"
+    ],
+    "steps": [
+      "Escurrí y enjuagá los garbanzos.",
+      "Calentalos 2 minutos en una sartén con un chorrito de aceite y comino.",
+      "Cortá el tomate, el morrón y la cebolla morada en cubitos.",
+      "Mezclá todo en un bowl con el perejil picado.",
+      "Condimentá con jugo de limón, aceite, sal, pimienta y ají molido.",
+      "Serví tibia o a temperatura ambiente."
+    ],
+    "image": "/recipes/ensalada-de-garbanzos.jpg"
+  },
+  {
+    "id": "hamburguesas-de-lentejas",
+    "name": "Hamburguesas de lentejas",
+    "description": "Hamburguesas que se arman solas, con ensalada fresca.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "protein": "legumbres",
+    "tags": [
+      "sarten",
+      "liviano",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "lentejas-lata",
+        "qty": 150,
+        "unit": "g",
+        "note": "escurridas"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 40,
+        "unit": "g",
+        "note": "rallada"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 30,
+        "unit": "g",
+        "note": "rallada"
+      },
+      {
+        "ingredientId": "pan-rallado",
+        "qty": 30,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "palta",
+        "qty": 0.25,
+        "unit": "u"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "comino",
+      "pimentón"
+    ],
+    "steps": [
+      "Escurrí las lentejas y pisalas con un tenedor, dejando algo de textura.",
+      "Mezclalas con la zanahoria, la cebolla, el ajo, el pan rallado, comino, pimentón, sal y pimienta.",
+      "Dejá reposar la mezcla 10 minutos para que el pan absorba la humedad.",
+      "Formá hamburguesas con las manos húmedas.",
+      "Cocinalas en una sartén con un poco de aceite, 4 minutos de cada lado.",
+      "Serví con lechuga, tomate y palta en rodajas."
+    ],
+    "image": "/recipes/hamburguesas-de-lentejas.jpg"
+  },
+  {
+    "id": "curry-de-garbanzos",
+    "name": "Curry de garbanzos y espinaca",
+    "description": "Garbanzos en una salsa suave de tomate y coco, con arroz.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [],
+    "protein": "legumbres",
+    "tags": [
+      "olla",
+      "plato-unico",
+      "rinde-sobras"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "garbanzos-lata",
+        "qty": 150,
+        "unit": "g",
+        "note": "escurridos"
+      },
+      {
+        "ingredientId": "espinaca",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "leche-coco",
+        "qty": 100,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "curry-polvo",
+        "qty": 3,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 70,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Cociná el arroz en agua con sal unos 18 minutos y escurrilo.",
+      "Rehogá la cebolla y el ajo en aceite 5 minutos. Sumá el curry y cociná 1 minuto, hasta que largue aroma.",
+      "Agregá el puré de tomate y cociná 5 minutos.",
+      "Sumá los garbanzos escurridos y la leche de coco. Cociná a fuego bajo 10 minutos.",
+      "Incorporá la espinaca lavada y cociná 2 minutos, hasta que se ablande.",
+      "Probá la sal y serví sobre el arroz."
+    ],
+    "image": "/recipes/curry-de-garbanzos.jpg"
+  },
+  {
+    "id": "bowl-de-quinoa",
+    "name": "Bowl de quinoa y vegetales asados",
+    "description": "Quinoa, batata y zanahoria asadas, garbanzos y palta en un solo bowl.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 40,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [],
+    "protein": "legumbres",
+    "tags": [
+      "horno",
+      "liviano",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "quinoa",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "batata",
+        "qty": 150,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 60,
+        "unit": "g",
+        "note": "en bastones"
+      },
+      {
+        "ingredientId": "cebolla-morada",
+        "qty": 30,
+        "unit": "g",
+        "note": "en gajos"
+      },
+      {
+        "ingredientId": "garbanzos-lata",
+        "qty": 80,
+        "unit": "g",
+        "note": "escurridos"
+      },
+      {
+        "ingredientId": "palta",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "comino",
+      "pimentón"
+    ],
+    "steps": [
+      "Calentá el horno a 200 °C. Mezclá la batata, la zanahoria y la cebolla con aceite, comino, pimentón y sal, y horneá 25 a 30 minutos.",
+      "Enjuagá la quinoa bajo agua fría varias veces.",
+      "Cociná la quinoa en el doble de agua con sal, 12 a 15 minutos, hasta que absorba el agua. Dejala reposar tapada 5 minutos.",
+      "Sumá los garbanzos a la placa durante los últimos 5 minutos para que se calienten.",
+      "Cortá la palta en rodajas y rociala con limón.",
+      "Armá el bowl con la quinoa, las verduras asadas, los garbanzos y la palta."
+    ],
+    "image": "/recipes/bowl-de-quinoa.jpg"
+  },
+  {
+    "id": "salteado-de-tofu",
+    "name": "Fideos salteados con tofu y vegetales",
+    "description": "Fideos, tofu dorado y verduras salteadas con salsa de soja.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "soja"
+    ],
+    "protein": "tofu",
+    "tags": [
+      "rapido",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "tofu",
+        "qty": 120,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "fideos-spaghetti",
+        "qty": 90,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 60,
+        "unit": "g",
+        "note": "en bastones"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 60,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "brocoli",
+        "qty": 80,
+        "unit": "g",
+        "note": "en ramitos"
+      },
+      {
+        "ingredientId": "cebolla-verdeo",
+        "qty": 20,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "salsa-soja",
+        "qty": 25,
+        "unit": "ml"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Hervi los fideos en agua con sal, escurrilos y mezclalos con un chorrito de aceite para que no se peguen.",
+      "Secá el tofu con papel de cocina, cortalo en cubos y dorarlo en una sartén con aceite hasta que quede crocante. Reservalo.",
+      "En la misma sartén salteá el ajo, la zanahoria y el brócoli 4 minutos a fuego fuerte.",
+      "Sumá el morrón y salteá 2 minutos más.",
+      "Agregá los fideos, el tofu y la salsa de soja y salteá 2 minutos para integrar.",
+      "Serví con la cebolla de verdeo por encima."
+    ],
+    "image": "/recipes/salteado-de-tofu.jpg"
+  },
+  {
+    "id": "guiso-de-arroz",
+    "name": "Guiso de arroz con carne",
+    "description": "Arroz con carne y verduras en una sola olla, espeso y abundante.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 50,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "vacuna",
+    "tags": [
+      "clasico",
+      "olla",
+      "invierno",
+      "rinde-sobras",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "arroz",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "carne-estofado",
+        "qty": 120,
+        "unit": "g",
+        "note": "en cubos chicos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "picada"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 40,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 50,
+        "unit": "g",
+        "note": "en cubitos"
+      },
+      {
+        "ingredientId": "pure-tomate",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "arvejas-lata",
+        "qty": 30,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "caldo-verdura",
+        "qty": 0.5,
+        "unit": "u"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "comino"
+    ],
+    "steps": [
+      "Sellá la carne en una olla con aceite hasta que esté bien dorada. Retirala.",
+      "En la misma olla rehogá la cebolla, el morrón, la zanahoria y el ajo 6 minutos.",
+      "Volvé a poner la carne, sumá el puré de tomate, el caldo desmenuzado, pimentón, comino y agua hasta cubrir. Cociná 25 minutos.",
+      "Agregá el arroz, mezclá y sumá más agua caliente hasta cubrir por un dedo.",
+      "Cociná a fuego bajo 18 minutos, hasta que el arroz esté cocido y el guiso espeso.",
+      "Incorporá las arvejas escurridas, cociná 2 minutos y serví."
+    ],
+    "image": "/recipes/guiso-de-arroz.jpg"
+  }
+]

@@ -1,0 +1,135 @@
+{
+  "products": [
+    {
+      "productId": "720719",
+      "productName": "Leche La serenisima clásica 3% 1L",
+      "brand": "La Serenísima",
+      "link": "/leche-la-serenisima-clasica-3-1l-720719/p",
+      "linkText": "leche-la-serenisima-clasica-3-1l-720719",
+      "categories": ["/Lácteos y productos frescos/Leches/Leches enteras/", "/Lácteos y productos frescos/Leches/"],
+      "properties": [{ "name": "Precio x unidad", "values": ["($3,030.00 x 1 L.)"] }],
+      "items": [
+        {
+          "itemId": "144373",
+          "ean": "7790742363008",
+          "measurementUnit": "un",
+          "unitMultiplier": 1,
+          "images": [{ "imageUrl": "https://carrefourar.vtexassets.com/arquivos/ids/636141/7790742363008_01.jpg.jpg?v=638780812788100000" }],
+          "sellers": [
+            {
+              "sellerId": "1",
+              "sellerName": "CARREFOUR",
+              "sellerDefault": true,
+              "commertialOffer": {
+                "Price": 3030,
+                "ListPrice": 3030,
+                "PriceWithoutDiscount": 3030,
+                "spotPrice": 3030,
+                "AvailableQuantity": 10000,
+                "PriceValidUntil": "2027-10-29T00:00:00Z",
+                "teasers": [],
+                "discountHighlights": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "productId": "45127",
+      "productName": "Tomate redondo x kg",
+      "brand": "Sin Marca",
+      "link": "/tomate-redondo-x-kg/p",
+      "linkText": "tomate-redondo-x-kg",
+      "categories": ["/Frutas y verduras/Verduras/"],
+      "items": [
+        {
+          "itemId": "186436",
+          "ean": "2900001000001",
+          "measurementUnit": "kg",
+          "unitMultiplier": 0.5,
+          "images": [{ "imageUrl": "https://carrefourar.vtexassets.com/arquivos/ids/178934/2900001000001_01.jpg" }],
+          "sellers": [
+            {
+              "sellerId": "1",
+              "sellerDefault": true,
+              "commertialOffer": { "Price": 5999, "ListPrice": 5999, "AvailableQuantity": 99999, "teasers": [{ "name": "2do al 70%" }], "discountHighlights": [] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "productId": "2214",
+      "productName": "Leche entera Jumbo 1 L (ListPrice basura de Cencosud)",
+      "brand": "Jumbo",
+      "link": "https://www.carrefour.com.ar/leche-entera-1-l/p",
+      "items": [
+        {
+          "itemId": "305941",
+          "measurementUnit": "un",
+          "unitMultiplier": 1,
+          "sellers": [{ "sellerId": "1", "sellerDefault": true, "commertialOffer": { "Price": 2050, "ListPrice": 169421, "AvailableQuantity": 10000 } }]
+        }
+      ]
+    },
+    {
+      "productId": "99001",
+      "productName": "Leche sin vendedores",
+      "link": "/leche-sin-vendedores/p",
+      "items": [{ "itemId": "99001", "measurementUnit": "un", "unitMultiplier": 1, "sellers": [] }]
+    },
+    {
+      "productId": "99002",
+      "productName": "Leche con precio de texto",
+      "link": "/leche-precio-texto/p",
+      "items": [
+        { "itemId": "99002", "measurementUnit": "un", "sellers": [{ "sellerId": "1", "sellerDefault": true, "commertialOffer": { "Price": "3.030,00", "AvailableQuantity": 10 } }] }
+      ]
+    },
+    {
+      "productId": "99003",
+      "productName": "Leche agotada a precio cero",
+      "link": "/leche-agotada/p",
+      "items": [{ "itemId": "99003", "measurementUnit": "un", "sellers": [{ "sellerId": "1", "sellerDefault": true, "commertialOffer": { "Price": 0, "AvailableQuantity": 0 } }] }]
+    },
+    {
+      "productId": "99004",
+      "productName": "Leche sin items",
+      "link": "/leche-sin-items/p",
+      "items": []
+    },
+    null,
+    {
+      "productId": "99005",
+      "productName": "Leche sin commertialOffer",
+      "items": [{ "itemId": "99005", "sellers": [{ "sellerId": "1", "sellerDefault": true }] }]
+    },
+    {
+      "productId": "720800",
+      "productName": "Leche Ilolay entera 1 L",
+      "brand": "Ilolay",
+      "link": "https://evil.example/leche-ilolay/p",
+      "linkText": "leche-ilolay-entera-1-l-720800",
+      "categories": [42],
+      "items": [
+        {
+          "itemId": "144999",
+          "measurementUnit": 7,
+          "unitMultiplier": "1",
+          "sellers": [{ "sellerId": "1", "sellerDefault": true, "commertialOffer": { "Price": 2890, "AvailableQuantity": 50, "teasers": {"name": "no es una lista"}, "discountHighlights": [null, { "name": 3 }] } }]
+        }
+      ]
+    },
+    {
+      "productId": "720801",
+      "productName": "Leche Sancor entera 1 L",
+      "link": "javascript:alert(1)",
+      "items": [{ "itemId": "144998", "measurementUnit": "un", "sellers": [{ "sellerId": "1", "sellerDefault": true, "commertialOffer": { "Price": 2750, "AvailableQuantity": 50 } }] }]
+    }
+  ],
+  "recordsFiltered": 29,
+  "correction": { "misspelled": false },
+  "fuzzy": "0",
+  "operator": "and"
+}

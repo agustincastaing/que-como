@@ -1,0 +1,99 @@
+{
+  "response": {
+    "total_num_results": 58,
+    "facets": [{ "name": "marca", "display_name": "Marca" }],
+    "groups": [],
+    "results": [
+      {
+        "value": "Leche Larga Vida Entera COTO Ttb 1 L",
+        "data": {
+          "id": "prod00008899",
+          "sku_id": "sku00008899",
+          "sku_plu": 8899,
+          "product_main_ean": 7798039600034,
+          "url": "_/R-00008899-00008899-200",
+          "image_url": "https://static.cotodigital3.com.ar/sitios/fotos/large/00008800/00008899.jpg",
+          "product_brand": "COTO",
+          "product_format": "Litro",
+          "product_format_quantity": 1,
+          "product_unit_of_measure": "UNI",
+          "product_weighable": 0,
+          "product_list_price": 2499,
+          "price": [
+            { "store": "200", "listPrice": 2499, "formatPrice": 2499, "priceWithoutTax": 2065.29, "priceList": "priceList200" },
+            { "store": "060", "listPrice": 1390, "formatPrice": 1390, "priceWithoutTax": 1148.76 },
+            { "store": "061", "listPrice": 2199, "formatPrice": 2199 }
+          ],
+          "store_availability": ["056", "063", "064", "200"],
+          "discounts": [
+            { "discountText": "3x2", "takingText": "Llevando 3", "discountPrice": "$1699.07", "regularPriceText": "Precio Contado: $2499", "comments": "No acumulable con otras promos" }
+          ],
+          "sale_type": ["3X2", "Todas las Ofertas"],
+          "groups": [
+            { "group_id": "catv00004111", "display_name": "Leches Enteras", "path_list": [{ "display_name": "Frescos" }, { "display_name": "Lácteos" }, { "display_name": "Leches" }] }
+          ]
+        }
+      },
+      {
+        "value": "Tomate Red X Kg",
+        "data": {
+          "id": "prod00012345",
+          "sku_id": "sku00012345",
+          "url": "_/R-00012345-00012345-200",
+          "image_url": "https://static.cotodigital3.com.ar/sitios/fotos/large/00012300/00012345.jpg",
+          "product_format": "Kilo",
+          "product_unit_of_measure": "KGS",
+          "product_weighable": 1,
+          "product_list_price": 4999,
+          "price": [{ "store": "200", "listPrice": 4999, "formatPrice": 4999 }],
+          "store_availability": ["200"],
+          "groups": [{ "display_name": "Verduras", "path_list": [{ "display_name": "Categorias" }, { "display_name": "Frescos" }, { "display_name": "Verduras" }] }]
+        }
+      },
+      {
+        "value": "Manteca LA SERENISIMA 200 Gr",
+        "data": {
+          "id": "prod00004321",
+          "sku_id": "sku00004321",
+          "sku_display_name": "Manteca LA SERENISIMA 200 Gr",
+          "url": "_/R-00004321-00004321-200",
+          "product_brand": "LA SERENISIMA",
+          "product_format": "Kilo",
+          "product_list_price": 3649,
+          "price": [{ "store": "200", "listPrice": 3649, "formatPrice": 18245 }],
+          "store_availability": ["200"],
+          "discounts": [{ "discountText": "Precio Oferta", "takingText": "", "discountPrice": "$2999.00" }]
+        }
+      },
+      {
+        "value": "Arroz sin precio en ninguna sucursal",
+        "data": { "id": "prod00000001", "sku_id": "sku00000001", "url": "_/R-1", "price": [{ "store": "061", "listPrice": null }], "product_list_price": null }
+      },
+      {
+        "value": "Arroz con precio de texto",
+        "data": { "id": "prod00000002", "sku_id": "sku00000002", "url": "_/R-2", "price": [{ "store": "200", "listPrice": "NaN" }], "product_list_price": "1.234" }
+      },
+      { "value": "Resultado sin data" },
+      {
+        "value": "Fideos sin sku",
+        "data": { "id": "prod00000003", "url": "_/R-3", "product_list_price": 1500 }
+      },
+      {
+        "value": "Fideos Tirabuzón Matarazzo 500 g",
+        "data": {
+          "id": "prod00000777",
+          "sku_id": "sku00000777",
+          "url": "//evil.example/phish",
+          "product_list_price": 1890,
+          "price": "no es una lista",
+          "store_availability": "200",
+          "discounts": { "discountText": "no es una lista" },
+          "groups": [{ "display_name": "Pastas secas", "path_list": "nada" }],
+          "image_url": 12345
+        }
+      }
+    ]
+  },
+  "result_id": "8b1c2a3e-0000-4000-8000-000000000000",
+  "request": { "term": "leche entera", "num_results_per_page": 8 }
+}

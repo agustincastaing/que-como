@@ -1,0 +1,11 @@
+[Unit]
+Description=Qué Como: feed de promos a las 9 y a las 21 (cada 3 h del 1 al 3 de cada mes)
+
+[Timer]
+OnCalendar=*-*-* 09,21:00:00 America/Argentina/Buenos_Aires
+OnCalendar=*-*-01..03 00/3:00:00 America/Argentina/Buenos_Aires
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target

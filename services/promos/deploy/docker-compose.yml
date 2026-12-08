@@ -1,0 +1,36 @@
+# Qué Como: datos públicos (promos bancarias + logos), solo lectura.
+# Público vía Tailscale Funnel: https://keepet-pi.taile52de6.ts.net:10000 -> 127.0.0.1:8095
+# Copia en el repo: services/promos/deploy/docker-compose.yml (deploy.sh la sincroniza).
+name: que-como-datos
+services:
+  web:
+    # 1.31.6-alpine, índice multi-arch (la versión que ya corría); subirla = cambiar versión y digest a propósito.
+    image: nginx:1.31.6-alpine@sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+    container_name: que-como-datos-web
+    restart: unless-stopped
+    ports: ["127.0.0.1:8095:80"]
+    volumes:
+      - ../public:/usr/share/nginx/html:ro
+      - ./nginx:/etc/nginx/conf.d:ro
+
+  # Una corrida del pipeline: `docker compose run --rm pipeline` (lo hace el timer
+  # que-como-promos.timer). El perfil "jobs" evita que `up -d` lo levante.
+  pipeline:
+    profiles: ["jobs"]
+    build:
+      context: ../pipeline
+      dockerfile: services/promos/Dockerfile
+    image: que-como-promos:latest
+    user: "1000:1000"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    volumes:
+      - ../public:/data/public
+      - ../state:/data/state
+      # La clave de Anthropic va en ../secrets/anthropic-key (modo 600). Si no está,
+      # el pipeline corre igual, sin extracción de legales.
+      - ../secrets:/run/secrets:ro
