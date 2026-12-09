@@ -19,7 +19,7 @@ import type { ShouldStartLoadRequest, WebViewNavigation, WebViewOpenWindowEvent 
 import { Button, IconButton, notifyHaptic, T } from "@/components/ui";
 import { markSentToStore } from "@/lib/analytics/props";
 import { cotoPrivate } from "@/lib/coto-session";
-import { clearSent, noteSent, sentAmounts } from "@/lib/handoff-followup";
+import { sentAmounts, setSent } from "@/lib/handoff-followup";
 import { holdMidTask } from "@/lib/mid-task";
 import { parseCartMessage, type StoreCartItem, type StoreSite } from "@/lib/stores/site";
 import { DUR, EASE_STANDARD, makeStyles, radius, useColors } from "@/theme";
@@ -127,12 +127,14 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   useEffect(() => () => clearTimeout(watchdog.current), []);
   // An OTA reload would restart the app over a half-loaded cart (and its "already loaded" guard): not while this is open.
   useEffect(() => holdMidTask("coto"), []);
-  // A page whose load never reports its end (one the site cancels) doesn't keep the button off.
+  // A page whose load never reports its end (one the site cancels) doesn't keep the button off. One that hasn't begun to
+  // arrive does: there is no page to load into.
+  const started = progress > 0;
   useEffect(() => {
-    if (!nav.loading) return;
+    if (!nav.loading || !started) return;
     const t = setTimeout(() => setNav((n) => ({ ...n, loading: false })), LOAD_MAX_MS);
     return () => clearTimeout(t);
-  }, [nav.loading, nav.url]);
+  }, [nav.loading, nav.url, started]);
   // After "Borrar mis datos" the store opens without the saved login (coto-session.ts); the WebView waits to know which.
   const [privateStore, setPrivateStore] = useState<boolean | null>(null);
   useEffect(() => {
@@ -151,9 +153,10 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     clearTimeout(watchdog.current);
     const r = run.current;
     runId.current = newId();
-    setAdded((a) => a + r.added);
-    setFailed((f) => [...f, ...r.failed]);
-    setFrom(r.base + (at ?? r.done));
+    // A whole list loaded again («Cargar de nuevo») and cut short takes nothing away from what had gone in.
+    setAdded((a) => (r.base ? a + r.added : Math.max(a, r.added)));
+    setFailed((f) => (r.base ? [...f, ...r.failed] : r.failed.length ? r.failed : f));
+    setFrom((f) => Math.max(f, r.base + (at ?? r.done)));
     setPhase({ kind: "paused", reason });
   };
 
@@ -165,7 +168,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
 
   const probe = () => site.probe && web.current?.injectJavaScript(site.probe(probeId.current));
 
-  const start = (base = from) => {
+  const start = (base = from < total ? from : 0) => {
     if (!onSite || nav.loading || running) return;
     if (host !== site.host) {
       // On the store's checkout: the list loads from its main site, so go back there first.
@@ -181,26 +184,21 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   };
 
   /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
-  const again = () => {
-    if (!onSite || nav.loading) return;
-    setFrom(0);
-    setAdded(0);
-    setFailed([]);
-    start(0);
-  };
+  const again = () => start(0);
 
   const finish = (addedNow: number, failedNow: string[]) => {
     clearTimeout(watchdog.current);
     runId.current = newId();
-    const allAdded = added + addedNow;
-    const allFailed = [...failed, ...failedNow];
+    // A load from the top («Cargar de nuevo») says it all; one that resumed adds to what had gone in.
+    const resumed = run.current.base > 0;
+    const allAdded = resumed ? added + addedNow : addedNow;
+    const allFailed = resumed ? [...failed, ...failedNow] : failedNow;
     setAdded(allAdded);
     setFailed(allFailed);
     setFrom(total);
     setPhase({ kind: "done" });
     if (allAdded > 0) {
-      clearSent(site.id);
-      noteSent(site.id, items.map((i) => ({ sku: i.skuId, name: i.name, qty: i.qty })));
+      setSent(site.id, items.map((i) => ({ sku: i.skuId, name: i.name, qty: i.qty })));
       lastLoadedKey = listKey(site, items);
       markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
     }
@@ -281,7 +279,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   const onClose = () =>
     report(
       running
-        ? storeCartResult(items, run.current.base + run.current.done, added + run.current.added, [...failed, ...run.current.failed])
+        ? storeCartResult(items, Math.max(from, run.current.base + run.current.done), added + run.current.added, [...failed, ...run.current.failed])
         : storeCartResult(items, phase.kind === "done" ? total : from, added, failed),
     );
 
@@ -392,8 +390,8 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
         {phase.kind === "done" ? (
           <>
             <View style={s.row}>
-              <Button label="Ver el carrito" variant="secondary" style={s.fill} onPress={() => web.current?.injectJavaScript(site.showCart)} />
-              <Button label="Listo" style={s.done} onPress={onClose} />
+              <Button label="Ver el carrito" variant={site.needsLogin ? "secondary" : undefined} style={s.done} onPress={() => web.current?.injectJavaScript(site.showCart)} />
+              <Button label="Listo" variant={site.needsLogin ? undefined : "secondary"} style={s.done} onPress={onClose} />
             </View>
             {!site.repeatAdds && <Button variant="link" label="Cargar de nuevo" onPress={again} style={s.again} />}
           </>
@@ -452,8 +450,8 @@ function DockNote({ site, closingEmpties, phase, loggedIn, added, failed, total,
         )}
         {added > 0 && !site.needsLogin && (
           <T v="bodySm" tone="muted">
-            Para pagar, abrí el carrito y tocá «Comprar ahora»: {short} te pide tu cuenta. Si al entrar lo ves vacío, cargalo de nuevo.
-            {closingEmpties ? " Pagá antes de cerrar esta pantalla: si salís, el carrito se pierde." : ""}
+            Pagá acá mismo: abrí el carrito y tocá «Comprar ahora». Entrá con código o contraseña, no con Google. Este carrito no se ve en Safari ni en la app de {short}
+            {closingEmpties ? ", y se pierde si cerrás esta pantalla" : ""}.
           </T>
         )}
       </View>

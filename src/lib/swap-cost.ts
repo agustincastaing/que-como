@@ -52,24 +52,24 @@ interface SwapContext {
   pantry?: Pantry;
   qtyOverride?: Record<string, number>;
   known: (ingredientId: string) => ResolvedLine | undefined;
+  /**
+   * The store's answer for exactly this much, once asked (swapLines). Another amount may be another product (a dozen
+   * eggs, then the box of thirty), so while this is missing the figure is an estimate.
+   */
+  priced?: (ingredientId: string, needed: number) => ResolvedLine | undefined;
 }
 
-/**
- * What to ask the store for so these swaps have its prices and not our estimate: the ingredients they'd add or
- * change that it hasn't answered for yet, in the amounts the cart would ask after the swap.
- */
-export function unpricedLines({ plan, day, meal, pantry = {}, qtyOverride = {}, known }: SwapContext, recipeIds: readonly string[]): { ingredientId: string; needed: number }[] {
+/** What the cart would ask the store for after each of these swaps that it doesn't ask now. */
+export function swapLines({ plan, day, meal, pantry = {}, qtyOverride = {} }: Omit<SwapContext, "known" | "priced">, recipeIds: readonly string[]): { ingredientId: string; needed: number }[] {
   const before = needs(plan, pantry, qtyOverride);
-  const out = new Map<string, number>();
+  const out = new Map<string, { ingredientId: string; needed: number }>();
   for (const recipeId of recipeIds) {
     const after = replaceMeal(plan, day, meal, recipeId);
-    for (const [id, needed] of needs(after, pantry, overridesAfter(qtyOverride, plan, after))) {
-      if (out.has(id) || before.get(id) === needed) continue;
-      const status = known(id)?.status;
-      if (status !== "ok" && status !== "not-found") out.set(id, needed);
+    for (const [ingredientId, needed] of needs(after, pantry, overridesAfter(qtyOverride, plan, after))) {
+      if (before.get(ingredientId) !== needed) out.set(`${ingredientId}|${needed}`, { ingredientId, needed });
     }
   }
-  return [...out].map(([ingredientId, needed]) => ({ ingredientId, needed }));
+  return [...out.values()];
 }
 
 /**
@@ -79,7 +79,7 @@ export function unpricedLines({ plan, day, meal, pantry = {}, qtyOverride = {}, 
  * the swap. Each ingredient is priced the same way on both sides (the store's product, or our estimate):
  * never one dish at the store's prices against the other at ours.
  */
-export function swapCost({ plan, day, meal, pantry = {}, qtyOverride = {}, known }: SwapContext, recipeId: string): SwapCost {
+export function swapCost({ plan, day, meal, pantry = {}, qtyOverride = {}, known, priced }: SwapContext, recipeId: string): SwapCost {
   const after = replaceMeal(plan, day, meal, recipeId);
   const before = needs(plan, pantry, qtyOverride);
   const next = needs(after, pantry, overridesAfter(qtyOverride, plan, after));
@@ -90,7 +90,12 @@ export function swapCost({ plan, day, meal, pantry = {}, qtyOverride = {}, known
     const b = next.get(id);
     if (a === b) continue;
     const was = a === undefined ? null : lineCost(id, a, known);
-    const now = b === undefined ? null : lineCost(id, b, known);
+    let now = b === undefined ? null : lineCost(id, b, known);
+    if (now && priced && b !== undefined) {
+      const line = priced(id, b);
+      if (line?.status === "ok") now = { cost: line.cost ?? now.cost, estimated: false };
+      else now = { cost: line?.estCost ?? now.cost, estimated: true };
+    }
     week += (now?.cost ?? 0) - (was?.cost ?? 0);
     if (was?.estimated || now?.estimated) estimated = true;
   }

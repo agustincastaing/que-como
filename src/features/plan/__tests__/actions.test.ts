@@ -11,7 +11,7 @@ import { boughtAmount, effectiveShelfLife, generatePlan } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
 import { showToast } from "@/lib/ui-store";
 import { cookedRecipeIds, tailOf } from "@/lib/weeks";
-import { applySwap, mealsToRebuild, overridesAfter, planNextWeek, rebuildQuestion, regenerateWeek, repeatWeek } from "../actions";
+import { applySwap, mealsToRebuild, overridesAfter, planNextWeek, regenerateWeek, repeatWeek } from "../actions";
 
 jest.mock("@/lib/ui-store", () => ({ ...jest.requireActual("@/lib/ui-store"), showToast: jest.fn() }));
 
@@ -203,14 +203,5 @@ describe("applySwap", () => {
     expect(overridesAfter({ [untouched]: 1 }, current, current)).toEqual({ [untouched]: 1 });
     undo();
     expect(getState().tweaks.qtyOverride).toEqual({ [onlyOld]: 999, [untouched]: 123 });
-  });
-});
-
-describe("rebuildQuestion", () => {
-  it("promises other dishes only when there are enough of them", () => {
-    const week = generatePlan(profile, catalog, { seed: 1, startDate: new Date(2026, 10, 5, 12) });
-    expect(rebuildQuestion(week, profile)).toBe("Cambiamos las 5 comidas por otras. ¿Seguimos?");
-    const picky: Profile = { ...profile, diet: "vegetariano", avoidAllergens: ["gluten"], dislikedIngredients: ["berenjena", "champinones"] };
-    expect(rebuildQuestion(generatePlan(picky, catalog, { seed: 1, startDate: new Date(2026, 10, 5, 12) }), picky)).toMatch(/^Con lo que comen en casa tenemos \d+ recetas: algunas pueden repetirse\./);
   });
 });

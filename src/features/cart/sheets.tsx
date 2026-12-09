@@ -424,7 +424,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
   const c = useColors();
   const short = shortStoreName(store.name);
   const site = siteFor(store.id);
-  // A link adds to the store's cart and can't take anything out of it.
+  // A link can't take anything out of the store's cart.
   const stale = handoff?.kind === "link" ? leftInCart(store.id, sentProducts(lines)) : [];
   const [copied, setCopied] = useState(false);
   const [cotoOpen, setCotoOpen] = useState(false);
@@ -546,7 +546,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
           {missingNote}
           {stale.length > 0 && (
             <Warn>
-              {stale.length === 1 ? "Ya no está en tu lista, pero puede seguir" : "Ya no están en tu lista, pero pueden seguir"} en el carrito de {short} de la vez anterior: {stale.join(", ")}. {stale.length === 1 ? "Sacalo" : "Sacalos"} ahí si no {stale.length === 1 ? "lo" : "los"} querés.
+              En el carrito de {short} puede seguir lo de la vez anterior: {stale.join(", ")}. Corregilo ahí: desde acá no lo podemos sacar.
             </Warn>
           )}
         </>
@@ -564,7 +564,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
               title={`Tocá «Cargar ${cotoItems.length || added} ${(cotoItems.length || added) === 1 ? "producto" : "productos"}»`}
               detail="Te avisamos si alguno falla."
             />
-            {!site?.needsLogin && <StepRow n={3} title="Pagá en su página" detail={`${short} te pide tu cuenta recién ahí: tu contraseña no la vemos ni la guardamos.`} />}
+            {!site?.needsLogin && <StepRow n={3} title="Pagá ahí mismo" detail={`${short} te pide tu cuenta recién ahí: tu contraseña no la vemos ni la guardamos.`} />}
           </View>
         </>
       ) : (

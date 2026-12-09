@@ -164,27 +164,41 @@ export interface SentProduct {
   qty: number;
 }
 
-/** The list was sent to the store's cart. */
-export function noteSent(store: StoreId, products: readonly SentProduct[]) {
-  const all = sent.get(store) ?? new Map<string, SentProduct>();
-  for (const p of products) all.set(p.sku, p);
-  sent.set(store, all);
+/** Past this, the cart was bought or is long forgotten: nothing in it is ours to mention. */
+export const SENT_MAX_MS = 24 * 60 * 60 * 1000;
+const sentAt = new Map<StoreId, number>();
+
+function sentTo(store: StoreId, now: number): Map<string, SentProduct> | undefined {
+  return now - (sentAt.get(store) ?? -Infinity) <= SENT_MAX_MS ? sent.get(store) : undefined;
 }
 
-/** Names of the products sent before that the list no longer has. */
-export function leftInCart(store: StoreId, products: readonly SentProduct[]): string[] {
-  const now = new Set(products.map((p) => p.sku));
-  return [...(sent.get(store) ?? [])].filter(([sku]) => !now.has(sku)).map(([, p]) => p.name);
+/** The list was sent to the store's cart by its link, which only ever raises an amount. */
+export function noteSent(store: StoreId, products: readonly SentProduct[], now = Date.now()) {
+  const all = new Map(sentTo(store, now));
+  for (const p of products) all.set(p.sku, { ...p, qty: Math.max(p.qty, all.get(p.sku)?.qty ?? 0) });
+  sent.set(store, all);
+  sentAt.set(store, now);
+}
+
+/** What the store's cart may hold of last time that the list no longer asks for: products that left it, or fewer of one. */
+export function leftInCart(store: StoreId, products: readonly SentProduct[], now = Date.now()): string[] {
+  const wanted = new Map(products.map((p) => [p.sku, p.qty]));
+  return [...(sentTo(store, now)?.values() ?? [])].flatMap((p) => {
+    const qty = wanted.get(p.sku);
+    if (qty === undefined) return [p.name];
+    return qty < p.qty ? [`${p.name} (ahora ${qty} en vez de ${p.qty})`] : [];
+  });
 }
 
 /** The amounts we put in, per sku. */
-export function sentAmounts(store: StoreId): Record<string, number> {
-  return Object.fromEntries([...(sent.get(store) ?? [])].map(([sku, p]) => [sku, p.qty]));
+export function sentAmounts(store: StoreId, now = Date.now()): Record<string, number> {
+  return Object.fromEntries([...(sentTo(store, now) ?? [])].map(([sku, p]) => [sku, p.qty]));
 }
 
-/** The person bought it, or the cart holds another list now. */
-export function clearSent(store: StoreId) {
+/** The store's cart holds exactly this list now (loaded from inside its site, which replaces the last one). */
+export function setSent(store: StoreId, products: readonly SentProduct[], now = Date.now()) {
   sent.delete(store);
+  noteSent(store, products, now);
 }
 
 /** «Borrar mis datos» (and tests): nothing pending, nothing on screen, nothing held. */

@@ -16,10 +16,11 @@ import {
   resetFollowUp,
   startHandoff,
   SETTLE_MS,
-  clearSent,
   leftInCart,
   noteSent,
   sentAmounts,
+  SENT_MAX_MS,
+  setSent,
 } from "@/lib/handoff-followup";
 import { isMidTask } from "@/lib/mid-task";
 
@@ -220,7 +221,7 @@ describe("what a cart link already put in the store's cart", () => {
   const limon = { sku: "1", name: "Limón", qty: 2 };
   const papa = { sku: "2", name: "Papa", qty: 1 };
 
-  it("names what left the list since, until it's bought", () => {
+  it("names what left the list since, and what it asks less of", () => {
     noteSent("carrefour", [limon, papa]);
     expect(sentAmounts("carrefour")).toEqual({ 1: 2, 2: 1 });
     expect(leftInCart("carrefour", [limon, papa])).toEqual([]);
@@ -229,8 +230,25 @@ describe("what a cart link already put in the store's cart", () => {
     // Sent again without it: it's still in there.
     noteSent("carrefour", [papa]);
     expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
-    clearSent("carrefour");
-    expect(leftInCart("carrefour", [papa])).toEqual([]);
+    expect(leftInCart("carrefour", [{ ...limon, qty: 1 }, papa])).toEqual(["Limón (ahora 1 en vez de 2)"]);
+    // The link never lowers an amount.
+    noteSent("carrefour", [{ ...limon, qty: 1 }, papa]);
+    expect(leftInCart("carrefour", [{ ...limon, qty: 1 }, papa])).toEqual(["Limón (ahora 1 en vez de 2)"]);
+    // A day later that cart was bought, or nobody is thinking of it.
+    expect(leftInCart("carrefour", [papa], Date.now() + SENT_MAX_MS + 1)).toEqual([]);
+  });
+
+  it("«¿Llegó todo?» answered doesn't empty the store's cart: sending it again still warns", () => {
+    noteSent("carrefour", [limon, papa]);
+    startHandoff(handoff, T0);
+    endFollowUp();
+    expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
+  });
+
+  it("loading from inside the site replaces the last list", () => {
+    setSent("jumbo", [limon, papa]);
+    setSent("jumbo", [papa]);
+    expect(sentAmounts("jumbo")).toEqual({ 2: 1 });
   });
 
   it("«Borrar mis datos» forgets it", () => {

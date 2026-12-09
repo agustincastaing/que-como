@@ -133,6 +133,8 @@ describe("relevance: trap words and wrong products", () => {
     ["merluza-filet", "Filet Merluza Croc. Hierbas X 1 Kg Grangys", "filet de merluza"],
     ["merluza-filet", "Filet De Merluza Grangys Con Limón Y Pimienta 1 Kg", "filet de merluza"],
     ["quinoa", "Pasta Multicereal Con Quinoa Wakas 250 Gr", "quinoa"],
+    ["quinoa", "Quinoa Pop Planty 50 g", "quinoa"],
+    ["quinoa", "Harina de quinoa 250 g", "quinoa"],
     ["quinoa", "Quinoa Gallo Fácil Con Champiñones 240 G", "quinoa"],
     ["leche-coco", "Bombón Bon O Bon Crema De Coco 270 G", "crema de coco"],
     ["harina-000", "Harina leudante Blancaflor 1 kg.", "harina de trigo 000"],

@@ -8,7 +8,7 @@ import { useColors } from "@/theme";
 import { getState } from "@/lib/app-state";
 import { featuredMeal, weekSummary } from "@/lib/derive";
 import type { Plan, Profile } from "@/lib/types";
-import { afterSheet, planNextWeek, rebuildQuestion, regenerateWeek } from "./actions";
+import { afterSheet, planNextWeek, regenerateWeek } from "./actions";
 
 interface Props {
   open: boolean;
@@ -41,7 +41,7 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
   const confirmRebuild = () => {
     const current = getState().plan ?? plan;
     // Nothing left to cook: "rearmar" plans the week that comes.
-    Alert.alert(!featuredMeal(current) ? "Armamos una semana nueva. ¿Seguimos?" : rebuildQuestion(current, profile), "Respetamos lo mismo: presupuesto, restricciones y lo que no comen.", [
+    Alert.alert(featuredMeal(current) ? "Buscamos otros platos para lo que queda de la semana. Alguno puede repetirse. ¿Seguimos?" : "Armamos una semana nueva. ¿Seguimos?", "Respetamos lo mismo: presupuesto, restricciones y lo que no comen.", [
       { text: "No, dejarla", style: "cancel" },
       {
         text: "Sí, rearmar",

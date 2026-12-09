@@ -99,6 +99,8 @@ describe("needsTaccCheck: what a celiac household is told to confirm", () => {
     expect(needsTaccCheck(line("merluza-filet", "pescaderia"), prod("Filet de merluza despinado x kg"))).toBe(false);
     expect(needsTaccCheck(line("merluza-filet", "pescaderia"), prod("Filet Merluza Croc. Hierbas X 1 Kg"))).toBe(true);
     expect(needsTaccCheck(line("merluza-filet", "pescaderia"), prod("Filet de merluza a la romana"))).toBe(true);
+    expect(needsTaccCheck(line("bife-chorizo", "carniceria"), prod("Bife de chorizo x kg"))).toBe(false);
+    expect(needsTaccCheck(line("pechuga-pollo", "carniceria"), prod("Supremas de Pollo Crispy"))).toBe(true);
     expect(needsTaccCheck(line("bondiola-cerdo", "carniceria"), prod("Bondiola De Cerdo Cocida Coto"))).toBe(true);
     expect(needsTaccCheck(line("papa", "verduleria"), Object.assign(prod("Papas rústicas") as object, { aisle: "Frescos › Comidas Elaboradas" }))).toBe(true);
     expect(needsTaccCheck(line("merluza-filet", "pescaderia"), Object.assign(prod("Filet de merluza x 500 g") as object, { aisle: "Congelados › Pescados" }))).toBe(true);

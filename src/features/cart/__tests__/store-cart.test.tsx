@@ -139,8 +139,10 @@ describe("Jumbo, Disco and Vea", () => {
     expect(mockWeb.scripts.at(-1)).toContain("/api/checkout/pub/orderForm");
     await report({ type: "done", added: 4, total: 5, failed: ["Producto b"] });
     expect(mockWeb.scripts.at(-1)).toContain("location.reload()");
-    // The login may come back with an empty cart.
+    // The login may come back with an empty cart. A second load that fails takes nothing away from the first.
     await press(root, "Cargar de nuevo");
+    await report({ type: "error" });
+    await press(root, "Cargar 5 productos");
     await report({ type: "done", added: 5, total: 5, failed: [] });
     await press(root, "Listo");
     expect(closed).toEqual([{ added: 5, failed: [], pending: [], remaining: [] }]);
@@ -153,7 +155,7 @@ describe("Jumbo, Disco and Vea", () => {
     await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
     await press(root, "Cargar 5 productos");
     await report({ type: "done", added: 5, total: 5, failed: [] });
-    expect(JSON.stringify(root.container.toJSON())).toContain("Pagá antes de cerrar esta pantalla");
+    expect(JSON.stringify(root.container.toJSON())).toContain("se pierde si cerrás esta pantalla");
     act(() => root.unmount());
   });
 

@@ -304,7 +304,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
         )}
       </Screen>
 
-      <SwapSheet plan={plan} profile={profile} open={swapOpen} slot={swapSlot} known={known} request={cart.request} pantry={app.tweaks.pantry} qtyOverride={app.tweaks.qtyOverride} onClose={() => setSwapOpen(false)} />
+      <SwapSheet plan={plan} profile={profile} open={swapOpen} slot={swapSlot} known={known} request={cart.request} pantry={app.tweaks.pantry} qtyOverride={app.tweaks.qtyOverride} productChoice={app.tweaks.productChoice} onClose={() => setSwapOpen(false)} />
       <StartSheet
         suggestion={startOffer?.suggestion ?? null}
         issuers={startOffer?.issuers ?? new Map()}

@@ -158,7 +158,7 @@ export interface Pick {
 }
 
 // Words that say a product has gluten, for celiac households.
-const GLUTEN_WORDS = /\b(trigo|rebozad\w*|empanad[oa]s?|apanad\w*|pan rallado|semola|cebada|centeno|avena|malta|multicereal\w*|croc\w*|crujiente\w*|con gluten)\b/;
+const GLUTEN_WORDS = /\b(trigo|rebozad\w*|empanad[oa]s?|apanad\w*|pan rallado|semola|cebada|centeno|avena|malta|multicereal\w*|croc\w*|crujiente\w*|crispy|nuggets?|empaniz\w*|tempura|con gluten)\b/;
 const GLUTEN_FREE = /\b(sin tacc|sin gluten|libre de gluten)\b/;
 
 /** True when the product name says it's certified gluten-free ("Sin TACC"). */
@@ -190,10 +190,10 @@ export function namesAvoided(name: string, avoid: Allergen[]) {
 }
 
 /** Meat, fish or produce that was prepared, not just cut ("Filet de merluza a la romana", anything frozen): it may carry gluten. */
-const PREPARED = /\b(hierbas|pimienta|marinad\w*|adobad\w*|condimentad\w*|sazonad\w*|saborizad\w*|rellen\w*|hamburgues\w*|medallon\w*|milanesa\w*|albondiga\w*|bastoncito\w*|salchicha\w*|chorizo\w*|morcilla\w*|congelad\w*|cocid\w*|horno|crema|salsa|romana|provenzal)\b/;
+const PREPARED = /\b(hierbas|pimienta|marinad\w*|adobad\w*|condimentad\w*|sazonad\w*|saborizad\w*|rellen\w*|hamburgues\w*|medallon\w*|milanesa\w*|albondiga\w*|bastoncito\w*|salchicha\w*|nuggets?|patitas?|crispy|empaniz\w*|tempura|formitas?|marinera|morcilla\w*|congelad\w*|cocid\w*|horno|crema|salsa|romana|provenzal)\b/;
 
 export function isPrepared(p: { name: string; aisle: string | null }) {
-  return PREPARED.test(norm(p.name)) || /congelad|elaborad|comidas|fiambre/.test(norm(p.aisle ?? ""));
+  return PREPARED.test(norm(p.name)) || /congelad|elaborad|comidas|fiambre|listos|preparad|rotiser/.test(norm(p.aisle ?? ""));
 }
 
 /** True when the product's own name says it has gluten ("con harina de trigo") and doesn't claim Sin TACC. */
