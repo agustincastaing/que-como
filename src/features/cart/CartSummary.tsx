@@ -4,7 +4,7 @@
 import { Check, ChevronDown, ChevronRight, Share as ShareIcon, TriangleAlert } from "@/components/ui/icons";
 import { View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, ReduceMotion } from "react-native-reanimated";
-import { Doodle, IconButton, RollingNumber, Skeleton, T, Tappable } from "@/components/ui";
+import { Doodle, IconButton, Joined, JOIN_GAP, RollingNumber, Skeleton, T, Tappable } from "@/components/ui";
 import { dayDate, MONTH_SHORT } from "@/lib/calendar";
 import { plural } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
@@ -109,28 +109,34 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
             <>
               <T v="bodySm" tone="muted">
                 {plural(products, "producto", "productos")}
-                {estimated > 0 && ` · ${estimated === 1 ? "1 estimado" : `${estimated} estimados`}`}
               </T>
-              {budget !== null &&
-                (over ? (
+              {estimated > 0 && (
+                <Joined>
+                  <T v="bodySm" tone="muted">
+                    {estimated === 1 ? "1 estimado" : `${estimated} estimados`}
+                  </T>
+                </Joined>
+              )}
+              {budget !== null && (
+                <Joined>
+                  {over ? (
                   <View style={s.inline} accessible accessibilityLabel={`te pasás ${formatArs(total - budget)}`}>
-                    <T v="bodySm" tone="tomate" weight="semibold">
-                      ·
-                    </T>
                     <TriangleAlert size={14} color={c.tomateInk} />
                     <T v="bodySm" tone="tomate" weight="semibold">
                       te pasás
                     </T>
                     <RollingNumber v="bodySm" tone="tomate" weight="semibold" text={formatArs(total - budget)} />
                   </View>
-                ) : (
+                  ) : (
                   <View style={s.inline} accessible accessibilityLabel={`te sobran ${formatArs(budget - total)}`}>
                     <T v="bodySm" tone="muted">
-                      · te sobran
+                      te sobran
                     </T>
                     <RollingNumber v="bodySm" tone="muted" text={formatArs(budget - total)} />
                   </View>
-                ))}
+                  )}
+                </Joined>
+              )}
             </>
           )}
         </View>
@@ -179,7 +185,7 @@ const useStyles = makeStyles((c) => ({
   cardEnd: { height: 10 },
   totalBox: { marginTop: 6, minHeight: HIT, justifyContent: "center" },
   total: { fontSize: 44, lineHeight: 46, letterSpacing: -1.76 },
-  budgetRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 },
+  budgetRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: JOIN_GAP },
   // Wraps at the largest text sizes: the figure drops under «te pasás» rather than overflowing.
   inline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 4 },
   compare: { marginTop: 6 },

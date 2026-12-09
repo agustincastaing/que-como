@@ -2,10 +2,10 @@
 
 import { router } from "expo-router";
 import { ChevronRight, TriangleAlert } from "@/components/ui/icons";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { clear, RollingNumber, T, Tappable } from "@/components/ui";
+import { clear, Joined, JOIN_GAP, RollingNumber, T, Tappable } from "@/components/ui";
 import type { CartView } from "@/lib/cart-client";
 import { formatArs } from "@/lib/format";
 import { makeStyles, useColors } from "@/theme";
@@ -75,14 +75,14 @@ export function WeekTotal({ cart, budget, storeName, partial }: { cart: CartView
               </T>
             )}
             {!!note && (
-              <Wrapped>
+              <Joined>
                 <T v="bodySm" tone="faint">
                   {note}
                 </T>
-              </Wrapped>
+              </Joined>
             )}
             {gap === null ? null : (
-              <Wrapped>
+              <Joined>
                 {over ? (
                   <View style={s.inlineRow}>
                     <TriangleAlert size={15} color={c.tomateInk} />
@@ -109,33 +109,13 @@ export function WeekTotal({ cart, budget, storeName, partial }: { cart: CartView
                     ) : null}
                   </View>
                 )}
-              </Wrapped>
+              </Joined>
             )}
           </>
         )}
       </Animated.View>
       <ChevronRight size={16} color={c.inkFaint} />
     </Tappable>
-  );
-}
-
-/**
- * A piece of the line after the figure, with the «·» that joins it to the one before. The dot sits in the
- * gap (it takes no room), and goes away when the piece wraps to a line of its own: no dot left hanging
- * at either end of a line.
- */
-function Wrapped({ children }: { children: ReactNode }) {
-  const s = useStyles();
-  const [first, setFirst] = useState(false);
-  return (
-    <View style={s.piece} onLayout={(e) => setFirst(e.nativeEvent.layout.x < 1)}>
-      {!first && (
-        <T v="bodySm" tone="faint" style={s.dot} accessible={false}>
-          ·
-        </T>
-      )}
-      {children}
-    </View>
   );
 }
 
@@ -154,9 +134,7 @@ function useAfter(on: boolean, ms: number) {
 
 const useStyles = makeStyles(() => ({
   total: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, marginTop: 8, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 },
-  totalText: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14 },
-  piece: { flexShrink: 1 },
-  dot: { position: "absolute", left: -10, top: 0 },
+  totalText: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: JOIN_GAP },
   inlineRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   shrink: { flexShrink: 1 },
 }));

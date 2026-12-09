@@ -4,6 +4,7 @@ export { Segmented, Stepper, Switch } from "./controls";
 export { Disclosure } from "./Disclosure";
 export { DishPhoto } from "./DishPhoto";
 export { Doodle, Scribble, type DoodleName } from "./Doodle";
+export { Joined, JOIN_GAP } from "./Joined";
 export { landHaptic, notifyHaptic, softHaptic, tapHaptic } from "./haptics";
 export { APressable, clear, usePress, useSelect } from "./press";
 export { RollingNumber } from "./RollingNumber";
