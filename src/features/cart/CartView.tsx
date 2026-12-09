@@ -309,13 +309,16 @@ function CartScreen({ app }: { app: AppState }) {
   // How much of the list each compared store doesn't have: a verdict that sends the list to one says so, or isn't given.
   const missingAt = (id: StoreId) => cmp.rows.find((r) => r.meta.id === id)?.notFound ?? 0;
   const verdict = sa.pending ? null : cardHeadline(sa, app.store, missingAt, lines.length);
-  const verdictElsewhere = !!verdict?.cheaperThan;
-  const storeLink = summary?.kind === "saving" && !verdictElsewhere ? summary.text : null;
+  // One saving on screen, the bigger one, both measured from this store's total: what another store saves at shelf prices
+  // (the link in the total card) against what the card's promo comes to. A store that is cheap without a promo never
+  // competes in the promo engine, so the card alone could send the list somewhere dearer than a store already priced.
+  const shelf = summary?.kind === "saving" ? summary : null;
+  const outdone = !!shelf && !!verdict && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net;
+  const verdictElsewhere = !!verdict?.cheaperThan && !outdone;
+  const storeLink = shelf && !verdictElsewhere ? shelf.text : null;
   // Nor «El más barato» (true of the shelf prices) right above a card that says another store comes out cheaper with the promo.
   // (While the others are still being compared, nothing: a line that comes and goes says little.)
   const compareLine = summary?.kind === "cheapest" && !verdictElsewhere ? { kind: summary.kind, text: summary.text } : null;
-
-  const outdone = !!storeLink && summary?.kind === "saving" && !!verdict && !verdictElsewhere && summary.saving >= verdict.option.savings;
 
   const sections = groups.map((g) => ({ key: g.id, title: g.label, count: g.lines.filter((l) => !l.have).length, data: g.lines }));
   // In the store picker: each compared store's best promo day this week.
@@ -351,7 +354,7 @@ function CartScreen({ app }: { app: AppState }) {
       <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />
 
       <Animated.View layout={GLIDE}>
-        {/* One saving on screen: with the link above already saying another store saves as much or more, the card's smaller figure isn't shown against it. */}
+        {/* With the link above already saying another store saves as much or more, the card isn't shown against it. */}
         {!outdone && <BestDayCard sa={sa} stores={[app.store, cmpA, cmpB]} missingAt={missingAt} lines={lines.length} onOpen={(day, option) => setDetail({ day, option: option ?? null })} />}
 
         <WeekStrip plan={app.plan!} focus={focusRecipe} onFocus={setFocusRecipe} />

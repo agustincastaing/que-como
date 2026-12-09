@@ -1,5 +1,5 @@
 import { X } from "./icons";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, { type SharedValue, Easing, LayoutAnimationConfig, ReduceMotion, SlideInDown, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -164,9 +164,11 @@ function FitBody({ onClose, title, children, footer }: Content & { onClose: () =
   // it asks to close; the effect closes with the latest onClose.
   const [pulled, setPulled] = useState(false);
   const [handlers] = useState(() => dragToClose(drag, () => setPulled(true)));
+  const closeNow = useEffectEvent(onClose);
   useEffect(() => {
-    if (pulled) onClose();
-  }, [pulled, onClose]);
+    // Once per pull: a caller's onClose changing while the sheet fades out must not close (and report) twice.
+    if (pulled) closeNow();
+  }, [pulled]);
   const pan = { panHandlers: handlers };
   const head = (
     <View {...(scrolls ? pan.panHandlers : null)}>

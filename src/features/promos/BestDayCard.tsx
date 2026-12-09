@@ -128,15 +128,17 @@ function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: Sh
   const setDown = useAnimatedStyle(() => ({ opacity: t.get(), transform: [{ translateY: (1 - t.get()) * RISE }] }));
   const { advice, issuers, win } = sa;
   // Days worth the same are said together, and today wins among them: nobody waits for nothing.
-  // At another store a day only ties if it still comes out cheaper than the person's own store that day
-  // (their store may have a promo on one of the days), and the figure is the smallest of them: true on every day named.
+  // At another store a day only ties if it comes to exactly the same against the person's own store that day
+  // (their store may have a promo on one of the days): the figure is one, true on every day named and in the sheet it opens.
   const elsewhere = !!head.cheaperThan;
-  const versus = (o: Option) => cheaperThanOwn(advice, o);
-  const tied = (head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option)).filter((o) => !elsewhere || !!versus(o));
-  const days = tied.length ? tied : [head.option];
+  const versus = (o: Option) => cheaperThanOwn(advice, o)?.amount ?? 0;
+  const tied = head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option);
+  const anchor = tied.find((o) => o.day === win.today) ?? tied[0];
+  const same = elsewhere ? tied.filter((o) => versus(o) > 0 && versus(o) === versus(anchor)) : tied;
+  const days = same.length ? same : [head.option];
   const isToday = days.some((o) => o.day === win.today);
   const best = (isToday ? days.find((o) => o.day === win.today) : days[0]) ?? head.option;
-  const cheaperThan = elsewhere ? days.map((o) => versus(o) ?? head.cheaperThan!).reduce((a, b) => (b.amount < a.amount ? b : a)) : undefined;
+  const cheaperThan = elsewhere ? (cheaperThanOwn(advice, best) ?? head.cheaperThan) : undefined;
   const where = best.store === own ? "" : ` en ${storeShort(best.store)}`;
   const title = head.later ? `Para la próxima: ${dayRef(best.day, win.today)}${where}` : whenTitle(days.map((o) => o.day), win.today, where);
   // One saving per card: at another store, what it comes to against the person's own total; at theirs, the promo.
