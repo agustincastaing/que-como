@@ -87,10 +87,11 @@ function PantryRow({ id, item, name, first, onQty }: { id: string; item: PantryI
         <T weight="semibold" numberOfLines={1}>
           {name}
         </T>
+        {/* Without an amount («tenés suficiente») the line is just when it runs out. */}
         <T v="meta" tone="muted" style={s.marginTop2}>
-          {amount} ·{" "}
+          {item.qty !== undefined && `${amount} · `}
           <T v="meta" tone={left <= SOON_DAYS ? "tomate" : "muted"} weight={left <= SOON_DAYS ? "semibold" : undefined}>
-            {expiry.toLowerCase()}
+            {item.qty !== undefined ? expiry.toLowerCase() : expiry}
           </T>
         </T>
       </View>

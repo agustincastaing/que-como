@@ -144,7 +144,7 @@ function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: Sh
   // One saving per card: at another store, what it comes to against the person's own total; at theirs, the promo.
   const lines = verdictLines({ option: best, cheaperThan }, issuers);
   const figure = lines.figure;
-  const sub = missing > 0 ? `${lines.sub} · no tiene ${missing === 1 ? "1 producto" : `${missing} productos`}` : lines.sub;
+  const sub = missing > 0 ? `${lines.sub} · en ${storeShort(best.store)} ${missing === 1 ? "falta 1 producto" : `faltan ${missing} productos`}` : lines.sub;
   // Waiting has a price when today has a smaller promo of its own (same store, so the same total).
   const now = !isToday && !head.later && !elsewhere ? (advice.days.find((d) => d.day === win.today)?.options.find((o) => o.store === best.store && o.savings > 0) ?? null) : null;
   // Only what is certain (no «si tenés…»), and with its way to pay when that isn't the card's.

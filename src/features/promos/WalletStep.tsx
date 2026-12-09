@@ -170,17 +170,13 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
               <T v="title" accessibilityRole="header" style={s.fill}>
                 ¿Qué tenés de {shortName(bank)}?
               </T>
+              <Button variant="quiet" label="Quitar" accessibilityLabel={`Quitar ${bank.name}`} onPress={() => toggleBank(issuer)} style={{ minHeight: HIT, paddingHorizontal: 8, marginRight: -8, marginVertical: -8 }} />
             </View>
             <View style={[s.wrap, { marginTop: 12 }]} accessibilityLabel={`Tarjetas de ${bank.name}`}>
               {CARD_KEYS.map((key) => {
                 const on = cards.includes(key);
                 return <Chip key={key} label={CARD_LABEL[key]} selected={on} onPress={() => setCards(issuer, key)} icon={on ? <Check size={16} strokeWidth={2.8} color={c.onCobalt} /> : undefined} />;
               })}
-            </View>
-            <View style={s.panelFoot}>
-              <View style={s.fill}>
-              </View>
-              <Button variant="quiet" label="Quitar" accessibilityLabel={`Quitar ${bank.name}`} onPress={() => toggleBank(issuer)} style={{ minHeight: HIT, paddingHorizontal: 8, marginRight: -8 }} />
             </View>
           </Animated.View>
         );
@@ -278,7 +274,6 @@ const useStyles = makeStyles((c) => ({
   pillOn: { backgroundColor: c.cobalt, borderColor: c.cobalt },
   panel: { marginTop: 16, padding: 16, borderRadius: radius.lg, backgroundColor: c.enamelSunken },
   panelHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  panelFoot: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   switchRow: { marginHorizontal: -4 },
   rowLine: { borderTopWidth: 1, borderTopColor: c.line },
   // The check sits on the first line of its sentence; when it wraps, the lines start under each other beside it.

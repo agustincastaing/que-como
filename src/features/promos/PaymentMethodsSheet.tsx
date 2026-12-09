@@ -26,7 +26,8 @@ function walletSummary(wallet: UserWallet | null, issuers: ReadonlyMap<string, I
   if (!wallet || wallet.status === "salteado") return "Sin contar";
   if (wallet.status === "sin-tarjetas") return "Sin tarjetas ni billeteras";
   const names = [...new Set(wallet.methods.map((m) => issuers.get(m.issuer)?.name.replace(/^Banco (de (la )?)?/, "") ?? m.issuer))];
-  return names.length > 3 ? `${names.slice(0, 3).join(", ")} y ${names.length - 3} más` : names.join(", ");
+  // One line in Vos: the full list is the sheet.
+  return names.length > 2 ? `${names[0]} y ${names.length - 1} más` : names.join(" y ");
 }
 
 export function useWalletSummary(wallet: UserWallet | null) {
@@ -37,8 +38,8 @@ export function useWalletSummary(wallet: UserWallet | null) {
 function cardsPhrase(methods: PaymentMethod[]) {
   return methods
     .map((m) => (m.kind === "credito" && m.network ? `credito:${m.network}` : m.kind) as CardKey)
-    // "No sé" is the answer to a question; as a fact about the bank it reads "alguna tarjeta".
-    .map((k) => (k === "no-se" ? "Alguna tarjeta" : (CARD_LABEL[k] ?? cap1(k))))
+    // "No sé" is the answer to a question, not a fact about the bank: nothing is said for it.
+    .flatMap((k) => (k === "no-se" ? [] : [CARD_LABEL[k] ?? cap1(k)]))
     .join(" · ");
 }
 
@@ -78,7 +79,7 @@ export function PaymentMethodsSheet({ open, onClose, app }: { open: boolean; onC
 
   return (
     <Sheet fit open={open} onClose={onClose} title="Medios de pago" footer={footer}>
-      {/* What this is for. That it stays on this phone is said where it is asked (the payment step) and in Privacidad. */}
+      {/* What this is for. That it stays on this phone is said in Vos and in Privacidad. */}
       {!wallet || wallet.status === "salteado" ? (
         <T style={s.marginTop4}>Contanos con qué pagás y te decimos qué día te conviene comprar.</T>
       ) : wallet.status === "sin-tarjetas" ? (
@@ -86,7 +87,7 @@ export function PaymentMethodsSheet({ open, onClose, app }: { open: boolean; onC
       ) : null}
       {!wallet || wallet.status !== "completo" ? null : (
         <>
-          <Group title="Bancos" rows={banks} issuers={issuers} detail={(ms) => cardsPhrase(ms) + (ms[0].via?.length ? ` · usás ${ms[0].via.map((w) => issuers.get(w)?.name ?? w).join(" y ")}` : "")} count={count} />
+          <Group title="Bancos" rows={banks} issuers={issuers} detail={(ms) => [cardsPhrase(ms), ms[0].via?.length ? `con ${ms[0].via.map((w) => issuers.get(w)?.name ?? w).join(" y ")}` : ""].filter(Boolean).join(" · ").replace(/^con /, "Con ")} count={count} />
           <Group
             title="Billeteras y apps"
             rows={apps}

@@ -19,7 +19,7 @@ import { useNow } from "@/lib/use-now";
 import type { MealType, Plan, PlannedMeal, Profile, Recipe } from "@/lib/types";
 import { showToast, takeServing, useFresh, useServing } from "@/lib/ui-store";
 import { canPlanNext, isUpcoming, lastDay, nextWeekStart, profileForWeek, tailOf } from "@/lib/weeks";
-import { makeStyles, radius, softLayout, useColors } from "@/theme";
+import { HIT, makeStyles, radius, softLayout, useColors } from "@/theme";
 import { afterSheet, planNextWeek, repeatWeek, startsPhrase } from "./actions";
 import { planFor } from "@/features/onboarding/draft";
 import { AdjustSheet } from "./AdjustSheet";
@@ -207,32 +207,29 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
         {!finished && <ShoppingDayHint app={app} cart={cart} />}
 
         {!finished && offersBudgetFix(cart, budget) && (
-          <View style={s.note}>
-            <Info size={18} color={c.inkMuted} style={s.marginTop2} />
-            <View style={s.fill}>
-              <T v="bodySm" tone="muted">
-                Cambiá un plato por uno más barato o{" "}
-                <T v="bodySm" tone="accent" weight="semibold" style={s.underline} accessibilityRole="link" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")}>
-                  subí el presupuesto
-                </T>
-                .
+          // The whole note is the link (44pt); the underlined words say where it goes.
+          <Tappable accessibilityRole="link" accessibilityLabel="Cambiá un plato por uno más barato o subí el presupuesto" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")} style={s.note}>
+            <Info size={18} color={c.inkMuted} />
+            <T v="bodySm" tone="muted" style={s.fill}>
+              Cambiá un plato por uno más barato o{" "}
+              <T v="bodySm" tone="accent" weight="semibold" style={s.underline}>
+                subí el presupuesto
               </T>
-            </View>
-          </View>
+              .
+            </T>
+          </Tappable>
         )}
 
         {!finished && distinct < cooked.length && (
-          <View style={s.note}>
-            <Info size={18} color={c.inkMuted} style={s.marginTop2} />
-            <View style={s.fill}>
-              <T v="bodySm" tone="muted">
-                Algunas recetas se repiten.{" "}
-                <T v="bodySm" tone="accent" weight="semibold" style={s.underline} accessibilityRole="link" accessibilityLabel={narrowedBy.label} onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)}>
-                  Revisar
-                </T>
+          <Tappable accessibilityRole="link" accessibilityLabel={`Algunas recetas se repiten. ${narrowedBy.label}`} onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)} style={s.note}>
+            <Info size={18} color={c.inkMuted} />
+            <T v="bodySm" tone="muted" style={s.fill}>
+              Algunas recetas se repiten.{" "}
+              <T v="bodySm" tone="accent" weight="semibold" style={s.underline}>
+                Revisar
               </T>
-            </View>
-          </View>
+            </T>
+          </Tappable>
         )}
 
         {!finished && canPlanNext(plan) && <NextWeek plan={plan} profile={profile} last={tIdx >= days - 1} />}
@@ -435,7 +432,7 @@ function NextWeek({ plan, profile, last }: { plan: Plan; profile: Profile; last:
 
 const useStyles = makeStyles((c) => ({
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  note: { flexDirection: "row", gap: 10, marginTop: 16 },
+  note: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, minHeight: HIT },
   sub: { flexDirection: "row", flexWrap: "wrap", columnGap: JOIN_GAP, marginTop: 6 },
   underline: { textDecorationLine: "underline" },
   finished: { marginTop: 40, alignItems: "center" },

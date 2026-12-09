@@ -188,7 +188,7 @@ function Detail({ o, versus, issuers, onUsed }: { o: Option; versus: { store: St
   return (
     <View>
       <View style={s.sum}>
-        <SumRow first label="Tu compra" value={formatArs(o.total)} />
+        <SumRow first label={versus ? `Tu compra en ${storeShort(o.store)}` : "Tu compra"} value={formatArs(o.total)} />
         {o.excluded.map((e) => (
           <SumRow key={e.tag} label={`${exclusionLabel(e.tag)}: no entra en la promo`} value={formatArs(e.amount)} muted />
         ))}

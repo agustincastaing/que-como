@@ -5,7 +5,7 @@ import { Store, TriangleAlert } from "@/components/ui/icons";
 import { useEffect, useMemo, useRef } from "react";
 import { type TextInputInstance, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { OptionCard, T, TextField } from "@/components/ui";
+import { Joined, JOIN_GAP, OptionCard, T, TextField } from "@/components/ui";
 import { STORE_LIST } from "@/lib/store-meta";
 import { dayRange } from "@/lib/calendar";
 import { PROMO_STEP_DAYS, promoSummary } from "@/lib/promos/engine";
@@ -46,14 +46,27 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
               a11yHelper={line?.text}
               helper={
                 line ? (
-                  <T v="label" weight="semibold" tone="albahaca" style={s.marginTop2}>
-                    {line.promo}
-                    {line.rest ? (
-                      <T v="label" weight="regular" tone="muted">
-                        {line.rest}
-                      </T>
-                    ) : null}
-                  </T>
+                  // The promo on its line; its minimum, condition and «y N más» under it as pieces, so no «·» hangs when they wrap.
+                  <View style={s.marginTop2}>
+                    <T v="label" weight="semibold" tone="albahaca">
+                      {line.promo}
+                    </T>
+                    {!!line.rest && (
+                      <View style={s.rest}>
+                        {line.rest
+                          .replace(/^ · /, "")
+                          .split(" · ")
+                          .map((piece, i) => {
+                            const text = (
+                              <T key={piece} v="bodySm" tone="muted">
+                                {piece}
+                              </T>
+                            );
+                            return i === 0 ? text : <Joined key={piece}>{text}</Joined>;
+                          })}
+                      </View>
+                    )}
+                  </View>
                 ) : undefined
               }
             />
@@ -140,6 +153,7 @@ function StoreMark({ store }: { store: StoreId }) {
 }
 
 const useStyles = makeStyles((c) => ({
+  rest: { flexDirection: "row", flexWrap: "wrap", columnGap: JOIN_GAP, marginTop: 2 },
   cpRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 32 },
   errorRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
   gap10: { gap: 10 },

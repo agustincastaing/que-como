@@ -315,7 +315,8 @@ function CartScreen({ app }: { app: AppState }) {
   const shelf = summary?.kind === "saving" ? summary : null;
   const outdone = !!shelf && !!verdict && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net;
   const verdictElsewhere = !!verdict?.cheaperThan && !outdone;
-  const storeLink = shelf && !verdictElsewhere ? shelf.text : null;
+  // (So the link shows when there is no card, or when it beats the card; never next to a card worth more.)
+  const storeLink = shelf && (!verdict || outdone) ? shelf.text : null;
   // Nor «El más barato» (true of the shelf prices) right above a card that says another store comes out cheaper with the promo.
   // (While the others are still being compared, nothing: a line that comes and goes says little.)
   const compareLine = summary?.kind === "cheapest" && !verdictElsewhere ? { kind: summary.kind, text: summary.text } : null;
