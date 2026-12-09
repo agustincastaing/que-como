@@ -99,6 +99,7 @@ export function RemindersLine() {
       )}
       {used && (
         <Sheet
+          fit
           open={open}
           onClose={() => setOpen(false)}
           title={OFFER_TITLE}

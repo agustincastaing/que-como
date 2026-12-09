@@ -247,7 +247,7 @@ export function FollowUpSheet() {
   const fu = useFollowUp({ id: h?.at ?? 0, handoff: h ?? EMPTY, onDone: endFollowUp, onLater: later, active: open });
   if (!h) return null;
   return (
-    <Sheet open={open} onClose={fu.dismiss} title={fu.title} footer={fu.footer}>
+    <Sheet fit open={open} onClose={fu.dismiss} title={fu.title} footer={fu.footer}>
       {fu.body}
     </Sheet>
   );

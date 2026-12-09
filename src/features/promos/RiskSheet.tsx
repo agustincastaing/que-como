@@ -37,7 +37,7 @@ export function RiskSheet({ risk, issuers, start, today, onRemind, onProceed, on
     </View>
   ) : undefined;
   return (
-    <Sheet open={!!risk} onClose={onClose} title={risk ? `El ${weekdayWord(risk.best.day)} te sale ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)} menos` : ""} footer={footer}>
+    <Sheet fit open={!!risk} onClose={onClose} title={risk ? `El ${weekdayWord(risk.best.day)} te sale ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)} menos` : ""} footer={footer}>
       {risk && <Body risk={risk} issuers={issuers} start={start} today={today} />}
     </Sheet>
   );

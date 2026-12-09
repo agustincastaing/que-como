@@ -1,9 +1,9 @@
 import { X } from "./icons";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Platform, ScrollView, View } from "react-native";
-import Animated, { LayoutAnimationConfig, useAnimatedKeyboard, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import Animated, { Easing, LayoutAnimationConfig, ReduceMotion, SlideInDown, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { makeStyles, useColors } from "@/theme";
+import { DUR, makeStyles, radius, useColors } from "@/theme";
 import { IconButton } from "./Button";
 import { T } from "./Text";
 import { Toaster } from "./Toaster";
@@ -17,9 +17,14 @@ interface Props {
   footer?: ReactNode;
   /** Content manages its own scrolling (a FlatList). */
   noScroll?: boolean;
+  /**
+   * A short sheet: as tall as its content (up to most of the screen), over a dimmed page that stays in
+   * sight, instead of the full page sheet. For a question, a few rows or one action; not for a sheet with a text field.
+   */
+  fit?: boolean;
 }
 
-type Content = Pick<Props, "title" | "children" | "footer" | "noScroll">;
+type Content = Pick<Props, "title" | "children" | "footer" | "noScroll" | "fit">;
 
 const isIos = Platform.OS === "ios";
 
@@ -43,12 +48,20 @@ const useKeyboardHeight = isIos ? useIosKeyboard : useNoKeyboard;
  * While the sheet slides out, the content it showed stays on screen even if the
  * caller already cleared it (`open={!!line}` with `line` now null).
  */
-export function Sheet({ open, onClose, title, children, footer, noScroll }: Props) {
+export function Sheet({ open, onClose, title, children, footer, noScroll, fit }: Props) {
   // The content of the last render while open. Updated during render (React re-runs only this
   // function before going on), so the frame that closes the sheet still has it.
-  const [last, setLast] = useState<Content>({ title, children, footer, noScroll });
-  if (open && (last.title !== title || last.children !== children || last.footer !== footer || last.noScroll !== noScroll)) setLast({ title, children, footer, noScroll });
-  const shown: Content = open ? { title, children, footer, noScroll } : last;
+  const [last, setLast] = useState<Content>({ title, children, footer, noScroll, fit });
+  if (open && (last.title !== title || last.children !== children || last.footer !== footer || last.noScroll !== noScroll || last.fit !== fit)) setLast({ title, children, footer, noScroll, fit });
+  const shown: Content = open ? { title, children, footer, noScroll, fit } : last;
+  if (shown.fit) {
+    return (
+      // The page fades under a scrim and the card slides up over it (FitBody); closing fades both out.
+      <Modal visible={open} onRequestClose={onClose} animationType="fade" transparent statusBarTranslucent>
+        <FitBody onClose={onClose} {...shown} />
+      </Modal>
+    );
+  }
   return (
     <Modal
       visible={open}
@@ -98,6 +111,60 @@ function SheetBody({ onClose, title, children, footer, noScroll }: Content & { o
   );
 }
 
+const RISE = SlideInDown.duration(DUR.setDown).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
+/** Dragged down past this (or flicked), the short sheet closes. */
+const DRAG_CLOSE = 72;
+
+/** The short sheet: a card on the bottom edge, as tall as its content, the page dimmed behind it. */
+function FitBody({ onClose, title, children, footer }: Content & { onClose: () => void }) {
+  const s = useStyles();
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const drag = useSharedValue(0);
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() }] }));
+  // The grabber and the title pull the card down, like the page sheet. (PanResponder: gestures inside a Modal need no root view.)
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderMove: (_, g) => drag.set(Math.max(0, g.dy)),
+        onPanResponderRelease: (_, g) => {
+          if (g.dy > DRAG_CLOSE || g.vy > 0.9) onClose();
+          else drag.set(withTiming(0, { duration: DUR.press }));
+        },
+        onPanResponderTerminate: () => drag.set(withTiming(0, { duration: DUR.press })),
+      }),
+    [drag, onClose],
+  );
+  return (
+    <View style={s.fitRoot}>
+      <Pressable style={[s.scrim, { backgroundColor: c.scrim }]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" />
+      <Animated.View entering={RISE} style={[s.fitCard, { maxHeight: height - insets.top - 24 }, dragStyle]} accessibilityViewIsModal>
+        <View {...pan.panHandlers}>
+          <View style={s.grabber} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <View style={s.head}>
+            <T v="titleLg" accessibilityRole="header" style={s.fill}>
+              {title}
+            </T>
+            <IconButton label="Cerrar" bare onPress={onClose} style={s.marginRightNeg8}>
+              <X size={22} color={c.inkMuted} />
+            </IconButton>
+          </View>
+        </View>
+        {/* Shrinks to its content; scrolls only when that is taller than the screen allows. */}
+        <ScrollView style={s.fitScroll} contentContainerStyle={footer ? s.body : [s.body, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+          {children}
+        </ScrollView>
+        {footer && <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>}
+      </Animated.View>
+      <LayoutAnimationConfig skipEntering>
+        <Toaster bottomOffset={16} />
+      </LayoutAnimationConfig>
+    </View>
+  );
+}
+
 /**
  * One action per opening: a sheet takes a moment to slide away, and a second tap in that
  * window must not act twice. `take()` is true the first time after each opening.
@@ -121,5 +188,9 @@ const useStyles = makeStyles((c) => ({
   body: { paddingHorizontal: 20, paddingBottom: 20 },
   footer: { borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 20, paddingTop: 12, backgroundColor: c.enamelRaised },
   fill: { flex: 1 },
+  fitRoot: { flex: 1, justifyContent: "flex-end" },
+  scrim: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  fitCard: { backgroundColor: c.enamelRaised, borderTopLeftRadius: radius.plate, borderTopRightRadius: radius.plate, overflow: "hidden" },
+  fitScroll: { flexGrow: 0 },
   marginRightNeg8: { marginRight: -8 },
 }));

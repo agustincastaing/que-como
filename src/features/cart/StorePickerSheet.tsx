@@ -49,7 +49,7 @@ const ARRIVE = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(Red
 export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry }: Props) {
   const s = useStyles();
   return (
-    <Sheet open={open} onClose={onClose} title="Elegí el súper">
+    <Sheet fit open={open} onClose={onClose} title="Elegí el súper">
       {/* What is already compared when the sheet opens just shows. */}
       <LayoutAnimationConfig skipEntering>
         <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.list}>

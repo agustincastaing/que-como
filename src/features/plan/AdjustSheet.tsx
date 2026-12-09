@@ -57,7 +57,7 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Ajustar el plan">
+    <Sheet fit open={open} onClose={onClose} title="Ajustar el plan">
       {rows.map((r, i) => (
         <Row key={r.href} icon={<r.Icon size={20} color={c.inkMuted} />} label={r.label} value={r.value} first={i === 0} hint="Abre ese paso para cambiarlo" onPress={() => go(r.href)} />
       ))}

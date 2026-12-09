@@ -30,7 +30,7 @@ export function StartSheet({ suggestion, issuers, onConfirm, onClose, action = "
   const sug = suggestion;
   const footer = sug ? <Button label={action} onPress={() => onConfirm(choice === "promo" ? sug.start : null)} /> : undefined;
   return (
-    <Sheet open={!!sug} onClose={onClose} title="¿Cuándo arrancamos?" footer={footer}>
+    <Sheet fit open={!!sug} onClose={onClose} title="¿Cuándo arrancamos?" footer={footer}>
       {sug && <Body sug={sug} issuers={issuers} choice={choice} setChoice={setChoice} endsOn={endsOn} mealsFrom={mealsFrom} />}
     </Sheet>
   );
