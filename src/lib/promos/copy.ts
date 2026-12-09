@@ -182,25 +182,24 @@ export function quietLine(pick: QuietPick, issuers: ReadonlyMap<string, Issuer>,
 }
 
 /**
- * The card's big figure and the line under it. At another store the figure is the one that compares
- * with the person's own total ("$ 3.754 menos que en Coto") and the promo is a part of it; at their
- * own store it is the promo itself ("Ahorrás hasta $ 2.161"). One saving per card, never two.
+ * When to buy, from the days that are worth the same (bestDays): "hoy", "mañana", "el domingo",
+ * "hoy o mañana", "el sábado o el domingo". Three or more: today when it is one of them, else the first.
  */
-export function verdictLines({ option: o, cheaperThan }: Pick<Headline, "option" | "cheaperThan">) {
-  const later = o.settlement === "reintegro" ? "te lo devuelven después" : null;
-  if (cheaperThan) {
-    return {
-      figure: `${formatArs(cheaperThan.amount)} menos que en ${storeShort(cheaperThan.store)}`,
-      sub: [`Te sale ${formatArs(o.net)}`, `${o.upTo ? "hasta " : ""}${formatArs(o.savings)} de promo`, o.conditional, later].filter(Boolean).join(" · "),
-    };
-  }
-  return { figure: savingsLine(o), sub: [`Te sale ${formatArs(o.net)}`, o.conditional, later].filter(Boolean).join(" · ") };
+export function daysPhrase(days: readonly string[], today: string) {
+  if (days.length === 2) return `${dayRef(days[0], today)} o ${dayRef(days[1], today)}`;
+  return dayRef(days.includes(today) ? today : days[0], today);
 }
 
-/** A verdict after the shopping window: before the week starts it says so; with the week running, it's for the next purchase. */
-export function laterNote(win: { today: string; start: string | null; window: readonly string[] }) {
-  if (win.start) return `Cae después de que arranca tu semana (${dayRef(win.start, win.today)}).`;
-  return `Para esta compra, ${win.window.length > 1 ? "hoy y mañana" : "hoy"} no hay; te sirve para la próxima.`;
+/**
+ * The card's figure and the line under it. At another store the figure is the one that compares with the
+ * person's own total ("$ 3.754 menos que en Coto"); at their own store it is the promo itself ("Ahorrás
+ * hasta $ 2.161"). One saving per card, never two, and "hasta" whenever a cap makes it an upper bound.
+ * The line under it: what to pay with, its condition, and that a refund comes later.
+ */
+export function verdictLines({ option: o, cheaperThan }: Pick<Headline, "option" | "cheaperThan">, issuers: ReadonlyMap<string, Issuer>) {
+  const sub = [`${cap1(methodPhrase(o.match, issuers))}${o.conditional ? `, ${o.conditional}` : ""}`, o.settlement === "reintegro" ? "te lo devuelven después" : null].filter(Boolean).join(" · ");
+  if (cheaperThan) return { figure: `${o.upTo ? "Hasta " : ""}${formatArs(cheaperThan.amount)} menos que en ${storeShort(cheaperThan.store)}`, sub };
+  return { figure: savingsLine(o), sub };
 }
 
 /** "Te devuelven $ 21.840" / "Ahorrás hasta $ 9.000". */

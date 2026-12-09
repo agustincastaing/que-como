@@ -9,8 +9,8 @@ import { T, Tappable } from "@/components/ui";
 import type { AppState } from "@/lib/app-state";
 import type { CartView } from "@/lib/cart-client";
 import { formatArs } from "@/lib/format";
-import { dayRef, methodPhrase, pesosWords, roughly, storeShort } from "@/lib/promos/copy";
-import { pickBest } from "@/lib/promos/engine";
+import { daysPhrase, methodPhrase, pesosWords, roughly, storeShort } from "@/lib/promos/copy";
+import { bestDays, pickBest } from "@/lib/promos/engine";
 import { makeStyles, radius, useColors } from "@/theme";
 import { useShoppingAdvice } from "./useAdvice";
 
@@ -22,7 +22,9 @@ export function ShoppingDayHint({ app, cart }: { app: AppState; cart: CartView }
   const best = pickBest(sa.advice.days, new Set(sa.win.window), { sure: true, own: app.store });
   if (!best) return null;
   // The store is on the total right above: named only when the promo is at another one.
-  const title = `Comprá ${dayRef(best.day, sa.win.today)}${best.store === app.store ? "" : ` en ${storeShort(best.store)}`}`;
+  // The same day(s) as the card in Compras: days worth the same are said together, today first.
+  const window = new Set(sa.win.window);
+  const title = `Comprá ${daysPhrase(bestDays(sa.advice.days, window, best).map((o) => o.day), sa.win.today)}${best.store === app.store ? "" : ` en ${storeShort(best.store)}`}`;
   const amount = roughly(best.savings);
   const how = `${best.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${best.upTo ? "hasta" : "unos"} `;
   return (

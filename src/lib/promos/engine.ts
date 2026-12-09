@@ -294,6 +294,30 @@ export function pickBest(
   return best;
 }
 
+/**
+ * Every day in `window` on which `best` is worth exactly the same (same store, net, way to pay and terms),
+ * earliest first; `best` itself when its day isn't in the window. pickBest gives a tie to the later day, so
+ * without this a promo that runs all week would tell someone standing there today to wait for nothing.
+ */
+export function bestDays(days: readonly DayPlan[], window: ReadonlySet<string>, best: Option): Option[] {
+  const same = (o: Option) =>
+    o.store === best.store &&
+    Math.round(o.net) === Math.round(best.net) &&
+    o.match.method.id === best.match.method.id &&
+    o.match.via === best.match.via &&
+    o.settlement === best.settlement &&
+    !!o.upTo === !!best.upTo &&
+    (o.conditional ?? "") === (best.conditional ?? "");
+  if (!window.has(best.day)) return [best];
+  const out: Option[] = [];
+  for (const d of days) {
+    if (!window.has(d.day)) continue;
+    const o = d.day === best.day ? best : d.options.find(same);
+    if (o) out.push(o);
+  }
+  return out.length ? out.sort((x, y) => (x.day < y.day ? -1 : 1)) : [best];
+}
+
 // ---------------------------------------------------------------------------
 // "Si comprás hoy, te arriesgás a perder unos $X"
 

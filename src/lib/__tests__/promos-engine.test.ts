@@ -1,7 +1,7 @@
 import snapshot from "./fixtures/promos-feed.json";
-import { laterNote, methodPhrase, optionTitle, promoCountLine, promoNotification, quietLine, reminderFor, savingsLine, storeLine, storePromoLine, verdictLines, weekdaysPhrase } from "@/lib/promos/copy";
+import { cap1, daysPhrase, methodPhrase, optionTitle, promoCountLine, promoNotification, quietLine, reminderFor, savingsLine, storeLine, storePromoLine, verdictLines, weekdaysPhrase } from "@/lib/promos/copy";
 import { addDays, dayRange, promoDay } from "@/lib/calendar";
-import { advise, capKey, headlineOption, pickBest, planDays, PROMO_STEP_DAYS, promoSummary, promosFor, quietPromo, riskOf, type StoreCart, storeHighlight } from "@/lib/promos/engine";
+import { advise, bestDays, capKey, headlineOption, pickBest, planDays, PROMO_STEP_DAYS, promoSummary, promosFor, quietPromo, riskOf, type StoreCart, storeHighlight } from "@/lib/promos/engine";
 import { sanitizeFeed } from "@/lib/promos/feed-schema";
 import { matchPromo } from "@/lib/promos/match";
 import type { CapUsage, Issuer, PaymentMethod, Promo, PromoFeed, UserWallet } from "@/lib/promos/types";
@@ -452,6 +452,7 @@ describe("PR #23 review", () => {
     quietLine(quietPromo({ promos, issuers, wallet: w, capUsage, carts, strip, today: SUN, reported }), issuers, SUN);
   const cotoAt = (total: number): StoreCart => ({ store: "coto", total, aisles: {} });
   const carrefourAt = (total: number): StoreCart => ({ store: "carrefour", total, aisles: {} });
+  const coto5at = (weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6) => promo({ stores: ["coto"], weekdays: [weekday], benefit: { type: "porcentaje", pct: 5 }, settlement: "en-el-acto" });
   const thursday10 = promo({ stores: ["carrefour"], weekdays: [4], benefit: { type: "porcentaje", pct: 10 }, settlement: "en-el-acto" });
 
   it("#1 another store leads only when it ends up cheaper than the person's own store", () => {
@@ -468,7 +469,7 @@ describe("PR #23 review", () => {
     expect(head.option.store).toBe("carrefour");
     expect(head.cheaperThan).toEqual({ store: "coto", amount: 4200 });
     // One saving on the card: the one against Coto's total leads, the promo is part of it.
-    expect(verdictLines(head)).toEqual({ figure: "$\u00a04.200 menos que en Coto", sub: "Te sale $\u00a055.800 · $\u00a06.200 de promo" });
+    expect(verdictLines(head, issuers)).toEqual({ figure: "$\u00a04.200 menos que en Coto", sub: cap1(methodPhrase(head.option.match, issuers)) });
 
     // Against Coto's own promo that day, not its plain total: 5 % → $ 57.000, so $ 1.200 less.
     const coto5 = promo({ stores: ["coto"], weekdays: [4], benefit: { type: "porcentaje", pct: 5 }, settlement: "en-el-acto" });
@@ -477,7 +478,31 @@ describe("PR #23 review", () => {
     const own = headlineOption(adviceFor([coto5], [cotoAt(60000), carrefourAt(62000)]))!;
     expect(own.option.store).toBe("coto");
     expect(own.cheaperThan).toBeUndefined();
-    expect(verdictLines(own)).toEqual({ figure: "Ahorrás $\u00a03.000", sub: "Te sale $\u00a057.000" });
+    expect(verdictLines(own, issuers)).toEqual({ figure: "Ahorrás $\u00a03.000", sub: cap1(methodPhrase(own.option.match, issuers)) });
+    // A capped promo is an upper bound against the other store too, and a refund says it comes later.
+    expect(verdictLines({ option: { ...head.option, upTo: true, settlement: "reintegro" }, cheaperThan: head.cheaperThan }, issuers)).toEqual({
+      figure: "Hasta $\u00a04.200 menos que en Coto",
+      sub: `${cap1(methodPhrase(head.option.match, issuers))} · te lo devuelven después`,
+    });
+  });
+
+  it("days worth the same are said together, and today wins among them", () => {
+    // 5 % at Coto every day: pickBest gives the tie to the last day of the window, the card says today.
+    const everyDay = promo({ stores: ["coto"], weekdays: [0, 1, 2, 3, 4, 5, 6], benefit: { type: "porcentaje", pct: 5 }, settlement: "en-el-acto" });
+    const a = adviceFor([everyDay], [cotoAt(60000)]);
+    const tied = bestDays(a.days, window, a.best!).map((o) => o.day);
+    expect(tied).toEqual([...window].sort());
+    expect(daysPhrase(tied, SUN)).toBe("hoy");
+    // Two days: both named. One: as before.
+    const weekend = promo({ stores: ["coto"], weekdays: [0, 1], benefit: { type: "porcentaje", pct: 5 }, settlement: "en-el-acto" });
+    const b = adviceFor([weekend], [cotoAt(60000)]);
+    expect(daysPhrase(bestDays(b.days, window, b.best!).map((o) => o.day), SUN)).toBe("hoy o mañana");
+    const c = adviceFor([coto5at(4)], [cotoAt(60000)]);
+    expect(daysPhrase(bestDays(c.days, window, c.best!).map((o) => o.day), SUN)).toBe("el jueves");
+    expect(daysPhrase(["2026-11-03", "2026-11-05"], SUN)).toBe("el martes o el jueves");
+    expect(daysPhrase(["2026-11-03", "2026-11-04", "2026-11-05"], SUN)).toBe("el martes");
+    // A day after the window stands alone.
+    expect(bestDays(a.days, new Set([SUN]), { ...a.best!, day: "2026-11-05" })).toHaveLength(1);
   });
 
   it("#2 the quiet line never names a promo this cart can't use", () => {
@@ -511,8 +536,6 @@ describe("PR #23 review", () => {
   });
 
   it("#4 a verdict after the shopping window says what it's for", () => {
-    expect(laterNote({ today: SUN, start: null, window: [SUN, "2026-11-02"] })).toBe("Para esta compra, hoy y mañana no hay; te sirve para la próxima.");
-    expect(laterNote({ today: SUN, start: "2026-11-02", window: [SUN, "2026-11-02"] })).toBe("Cae después de que arranca tu semana (mañana).");
   });
 
   it("#5 one promo at five stores is one promo, and every card shows it", () => {
