@@ -36,16 +36,17 @@ var it=${JSON.stringify(rows)},before=${JSON.stringify(before)},BASE='/api/check
 async function call(path,body){var r=await fetch(BASE+path+SC,{method:body?'POST':'GET',credentials:'include',headers:{'Content-Type':'application/json',Accept:'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error(String(r.status));return r.json()}
 (async function(){
 try{
-var of=await call(''),cart='/'+of.orderFormId+'/items',want={};
+var of=await call(''),cart='/'+of.orderFormId+'/items',want={},had={};
 it.forEach(function(r){want[r[0]]=r[1]});
+(of.items||[]).forEach(function(x){had[x.id]=(had[x.id]||0)+x.quantity});
 of=await call(cart,{orderItems:it.map(function(r){return{id:r[0],quantity:r[1],seller:r[2]}}),noSplitItem:true});
 var fix=[];
 (of.items||[]).forEach(function(x,i){var w=want[x.id]||0;if(x.quantity===before[x.id]&&x.quantity>w)fix.push({index:i,quantity:w})});
 if(fix.length)of=await call(cart+'/update',{orderItems:fix,noSplitItem:true});
-var have={},ok=0,bad=[];
-(of.items||[]).forEach(function(x){if(x.availability==='available')have[x.id]=(have[x.id]||0)+x.quantity});
-it.forEach(function(r){var h=have[r[0]]||0;if(h>=r[1])ok++;else bad.push(h?r[3].slice(0,50)+' (entraron '+h+' de '+r[1]+')':r[3])});
-post({type:'done',added:ok,total:it.length,failed:bad});
+var have={},ok=0,bad=[],loaded={},extra=0;
+(of.items||[]).forEach(function(x){if(!want[x.id])extra++;if(x.availability==='available')have[x.id]=(have[x.id]||0)+x.quantity});
+it.forEach(function(r){var h=have[r[0]]||0,w=had[r[0]]||0;if(h>w||(h&&w===before[r[0]]))loaded[r[0]]=h;if(h>=r[1])ok++;else bad.push(h?r[3].slice(0,50)+' (entraron '+h+' de '+r[1]+')':r[3])});
+post({type:'done',added:ok,total:it.length,failed:bad,loaded:loaded,extra:extra});
 }catch(e){post({type:'error'})}finally{window.__qcRunning=false}
 })();
 })();true;`;

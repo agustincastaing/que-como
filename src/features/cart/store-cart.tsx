@@ -21,7 +21,7 @@ import { markSentToStore } from "@/lib/analytics/props";
 import { cotoPrivate } from "@/lib/coto-session";
 import { sentAmounts, setSent } from "@/lib/handoff-followup";
 import { holdMidTask } from "@/lib/mid-task";
-import { parseCartMessage, type StoreCartItem, type StoreSite } from "@/lib/stores/site";
+import { type CartMessage, parseCartMessage, type StoreCartItem, type StoreSite } from "@/lib/stores/site";
 import { DUR, EASE_STANDARD, makeStyles, radius, useColors } from "@/theme";
 import { warnInDev } from "@/lib/log";
 import { openInApp } from "@/lib/open-link";
@@ -109,6 +109,8 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   const [from, setFrom] = useState(0);
   const [added, setAdded] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
+  // Products in the store's cart that aren't on this list (the person's own, or an older list's).
+  const [extra, setExtra] = useState(0);
   const [loadedBefore] = useState(() => site.repeatAdds && lastLoadedKey === listKey(site, items));
 
   const total = items.length;
@@ -129,7 +131,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   useEffect(() => holdMidTask("coto"), []);
   // A page whose load never reports its end (one the site cancels) doesn't keep the button off. One that hasn't begun to
   // arrive does: there is no page to load into.
-  const started = progress > 0;
+  const started = progress > 0.1; // WebKit says 0.1 as soon as it asks, before anything arrives.
   useEffect(() => {
     if (!nav.loading || !started) return;
     const t = setTimeout(() => setNav((n) => ({ ...n, loading: false })), LOAD_MAX_MS);
@@ -186,7 +188,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
   const again = () => start(0);
 
-  const finish = (addedNow: number, failedNow: string[]) => {
+  const finish = ({ added: addedNow, failed: failedNow, loaded, extra: others = 0 }: Extract<CartMessage, { type: "done" }>) => {
     clearTimeout(watchdog.current);
     runId.current = newId();
     // A load from the top («Cargar de nuevo») says it all; one that resumed adds to what had gone in.
@@ -196,9 +198,10 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     setAdded(allAdded);
     setFailed(allFailed);
     setFrom(total);
+    setExtra(others);
     setPhase({ kind: "done" });
     if (allAdded > 0) {
-      setSent(site.id, items.map((i) => ({ sku: i.skuId, name: i.name, qty: i.qty })));
+      if (loaded) setSent(site.id, items.flatMap((i) => (loaded[i.skuId] ? [{ sku: i.skuId, name: i.name, qty: loaded[i.skuId] }] : [])));
       lastLoadedKey = listKey(site, items);
       markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
     }
@@ -225,7 +228,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
         armWatchdog();
         break;
       case "done":
-        finish(m.added, m.failed);
+        finish(m);
         break;
       case "login":
         run.current = { ...run.current, added: m.added, failed: m.failed };
@@ -386,7 +389,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
       )}
 
       <View style={[s.dock, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <DockNote site={site} closingEmpties={privateStore === true} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />
+        <DockNote site={site} closingEmpties={privateStore === true} extra={extra} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />
         {phase.kind === "done" ? (
           <>
             <View style={s.row}>
@@ -427,7 +430,7 @@ function ProgressBar({ progress }: { progress: number }) {
   return <Animated.View style={[s.progress, fill]} />;
 }
 
-function DockNote({ site, closingEmpties, phase, loggedIn, added, failed, total, loadedBefore }: { site: StoreSite; /** The private session holds the cart, and ends with this screen. */ closingEmpties: boolean; phase: Phase; loggedIn: boolean | null; added: number; failed: string[]; total: number; loadedBefore: boolean }) {
+function DockNote({ site, closingEmpties, extra, phase, loggedIn, added, failed, total, loadedBefore }: { site: StoreSite; /** The private session holds the cart, and ends with this screen. */ closingEmpties: boolean; extra: number; phase: Phase; loggedIn: boolean | null; added: number; failed: string[]; total: number; loadedBefore: boolean }) {
   const s = useStyles();
   const c = useColors();
   const { short } = site;
@@ -447,6 +450,11 @@ function DockNote({ site, closingEmpties, phase, loggedIn, added, failed, total,
               No pudimos: {failed.join(", ")}. Buscalos en {short} o probá más tarde.
             </T>
           </ScrollView>
+        )}
+        {extra > 0 && (
+          <T v="bodySm" tone="muted">
+            {extra === 1 ? "Tu carrito tiene además 1 producto que no es" : `Tu carrito tiene además ${extra} productos que no son`} de esta lista.
+          </T>
         )}
         {added > 0 && !site.needsLogin && (
           <T v="bodySm" tone="muted">

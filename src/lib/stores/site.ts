@@ -104,7 +104,8 @@ export type CartMessage =
   | { qc: string; type: "busy" }
   /** The store's cart didn't answer, or refused the whole load. */
   | { qc: string; type: "error" }
-  | { qc: string; type: "done"; added: number; total: number; failed: string[] };
+  /** `loaded`: what is in the cart because of us, in units per sku. `extra`: how many other products it holds. */
+  | { qc: string; type: "done"; added: number; total: number; failed: string[]; loaded?: Record<string, number>; extra?: number };
 
 /** No cart gets near this; a bigger count or list is not one of ours. */
 const MAX_RUN_ITEMS = 500;
@@ -116,6 +117,12 @@ const isCount = (n: unknown, max: number): n is number => typeof n === "number" 
 function failedList(v: unknown, max: number): string[] | null {
   if (!Array.isArray(v) || v.length > max) return null;
   return v.every((s) => typeof s === "string" && s.length <= MAX_NAME) ? (v as string[]) : null;
+}
+
+function loadedAmounts(v: unknown, max: number): Record<string, number> | null {
+  if (!isRecord(v)) return null;
+  const rows = Object.entries(v);
+  return rows.length <= max && rows.every(([sku, qty]) => sku.length <= MAX_NAME && isCount(qty, 100_000)) ? (v as Record<string, number>) : null;
 }
 
 /**
@@ -153,7 +160,9 @@ export function parseCartMessage(data: unknown, runId: string, runTotal?: number
       const { total, added } = m;
       if (!isCount(total, limit) || (runTotal !== undefined && total !== runTotal) || !isCount(added, total)) return null;
       const failed = failedList(m.failed, total - added);
-      return failed ? { qc, type: "done", added, total, failed } : null;
+      if (!failed) return null;
+      const loaded = loadedAmounts(m.loaded, total);
+      return { qc, type: "done", added, total, failed, ...(loaded && { loaded }), ...(isCount(m.extra, MAX_RUN_ITEMS) && { extra: m.extra }) };
     }
     case "login": {
       const { at, added } = m;

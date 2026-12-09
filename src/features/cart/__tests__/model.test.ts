@@ -88,6 +88,12 @@ describe("promoLabel and discountNote: the store's discount, said our way", () =
   });
 });
 
+it("sentProducts: two ingredients on the same product are one entry, with both amounts", () => {
+  const { sentProducts } = require("../model");
+  const l = (ingredientId: string, qty: number) => ({ ingredientId, name: ingredientId, resolved: { status: "ok", qty, product: { skuId: "7", name: "Lentejas 300 g" } } });
+  expect(sentProducts([l("lentejas", 1), l("lentejas-lata", 2)])).toEqual([expect.objectContaining({ sku: "7", qty: 3 })]);
+});
+
 describe("needsTaccCheck: what a celiac household is told to confirm", () => {
   const { needsTaccCheck } = require("../model");
   const line = (ingredientId: string, category: string) => ({ ingredientId, category }) as never;

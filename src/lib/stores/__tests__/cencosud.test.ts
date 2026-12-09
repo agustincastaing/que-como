@@ -43,7 +43,7 @@ const item = (skuId: string, qty = 1, name = `Producto ${skuId}`): StoreCartItem
 
 it("puts the list in the site's cart and reports what is in it", async () => {
   const p = page();
-  expect(await p.load([item("1", 2), item("2")])).toEqual([{ qc: "r1", type: "done", added: 2, total: 2, failed: [] }]);
+  expect(await p.load([item("1", 2), item("2")])).toEqual([{ qc: "r1", type: "done", added: 2, total: 2, failed: [], loaded: { 1: 2, 2: 1 }, extra: 0 }]);
   expect(p.cart()).toEqual([["1", 2], ["2", 1]]);
   expect(p.calls.every((c) => c.endsWith("?sc=32"))).toBe(true);
 });
@@ -62,6 +62,21 @@ it("an amount the person set on the site is theirs: neither lowered nor taken ou
   const p = page([{ id: "leche", quantity: 6, availability: "available" }, { id: "limon", quantity: 4, availability: "available" }]);
   expect(await p.load([item("leche", 2)], { limon: 1 })).toEqual([expect.objectContaining({ type: "done", added: 1 })]);
   expect(p.cart()).toEqual([["leche", 6], ["limon", 4]]);
+  // Nor is an amount they already had what the next list may take out.
+  const q = page([{ id: "leche", quantity: 2, availability: "available" }]);
+  const [done] = await q.load([item("leche", 2), item("pan")]);
+  expect(done).toMatchObject({ loaded: { pan: 1 } });
+  await q.load([item("pan")], done.loaded as Record<string, number>);
+  expect(q.cart()).toEqual([["leche", 2], ["pan", 1]]);
+});
+
+it("says how many products of the cart aren't on the list, and what actually went in", async () => {
+  const p = page([{ id: "old", quantity: 2, availability: "available" }], { max: { few: 10 } });
+  const [done] = await p.load([item("a"), item("few", 33)]);
+  expect(done).toMatchObject({ extra: 1, loaded: { a: 1, few: 10 } });
+  // What it took less of comes out with the next list all the same.
+  await p.load([item("a")], done.loaded as Record<string, number>);
+  expect(p.cart()).toEqual([["old", 2], ["a", 1]]);
 });
 
 it("says what the store didn't take, and what it took less of", async () => {

@@ -1,6 +1,7 @@
 // Merges the planner's estimate with the store's answer into display lines
 // grouped by aisle. Lines the store couldn't price keep our estimate.
 
+import type { SentProduct } from "@/lib/handoff-followup";
 import { ingredientsById, recipesById } from "@/lib/catalog";
 import type { CartResponse, CartView, ResolvedLine } from "@/lib/cart-client";
 import { formatQty } from "@/lib/format";
@@ -146,6 +147,17 @@ export function promoLabel(raw: string) {
 export function displayName(line: DisplayLine) {
   const p = line.resolved?.status === "ok" ? line.resolved.product : undefined;
   return p ? cleanName(p.name) : line.name;
+}
+
+/** The products of the list that go into the store's cart: one entry per sku, two ingredients may share it. */
+export function sentProducts(lines: readonly DisplayLine[]): SentProduct[] {
+  const bySku = new Map<string, SentProduct>();
+  for (const l of lines) {
+    if (l.resolved?.status !== "ok" || !l.resolved.product) continue;
+    const sku = l.resolved.product.skuId;
+    bySku.set(sku, { sku, name: displayName(l), qty: (bySku.get(sku)?.qty ?? 0) + (l.resolved.qty ?? 1) });
+  }
+  return [...bySku.values()];
 }
 
 /** "25 % de descuento, antes $ 1.383" for the detail sheet. */

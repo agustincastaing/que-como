@@ -10,6 +10,9 @@ describe("parseCartMessage", () => {
     expect(parseCartMessage(msg({ type: "session", loggedIn: null }), ID)).toEqual({ qc: ID, type: "session", loggedIn: null });
     expect(parseCartMessage(msg({ type: "progress", done: 2, total: 5, added: 1, failed: ["Leche"] }), ID, 5)).toEqual({ qc: ID, type: "progress", done: 2, total: 5, added: 1, failed: ["Leche"] });
     expect(parseCartMessage(msg({ type: "done", added: 4, total: 5, failed: ["Leche"] }), ID, 5)).toEqual({ qc: ID, type: "done", added: 4, total: 5, failed: ["Leche"] });
+    expect(parseCartMessage(msg({ type: "done", added: 1, total: 1, failed: [], loaded: { 12: 3 }, extra: 2 }), ID, 1)).toEqual({ qc: ID, type: "done", added: 1, total: 1, failed: [], loaded: { 12: 3 }, extra: 2 });
+    // A page script's junk in the optional fields is dropped.
+    expect(parseCartMessage(msg({ type: "done", added: 1, total: 1, failed: [], loaded: { a: "x" }, extra: -1 }), ID, 1)).toEqual({ qc: ID, type: "done", added: 1, total: 1, failed: [] });
     expect(parseCartMessage(msg({ type: "login", at: 0, added: 0, failed: [] }), ID, 5)).toEqual({ qc: ID, type: "login", at: 0, added: 0, failed: [] });
     expect(parseCartMessage(msg({ type: "busy" }), ID)).toEqual({ qc: ID, type: "busy" });
     expect(parseCartMessage(msg({ type: "wrong-host" }), ID)).toEqual({ qc: ID, type: "wrong-host" });

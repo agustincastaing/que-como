@@ -25,7 +25,7 @@ import { openInApp, openInSystem } from "@/lib/open-link";
 import { askAfterCoto, browserClosed, cancelHandoff, laterFollowUp, leftInCart, missingNames, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { StoreCartModal, type StoreCartResult } from "./store-cart";
 import { productIngredients, useFollowUp } from "./FollowUp";
-import { cleanBrand, cleanName, type DisplayLine, discountNote, displayName, needsTaccCheck, packLabel } from "./model";
+import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, sentProducts } from "./model";
 import { saysGluten } from "@/lib/stores/match";
 import { ProductTile } from "./ProductTile";
 
@@ -396,10 +396,6 @@ function AtHomeRow({ line, joined, onAtHome, onHaveAll }: { line: DisplayLine; /
 
 // ---------------------------------------------------------------------------
 // Handoff
-
-/** The products of the list that go into the store's cart, by sku. */
-export const sentProducts = (lines: readonly DisplayLine[]) =>
-  lines.flatMap((l) => (l.resolved?.status === "ok" && l.resolved.product ? [{ sku: l.resolved.product.skuId, name: displayName(l), qty: l.resolved.qty ?? 1 }] : []));
 
 export interface HandoffProps {
   open: boolean;
