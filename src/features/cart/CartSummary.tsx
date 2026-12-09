@@ -120,20 +120,20 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
               {budget !== null && (
                 <Joined>
                   {over ? (
-                  <View style={s.inline} accessible accessibilityLabel={`te pasás ${formatArs(total - budget)}`}>
-                    <TriangleAlert size={14} color={c.tomateInk} />
-                    <T v="bodySm" tone="tomate" weight="semibold">
-                      te pasás
-                    </T>
-                    <RollingNumber v="bodySm" tone="tomate" weight="semibold" text={formatArs(total - budget)} />
-                  </View>
+                    <View style={s.inline} accessible accessibilityLabel={`te pasás ${formatArs(total - budget)}`}>
+                      <TriangleAlert size={14} color={c.tomateInk} />
+                      <T v="bodySm" tone="tomate" weight="semibold">
+                        te pasás
+                      </T>
+                      <RollingNumber v="bodySm" tone="tomate" weight="semibold" text={formatArs(total - budget)} />
+                    </View>
                   ) : (
-                  <View style={s.inline} accessible accessibilityLabel={`te sobran ${formatArs(budget - total)}`}>
-                    <T v="bodySm" tone="muted">
-                      te sobran
-                    </T>
-                    <RollingNumber v="bodySm" tone="muted" text={formatArs(budget - total)} />
-                  </View>
+                    <View style={s.inline} accessible accessibilityLabel={`te sobran ${formatArs(budget - total)}`}>
+                      <T v="bodySm" tone="muted">
+                        te sobran
+                      </T>
+                      <RollingNumber v="bodySm" tone="muted" text={formatArs(budget - total)} />
+                    </View>
                   )}
                 </Joined>
               )}
