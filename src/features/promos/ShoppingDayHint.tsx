@@ -20,10 +20,13 @@ export function ShoppingDayHint({ app, cart }: { app: AppState; cart: CartView }
   const c = useColors();
   const sa = useShoppingAdvice(app, [{ store: app.store, cart }]);
   const [open, setOpen] = useState(false);
-  if (sa.pending || sa.advice.status !== "ok") return null;
   const window = new Set(sa.win.window);
-  const best = pickBest(sa.advice.days, window, { sure: true, own: app.store });
-  if (!best) return null;
+  const best = sa.pending || sa.advice.status !== "ok" ? null : pickBest(sa.advice.days, window, { sure: true, own: app.store });
+  if (!best) {
+    // Nothing to show any more (prices being asked again, the promo gone): its sheet doesn't come back open on its own later.
+    if (open) setOpen(false);
+    return null;
+  }
   // A fact, not an order: Semana only knows the person's own store (named on the total right above), and Compras may
   // advise another one. Days worth the same are said together, today first, as the card in Compras does.
   const days = bestDays(sa.advice.days, window, best);

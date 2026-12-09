@@ -22,9 +22,14 @@ interface Props {
    * sight, instead of the full page sheet. For a question, a few rows or one action; not for a sheet with a text field.
    */
   fit?: boolean;
+  /**
+   * The short sheet doesn't take drags: while it presents another modal from inside (the store's web view), whose
+   * touches bubble to this card as its React parent — a scroll in that page would pull the sheet shut under it.
+   */
+  noDrag?: boolean;
 }
 
-type Content = Pick<Props, "title" | "children" | "footer" | "noScroll" | "fit">;
+type Content = Pick<Props, "title" | "children" | "footer" | "noScroll" | "fit" | "noDrag">;
 
 const isIos = Platform.OS === "ios";
 
@@ -57,12 +62,12 @@ const useKeyboardHeight = isIos ? useIosKeyboard : useNoKeyboard;
  * While the sheet slides out, the content it showed stays on screen even if the
  * caller already cleared it (`open={!!line}` with `line` now null).
  */
-export function Sheet({ open, onClose, title, children, footer, noScroll, fit }: Props) {
+export function Sheet({ open, onClose, title, children, footer, noScroll, fit, noDrag }: Props) {
   // The content of the last render while open. Updated during render (React re-runs only this
   // function before going on), so the frame that closes the sheet still has it.
-  const [last, setLast] = useState<Content>({ title, children, footer, noScroll, fit });
-  if (open && (last.title !== title || last.children !== children || last.footer !== footer || last.noScroll !== noScroll || last.fit !== fit)) setLast({ title, children, footer, noScroll, fit });
-  const shown: Content = open ? { title, children, footer, noScroll, fit } : last;
+  const [last, setLast] = useState<Content>({ title, children, footer, noScroll, fit, noDrag });
+  if (open && (last.title !== title || last.children !== children || last.footer !== footer || last.noScroll !== noScroll || last.fit !== fit || last.noDrag !== noDrag)) setLast({ title, children, footer, noScroll, fit, noDrag });
+  const shown: Content = open ? { title, children, footer, noScroll, fit, noDrag } : last;
   if (shown.fit) {
     return (
       // The page fades under a scrim and the card slides up over it (FitBody); closing fades both out.
@@ -127,7 +132,8 @@ const DRAG_CLOSE = 72;
 
 /** The pan that pulls the short sheet down: it follows the finger, and past DRAG_CLOSE (or flicked) it closes. */
 function dragToClose(drag: SharedValue<number>, close: () => void) {
-  const wants = (_: unknown, g: { dx: number; dy: number }) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx);
+  // 12pt before the card takes a touch from a button: a tap that slides a little is still a tap.
+  const wants = (_: unknown, g: { dx: number; dy: number }) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx);
   const back = () => drag.set(withTiming(0, { duration: DUR.press }));
   const release = (_: unknown, g: { dy: number; vy: number }) => {
     if (g.dy > DRAG_CLOSE || g.vy > 0.9) close();
@@ -147,7 +153,7 @@ function dragToClose(drag: SharedValue<number>, close: () => void) {
 }
 
 /** The short sheet: a card on the bottom edge, as tall as its content, the page dimmed behind it. */
-function FitBody({ onClose, title, children, footer }: Content & { onClose: () => void }) {
+function FitBody({ onClose, title, children, footer, noDrag }: Content & { onClose: () => void }) {
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -169,7 +175,7 @@ function FitBody({ onClose, title, children, footer }: Content & { onClose: () =
     // Once per pull: a caller's onClose changing while the sheet fades out must not close (and report) twice.
     if (pulled) closeNow();
   }, [pulled]);
-  const pan = { panHandlers: handlers };
+  const pan = { panHandlers: noDrag ? null : handlers };
   const head = (
     <View {...(scrolls ? pan.panHandlers : null)}>
       <View style={s.grabber} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
