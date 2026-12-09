@@ -49,12 +49,13 @@ export function CartNotices({ short, failed, offline, health, taccCount, onRetry
       )}
       {health.down && !offline && (
         <ErrorNotice>
-          No llegamos a {short}: los precios son estimados. <RetryLink tone="tomate" onPress={onRetry} />
+          {short} no responde: los precios son estimados. <RetryLink tone="tomate" onPress={onRetry} />
         </ErrorNotice>
       )}
       {(partial || taccCount > 0) && (
         <Animated.View entering={SHOW} exiting={HIDE} style={[s.notice, s.warn]}>
-          {taccCount > 0 && <WarnLine>{taccCount} sin TACC a confirmar: fijate el logo.</WarnLine>}
+          {/* The legend of the mark on each row; what to do about it is in the product's sheet. */}
+          {taccCount > 0 && <WarnLine>{taccCount === 1 ? "1 producto sin confirmar como sin TACC" : `${taccCount} productos sin confirmar como sin TACC`}</WarnLine>}
           {!health.down && health.errored > 0 && (
             <WarnLine>
               {health.errored === 1 ? "1 precio no llegó. " : `${health.errored} precios no llegaron. `}

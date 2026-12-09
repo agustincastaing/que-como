@@ -156,7 +156,9 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
   const row = (p: StoreProduct, label: string, isCurrent: boolean, first: boolean) => {
     // The manual search isn't filtered like our own pick: a name that says "trigo" is said plainly to a celiac household.
     const gluten = celiac && saysGluten(p.name);
-    const meta = [cleanBrand(p.brand), p.unitPrice ? `${formatArs(p.unitPrice)}/${p.unit === "un" ? "u" : p.unit}` : null].filter(Boolean).join(" · ");
+    // A brand the name already says isn't said again.
+    const brand = cleanBrand(p.brand);
+    const meta = [brand && !cleanName(p.name).toLowerCase().includes(brand.toLowerCase()) ? brand : null, p.unitPrice ? `${formatArs(p.unitPrice)}/${p.unit === "un" ? "u" : p.unit}` : null].filter(Boolean).join(" · ");
     return (
       <Tappable
         key={p.skuId}
@@ -208,7 +210,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
         </View>
       ) : (
         <T tone="muted" style={s.marginTop8}>
-          {r?.status === "error" ? `${short} no respondió por este producto.` : `No lo encontramos en ${short}.`} Por ahora sumamos un precio estimado. Buscá uno parecido abajo.
+          {r?.status === "error" ? `${short} no respondió por este producto.` : `No lo encontramos en ${short}.`} Buscá uno parecido abajo.
         </T>
       )}
 

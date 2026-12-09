@@ -12,8 +12,7 @@ import { DUR, EASE_STANDARD, HIT, makeStyles, radius, useColors } from "@/theme"
 
 // The skeleton hands over to the figure with a short crossfade (the outgoing one stays in place while it fades).
 const SHOW = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
-// The name is a caps label: the touch area reaches the 44pt minimum around it.
-const STORE_SLOP = { top: 16, bottom: 16, left: 10, right: 16 };
+const STORE_SLOP = { left: 10, right: 16 };
 const HIDE = FadeOut.duration(DUR.press).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 
 interface Props {
@@ -69,18 +68,19 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
           <Doodle name="changuito" size={84} />
         </View>
         <View style={s.labelRow}>
-          <T v="caps" tone="muted">
+          <T v="bodySm" tone="muted">
             Total en
           </T>
-          {/* The store's name is the way to another store: underlined, with the chevron of a picker. */}
+          {/* The store's name is the way to another store: underlined, with the chevron of a picker. Body type, not
+              the caps of a heading (those aren't tappable anywhere else). */}
           <Tappable accessibilityRole="button" accessibilityLabel={`Súper: ${storeName}`} accessibilityHint="Elegí otro supermercado" onPress={onStores} style={s.store} hitSlop={STORE_SLOP}>
-            <T v="caps" tone="ink" style={s.underline}>
+            <T v="bodySm" weight="semibold" style={s.underline}>
               {short}
             </T>
-            <ChevronDown size={14} strokeWidth={2.5} color={c.ink} />
+            <ChevronDown size={16} strokeWidth={2.25} color={c.ink} />
           </Tappable>
           {!loading && !isLive && (
-            <T v="caps" tone="muted">
+            <T v="bodySm" tone="muted">
               · estimado
             </T>
           )}
@@ -170,12 +170,14 @@ const useStyles = makeStyles((c) => ({
   subtitle: { marginTop: 4 },
   card: { marginTop: 20, borderRadius: radius.lg, backgroundColor: c.enamelSunken, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6, overflow: "hidden" },
   doodle: { position: "absolute", top: 8, right: 12 },
-  labelRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 5 },
-  store: { flexDirection: "row", alignItems: "center", gap: 2 },
+  // Clear of the doodle on the right, and above the figure's box so the name's touch area isn't covered by it.
+  labelRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 5, marginRight: 92, zIndex: 1 },
+  // 44pt of touch height in the layout itself (padding, taken back by the margin).
+  store: { flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: 12, marginVertical: -12 },
   underline: { textDecorationLine: "underline" },
   // Without the link row (it brings its own touch height), the card closes with its top padding.
   cardEnd: { height: 10 },
-  totalBox: { marginTop: 8, minHeight: HIT, justifyContent: "center" },
+  totalBox: { marginTop: 6, minHeight: HIT, justifyContent: "center" },
   total: { fontSize: 44, lineHeight: 46, letterSpacing: -1.76 },
   budgetRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 },
   // Wraps at the largest text sizes: the figure drops under «te pasás» rather than overflowing.

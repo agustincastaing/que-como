@@ -169,7 +169,12 @@ export function DiasStep({ d, set, editing }: StepProps) {
       <T v="titleLg" style={s.marginTop28}>
         {summary}
       </T>
-      {/* From which day to which is the strip right above; VoiceOver still hears it (the announcement). */}
+      {/* From which day to which is the strip right above (VoiceOver hears it): written out only for a week that runs past its Sunday. */}
+      {rolling && (
+        <T tone="muted" style={s.phrase}>
+          {phrase}
+        </T>
+      )}
       {cut && (
         <Animated.View entering={fadeIn} exiting={FadeOut.duration(DUR.state).reduceMotion(ReduceMotion.System)} style={s.later}>
           <Stepper

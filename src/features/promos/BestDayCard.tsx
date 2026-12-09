@@ -4,7 +4,7 @@
 // qué pagás?"), and a wallet with nothing this week.
 
 import { router, useIsFocused } from "expo-router";
-import { ChevronRight, RotateCw, TriangleAlert, Wallet } from "@/components/ui/icons";
+import { ChevronRight, Info, RotateCw, TriangleAlert, Wallet } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -49,6 +49,8 @@ interface Props {
   onOpen: (day: string, option?: Option | null) => void;
 }
 
+/** The ⓘ is 20pt: the touch area reaches 44. */
+const INFO_SLOP = 12;
 /** Each day's bar starts this much after the previous one. */
 const BAR_STAGGER = 40;
 /** How far the verdict rises as it sets down. */
@@ -104,8 +106,9 @@ function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdv
     if (arrive) onArrived();
   }, [arrive, onArrived]);
   const setDown = useAnimatedStyle(() => ({ opacity: t.get(), transform: [{ translateY: (1 - t.get()) * RISE }] }));
-  const { advice, issuers, win } = sa;
+  const { advice, issuers, feed, win } = sa;
   const best = head.option;
+  const verified = verifiedPhrase(feed.generatedAt);
   // «Mañana, con Nación»: the store is on the total right above; said only when the promo is somewhere else.
   const title = `${cap1(dayRef(best.day, win.today))}${best.store === own ? "" : ` en ${storeShort(best.store)}`}, ${methodPhrase(best.match, issuers)}`;
   // One saving per card: at another store, what it comes to against the person's own total; at theirs, the promo.
@@ -120,10 +123,17 @@ function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdv
 
   return (
     <Animated.View style={[s.card, setDown]}>
-      {/* When it was verified is in the promo's sheet («Cómo lo calculamos»). */}
-      <T v="caps" accessibilityRole="header">
-        Mejor día para comprar
-      </T>
+      <View style={s.headRow}>
+        <T v="caps" accessibilityRole="header" style={s.fill}>
+          Mejor día para comprar
+        </T>
+        {/* At the person's own store the sum is one tap away, as an ⓘ. (At another store the way there is spelled out below.) */}
+        {!head.cheaperThan && (
+          <Tappable accessibilityRole="button" accessibilityLabel="Cómo lo calculamos" onPress={() => onOpen(best.day, best)} hitSlop={INFO_SLOP} style={s.info}>
+            <Info size={20} color={c.inkMuted} />
+          </Tappable>
+        )}
+      </View>
       <T v="title" style={s.marginTop10}>
         {title}
       </T>
@@ -147,15 +157,23 @@ function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdv
       </View>
       )}
 
-      <View style={s.footRow}>
-        <Tappable accessibilityRole="button" onPress={() => onOpen(best.day, best)} hitSlop={8} style={s.link}>
-          {/* At another store the detail is where the list is taken there: the link says what's behind it. */}
-          <T v="bodySm" tone="accent" weight="semibold">
-            {head.cheaperThan ? "Ver la promo" : "Cómo lo calculamos"}
-          </T>
-          <ChevronRight size={16} color={c.accent} />
-        </Tappable>
-      </View>
+      {/* When it was verified is in the promo's sheet; here only if it wasn't today. */}
+      {!verified.startsWith("hoy") && (
+        <T v="meta" tone="muted" style={s.marginTop8}>
+          Verificado {verified}
+        </T>
+      )}
+      {head.cheaperThan && (
+        <View style={s.footRow}>
+          {/* The detail is where the list is taken to that store: the link says what's behind it. */}
+          <Tappable accessibilityRole="button" onPress={() => onOpen(best.day, best)} hitSlop={8} style={s.link}>
+            <T v="bodySm" tone="accent" weight="semibold">
+              Ver la promo
+            </T>
+            <ChevronRight size={16} color={c.accent} />
+          </Tappable>
+        </View>
+      )}
       <MonthNote today={win.today} />
     </Animated.View>
   );
@@ -232,7 +250,7 @@ function DayColumn({
           —
         </T>
       )}
-      <T v="caps" tone={best ? "onCobalt" : "faint"} style={s.badge}>
+      <T v="caps" tone={best ? "onCobalt" : "faint"} numberOfLines={1} style={s.badge}>
         {label}
       </T>
     </Tappable>
@@ -377,13 +395,14 @@ export function storeBestLine(o: Option | null, issuers: ShoppingAdvice["issuers
   if (!o) return null;
   if (net) return `${cap1(weekdayWord(o.day))} con ${payWith(o.match, issuers)}: te sale ${formatArs(o.net)}`;
   const amount = `${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
-  return `${weekdayWord(o.day)} con ${payWith(o.match, issuers)} · ${o.settlement === "reintegro" ? `te devuelven ${amount}` : `${amount} menos`}`;
+  return `${cap1(weekdayWord(o.day))} con ${payWith(o.match, issuers)} · ${o.settlement === "reintegro" ? `te devuelven ${amount}` : `${amount} menos`}`;
 }
 
 const useStyles = makeStyles((c) => ({
   card: { marginTop: 16, padding: 18, borderRadius: radius.lg, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.enamelRaised },
   quiet: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 4 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  info: { marginVertical: -4 },
   figure: { marginTop: 4, fontSize: 30, lineHeight: 34, letterSpacing: -0.9, color: c.albahacaInk },
   strip: { flexDirection: "row", gap: 2, marginTop: 14, marginHorizontal: -8 },
   col: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 10, borderRadius: radius.md, minHeight: HIT },

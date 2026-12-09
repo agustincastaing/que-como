@@ -47,11 +47,11 @@ function Body({ sug, issuers, choice, setChoice, endsOn, mealsFrom }: { sug: Sta
   return (
     <View>
       <T tone="muted" style={s.marginTop4}>
-        Tu mejor día para comprar es el{" "}
+        El{" "}
         <T weight="bold" tone="ink">
           {dayWithDate(best.day)}
-        </T>
-        : {benefitShort(main)} en {storeShort(best.store)} con {payWith(best.match, issuers)}. Si arrancás el {weekdayWord(startDay)}, comprás todo fresco el día de la promo.
+        </T>{" "}
+        hay {benefitShort(main)} en {storeShort(best.store)} con {payWith(best.match, issuers)}.
       </T>
       <View accessibilityRole="radiogroup" accessibilityLabel="Cuándo arranca tu semana" style={s.gap10MarginTop20}>
         <OptionCard
@@ -67,13 +67,8 @@ function Body({ sug, issuers, choice, setChoice, endsOn, mealsFrom }: { sug: Sta
         />
         <OptionCard selected={choice === "hoy"} onPress={() => setChoice("hoy")} label={`Arrancar hoy${mealsFrom ? ` · ${mealsFrom(todayIso())}` : ""}`} helper={todayHelper} />
       </View>
-      {endsOn && (
-        <T v="bodySm" tone="muted" style={s.marginTop16}>
-          Elijas la que elijas, tu semana termina el {dayWithDate(endsOn)}.
-        </T>
-      )}
-      <T v="meta" tone="faint" style={endsOn ? s.marginTop8 : s.marginTop16}>
-        Con precios estimados de {storeShort(best.store)}: el número exacto lo ves en Compras.
+      <T v="meta" tone="faint" style={s.marginTop16}>
+        Con precios estimados de {storeShort(best.store)}.
       </T>
     </View>
   );

@@ -155,9 +155,11 @@ export function VosScreen() {
 
       <Section title="Sobre Qué Como">
         {/* The one line that is about safety stays in sight; how it works opens on demand. */}
-        <T v="bodySm" tone="muted" style={s.paddingTop4PaddingBottom8}>
-          Revisá siempre las etiquetas si en casa hay alergias o celiaquía.
-        </T>
+        {!!p?.avoidAllergens.length && (
+          <T v="bodySm" tone="muted" style={s.paddingTop4PaddingBottom8}>
+            Revisá siempre las etiquetas.
+          </T>
+        )}
         <Disclosure variant="row" label="Cómo funciona" style={s.rowLine}>
           <T v="bodySm" tone="muted">
             Armamos la semana con {recipes.length} recetas de todos los días. Los precios salen de las páginas de cada súper en el momento en que los

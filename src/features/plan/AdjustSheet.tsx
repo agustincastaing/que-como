@@ -41,7 +41,7 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
   const confirmRebuild = () => {
     const current = getState().plan ?? plan;
     // Nothing left to cook: "rearmar" plans the week that comes.
-    Alert.alert(featuredMeal(current) ? "¿Rearmamos la semana?" : "¿Armamos una semana nueva?", featuredMeal(current) ? "Cambiamos los platos que quedan. Alguno puede repetirse." : undefined, [
+    Alert.alert(featuredMeal(current) ? "¿Rearmamos lo que queda de la semana?" : "¿Armamos una semana nueva?", featuredMeal(current) ? "Algún plato puede repetirse." : undefined, [
       { text: "No, dejarla", style: "cancel" },
       {
         text: "Sí, rearmar",
