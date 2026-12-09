@@ -1,6 +1,6 @@
 // The week's money lines: Semana's figure and what a swap changes (the swap itself: lib/__tests__/swap-cost.test.ts).
 
-import { swapPriceText, weekTotalText } from "@/features/plan/money";
+import { offersBudgetFix, swapPriceText, weekTotalText } from "@/features/plan/money";
 import type { CartResponse, ResolvedLine } from "@/lib/cart";
 import { formatArs } from "@/lib/format";
 
@@ -37,5 +37,16 @@ describe("weekTotalText: Semana's figure", () => {
       note: "2 productos a precio estimado",
     });
     expect(weekTotalText({ total: 58_468, isLive: true, estimated: false, data: data([ok, notFound]) }, "Coto Digital").note).toBe("1 producto a precio estimado");
+  });
+});
+
+describe("offersBudgetFix", () => {
+  const cart = (total: number, over = {}) => ({ total, isLive: true, status: "ok" as const, ...over });
+  it("when the week is well over its budget, at the store's prices", () => {
+    expect(offersBudgetFix(cart(63_736), 50_000)).toBe(true);
+    expect(offersBudgetFix(cart(52_000), 50_000)).toBe(false);
+    expect(offersBudgetFix(cart(63_736), null)).toBe(false);
+    expect(offersBudgetFix(cart(63_736, { isLive: false }), 50_000)).toBe(false);
+    expect(offersBudgetFix({ ...cart(63_736), status: "loading" }, 50_000)).toBe(false);
   });
 });

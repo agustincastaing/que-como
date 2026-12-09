@@ -1,13 +1,12 @@
-// Coto in the app. Coto has no anonymous cart and no deep
-// link, and its session cookie never leaves www.coto.com.ar, so the cart can
-// only be filled from inside the site. So
-// we open www.coto.com.ar in a WebView: the person logs in with their own
-// account (we never see the password) and a native button injects the same
-// add-to-cart calls the site makes (stores/coto.ts).
+// A store's own site in the app, to fill its cart from inside: Coto has no anonymous cart and no deep
+// link, and Cencosud's chains (Jumbo, Disco, Vea) stopped taking theirs. We open the site in a WebView and
+// a native button injects the same add-to-cart calls the site makes (stores/coto.ts, stores/cencosud.ts).
+// Where an account is needed the person logs in on the store's page (we never see the password).
 //
 // ⚠️ UNVERIFIED with a real Coto account.
 // To check on a device: success response of addOrRemoveItemToOrderV2, decimal
 // kg for weighables, the "not logged in" detection and the /carrito route.
+// ⚠️ UNVERIFIED with a real Cencosud account: that the cart survives «Comprar ahora»'s login.
 
 import * as Linking from "expo-linking";
 import { ChevronLeft, CircleCheck, LockKeyhole, RotateCw, TriangleAlert, X } from "@/components/ui/icons";
@@ -20,46 +19,39 @@ import type { ShouldStartLoadRequest, WebViewNavigation, WebViewOpenWindowEvent 
 import { Button, IconButton, notifyHaptic, T } from "@/components/ui";
 import { markSentToStore } from "@/lib/analytics/props";
 import { cotoPrivate } from "@/lib/coto-session";
+import { sentAmounts, setSent } from "@/lib/handoff-followup";
 import { holdMidTask } from "@/lib/mid-task";
-import {
-  buildCotoInjection,
-  buildCotoSessionProbe,
-  COTO_CART_PATH,
-  COTO_HOME,
-  type CotoCartItem,
-  cotoNavigation,
-  isCotoUrl as isCoto,
-  parseCotoMessage,
-} from "@/lib/stores/coto";
+import { type CartMessage, parseCartMessage, type StoreCartItem, type StoreSite } from "@/lib/stores/site";
 import { DUR, EASE_STANDARD, makeStyles, radius, useColors } from "@/theme";
 import { warnInDev } from "@/lib/log";
 import { openInApp } from "@/lib/open-link";
 
-/** What a visit to Coto loaded, reported when it closes. */
-export interface CotoResult {
+/** What a visit to the store's site loaded, reported when it closes. */
+export interface StoreCartResult {
   added: number;
-  /** Names of the products Coto didn't take. */
+  /** Names of the products the store didn't take. */
   failed: string[];
   /** Names of the products never tried: the load stopped partway (login, no answer, a reload) or the person left. */
   pending: string[];
-  /** Those same products, to resume from them (never the ones already tried: Coto would add them twice). */
-  remaining: CotoCartItem[];
+  /** Those same products, to resume from them (never the ones already tried: the store could add them twice). */
+  remaining: StoreCartItem[];
 }
 
 /** What a visit reports, given how many of `items` were tried (added or failed). */
-export function cotoResult(items: readonly CotoCartItem[], tried: number, added: number, failed: string[]): CotoResult {
+export function storeCartResult(items: readonly StoreCartItem[], tried: number, added: number, failed: string[]): StoreCartResult {
   const remaining = items.slice(Math.min(Math.max(tried, 0), items.length));
   return { added, failed, pending: remaining.map((i) => i.name), remaining };
 }
 
 interface Props {
   open: boolean;
-  onClose: (result: CotoResult) => void;
-  items: CotoCartItem[];
+  onClose: (result: StoreCartResult) => void;
+  site: StoreSite;
+  items: StoreCartItem[];
 }
 
-/** Full-screen Coto with a native "Cargar N productos" bar. Render it inside the handoff sheet so it presents over it. */
-export function CotoCartModal({ open, onClose, items }: Props) {
+/** The store's site, full screen, with a native "Cargar N productos" bar. Render it inside the handoff sheet so it presents over it. */
+export function StoreCartModal({ open, onClose, site, items }: Props) {
   const browser = useRef<{ requestClose: () => void }>(null);
   return (
     <Modal
@@ -69,14 +61,19 @@ export function CotoCartModal({ open, onClose, items }: Props) {
       // Android back: the page goes back first, then the modal closes.
       onRequestClose={() => browser.current?.requestClose()}
     >
-      {open && <CotoBrowser ref={browser} items={items} onClose={onClose} />}
+      {open && <StoreBrowser ref={browser} site={site} items={items} onClose={onClose} />}
     </Modal>
   );
 }
 
 // The last list loaded this app session: reopening the same list warns before adding it twice.
 let lastLoadedKey: string | null = null;
-const listKey = (items: CotoCartItem[]) => items.map((i) => `${i.skuId}:${i.qty}`).join(",");
+const listKey = (site: StoreSite, items: StoreCartItem[]) => `${site.id}|` + items.map((i) => `${i.skuId}:${i.qty}`).join(",");
+
+/** Our bar is laid out small, and the page with its new height. */
+const BAR_SHRUNK_MS = 400;
+/** Longer than any page here takes to load. */
+const LOAD_MAX_MS = 10_000;
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -94,18 +91,19 @@ type Phase =
   | { kind: "paused"; reason: "login" | "interrupted" }
   | { kind: "done" };
 
-function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; onClose: (result: CotoResult) => void; ref: React.Ref<{ requestClose: () => void }> }) {
+function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; items: StoreCartItem[]; onClose: (result: StoreCartResult) => void; ref: React.Ref<{ requestClose: () => void }> }) {
   const s = useStyles();
   const c = useColors();
+  const { short } = site;
   const insets = useSafeAreaInsets();
   const web = useRef<WebViewHandle>(null);
   const runId = useRef(newId());
   const probeId = useRef(newId());
   const watchdog = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const [nav, setNav] = useState<{ url: string; canGoBack: boolean; loading: boolean }>({ url: COTO_HOME, canGoBack: false, loading: true });
+  const [nav, setNav] = useState<{ url: string; canGoBack: boolean; loading: boolean }>({ url: site.home, canGoBack: false, loading: true });
   const [progress, setProgress] = useState(0);
-  // The page didn't load (no connection, Coto down): our own notice instead of WebKit's, and nothing to load into.
+  // The page didn't load (no connection, the store down): our own notice instead of WebKit's, and nothing to load into.
   const [loadFailed, setLoadFailed] = useState(false);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -113,17 +111,37 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
   const [from, setFrom] = useState(0);
   const [added, setAdded] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
-  const [loadedBefore] = useState(() => lastLoadedKey === listKey(items));
+  // Products in the store's cart that aren't on this list (the person's own, or an older list's).
+  const [extra, setExtra] = useState(0);
+  // «Ver el carrito» on a store whose cart is a panel of its site: our bar shrinks, or it hides the products.
+  const [browsing, setBrowsing] = useState(false);
+  const [loadedBefore] = useState(() => site.repeatAdds && lastLoadedKey === listKey(site, items));
 
   const total = items.length;
   const remaining = total - from;
   const running = phase.kind === "running";
-  const onCoto = isCoto(nav.url);
+  const onSite = site.isOwn(nav.url);
+  // The whole host, cut at the start if it must be: its end is what tells coto.com.ar from coto.com.ar.evil.example.
+  const host = (() => {
+    try {
+      return new URL(nav.url).hostname;
+    } catch {
+      return site.host;
+    }
+  })();
 
   useEffect(() => () => clearTimeout(watchdog.current), []);
   // An OTA reload would restart the app over a half-loaded cart (and its "already loaded" guard): not while this is open.
   useEffect(() => holdMidTask("coto"), []);
-  // After "Borrar mis datos" Coto opens without the saved login (coto-session.ts); the WebView waits to know which.
+  // A page whose load never reports its end (one the site cancels) doesn't keep the button off. One that hasn't begun to
+  // arrive does: there is no page to load into.
+  const started = progress > 0.1; // WebKit says 0.1 as soon as it asks, before anything arrives.
+  useEffect(() => {
+    if (!nav.loading || !started) return;
+    const t = setTimeout(() => setNav((n) => ({ ...n, loading: false })), LOAD_MAX_MS);
+    return () => clearTimeout(t);
+  }, [nav.loading, nav.url, started]);
+  // After "Borrar mis datos" the store opens without the saved login (coto-session.ts); the WebView waits to know which.
   const [privateStore, setPrivateStore] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
@@ -141,9 +159,10 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
     clearTimeout(watchdog.current);
     const r = run.current;
     runId.current = newId();
-    setAdded((a) => a + r.added);
-    setFailed((f) => [...f, ...r.failed]);
-    setFrom(r.base + (at ?? r.done));
+    // A whole list loaded again («Cargar de nuevo») and cut short takes nothing away from what had gone in.
+    setAdded((a) => (r.base ? a + r.added : Math.max(a, r.added)));
+    setFailed((f) => (r.base ? [...f, ...r.failed] : r.failed.length ? r.failed : f));
+    setFrom((f) => Math.max(f, r.base + (at ?? r.done)));
     setPhase({ kind: "paused", reason });
   };
 
@@ -153,45 +172,69 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
     watchdog.current = setTimeout(() => interrupt("interrupted"), 45_000);
   };
 
-  const probe = () => web.current?.injectJavaScript(buildCotoSessionProbe(probeId.current));
+  const probe = () => site.probe && web.current?.injectJavaScript(site.probe(probeId.current));
 
-  const start = () => {
-    if (!onCoto || nav.loading || running) return;
+  const start = (base = from < total ? from : 0) => {
+    if (!onSite || nav.loading || running) return;
+    if (host !== site.host) {
+      // On the store's checkout: the list loads from its main site, so go back there first.
+      setPhase({ kind: "idle" });
+      web.current?.injectJavaScript(`location.href=${JSON.stringify(site.home)};true;`);
+      return;
+    }
     runId.current = newId();
-    run.current = { base: from, done: 0, added: 0, failed: [] };
+    run.current = { base, done: 0, added: 0, failed: [] };
     setPhase({ kind: "running", done: 0 });
     armWatchdog();
-    web.current?.injectJavaScript(buildCotoInjection(items.slice(from), runId.current));
+    web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentAmounts(site.id)));
   };
 
-  const finish = (addedNow: number, failedNow: string[]) => {
+  /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
+  const again = () => {
+    setBrowsing(false);
+    start(0);
+  };
+
+  const showCart = () => {
+    const open = () => web.current?.injectJavaScript(site.showCart);
+    if (site.needsLogin) return open();
+    // The site sizes its cart panel as it opens, once: not before our bar has shrunk.
+    setBrowsing(true);
+    setTimeout(open, BAR_SHRUNK_MS);
+  };
+
+  const finish = ({ added: addedNow, failed: failedNow, loaded, extra: others = 0 }: Extract<CartMessage, { type: "done" }>) => {
     clearTimeout(watchdog.current);
     runId.current = newId();
-    const allAdded = added + addedNow;
-    const allFailed = [...failed, ...failedNow];
+    // A load from the top («Cargar de nuevo») says it all; one that resumed adds to what had gone in.
+    const resumed = run.current.base > 0;
+    const allAdded = resumed ? added + addedNow : addedNow;
+    const allFailed = resumed ? [...failed, ...failedNow] : failedNow;
     setAdded(allAdded);
     setFailed(allFailed);
     setFrom(total);
+    setExtra(others);
     setPhase({ kind: "done" });
     if (allAdded > 0) {
-      lastLoadedKey = listKey(items);
-      markSentToStore({ store: "coto", method: "coto_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
+      if (loaded) setSent(site.id, items.flatMap((i) => (loaded[i.skuId] ? [{ sku: i.skuId, name: i.name, qty: loaded[i.skuId] }] : [])));
+      lastLoadedKey = listKey(site, items);
+      markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
     }
     notifyHaptic(allFailed.length ? "warning" : "success");
-    // The result stays in the native bar; the page shows the cart. ⚠️ Route unverified.
-    if (allAdded > 0) web.current?.injectJavaScript(`location.href=${JSON.stringify(COTO_CART_PATH)};true;`);
+    // The result stays in the native bar; the page shows the cart.
+    if (allAdded > 0) web.current?.injectJavaScript(site.afterLoad);
   };
 
   const onMessage = (e: WebViewMessageEvent) => {
-    // Only trust messages from Coto's own page.
-    if (!isCoto(e.nativeEvent.url)) return;
-    const session = parseCotoMessage(e.nativeEvent.data, probeId.current);
+    // Only trust messages from the store's own page.
+    if (!site.isOwn(e.nativeEvent.url)) return;
+    const session = parseCartMessage(e.nativeEvent.data, probeId.current);
     if (session?.type === "session") {
       setLoggedIn(session.loggedIn);
       return;
     }
     // Counts must fit the items this run injected; anything else (a page script posting with our run id) is dropped.
-    const m = parseCotoMessage(e.nativeEvent.data, runId.current, total - run.current.base);
+    const m = parseCartMessage(e.nativeEvent.data, runId.current, total - run.current.base);
     if (!m) return;
     switch (m.type) {
       case "progress":
@@ -200,7 +243,7 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
         armWatchdog();
         break;
       case "done":
-        finish(m.added, m.failed);
+        finish(m);
         break;
       case "login":
         run.current = { ...run.current, added: m.added, failed: m.failed };
@@ -214,6 +257,7 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
         interrupt("interrupted");
         break;
       case "wrong-host":
+      case "error":
         interrupt("interrupted");
         break;
     }
@@ -221,18 +265,20 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
 
   const onNav = (n: WebViewNavigation) => {
     const changed = n.url !== nav.url;
-    setNav({ url: n.url, canGoBack: n.canGoBack, loading: n.loading });
+    // Loading starts and ends with onLoadStart and onLoadEnd. `n.loading` may still be true in the event that ends
+    // a load (iOS, going back), after onLoadEnd: taken at its word, it left the button off until a reload.
+    setNav((p) => ({ url: n.url, canGoBack: n.canGoBack, loading: p.loading && n.loading }));
     // The SPA logs in without a full reload: check the session again when the URL settles.
-    if (changed && !n.loading && isCoto(n.url)) probe();
+    if (changed && !n.loading && site.isOwn(n.url)) probe();
   };
 
-  /** Links off Coto open over the WebView in the in-app browser, so the cart page and its session stay where they are. */
+  /** Links off the store's site open over the WebView in the in-app browser, so the cart page and its session stay where they are. */
   const openOutside = (url: string) => {
     openInApp(url, { tint: c.accent });
   };
 
   const onShouldStart = (req: ShouldStartLoadRequest) => {
-    const decision = cotoNavigation(req);
+    const decision = site.navigation(req);
     if (decision === "browser") openOutside(req.url);
     else if (decision === "system") Linking.openURL(req.url).catch(warnInDev("no pudimos abrir el enlace"));
     return decision === "load";
@@ -241,9 +287,9 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
   // target=_blank and window.open: never load over the cart page.
   const onOpenWindow = (e: WebViewOpenWindowEvent) => {
     const url = e.nativeEvent.targetUrl;
-    const decision = cotoNavigation({ url, popup: true });
+    const decision = site.navigation({ url, popup: true });
     if (decision === "browser") openOutside(url);
-    // react-native-webview cancels the popup once onOpenWindow is set; load Coto's own here.
+    // react-native-webview cancels the popup once onOpenWindow is set; load the store's own here.
     else if (decision === "load") web.current?.injectJavaScript(`location.href=${JSON.stringify(url)};true;`);
   };
 
@@ -251,8 +297,8 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
   const onClose = () =>
     report(
       running
-        ? cotoResult(items, run.current.base + run.current.done, added + run.current.added, [...failed, ...run.current.failed])
-        : cotoResult(items, phase.kind === "done" ? total : from, added, failed),
+        ? storeCartResult(items, Math.max(from, run.current.base + run.current.done), added + run.current.added, [...failed, ...run.current.failed])
+        : storeCartResult(items, phase.kind === "done" ? total : from, added, failed),
     );
 
   const close = () => {
@@ -270,15 +316,7 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
   };
   useImperativeHandle(ref, () => ({ requestClose }));
 
-  // The whole host, cut at the start if it must be: its end is what tells coto.com.ar from coto.com.ar.evil.example.
-  const host = (() => {
-    try {
-      return new URL(nav.url).hostname;
-    } catch {
-      return "www.coto.com.ar";
-    }
-  })();
-
+  const compact = browsing && phase.kind === "done";
   const label =
     phase.kind === "running"
       ? `Cargando ${Math.min(from + phase.done + 1, total)} de ${total}…`
@@ -289,13 +327,13 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.bar}>
-        <IconButton label="Cerrar Coto" bare onPress={close}>
+        <IconButton label={`Cerrar ${short}`} bare onPress={close}>
           <X size={22} color={c.ink} />
         </IconButton>
-        <View style={[s.address, !onCoto && s.addressAway]} accessible accessibilityLabel={onCoto ? `Estás en ${host}` : `Saliste de Coto: estás en ${host}`}>
-          {onCoto ? <LockKeyhole size={13} color={c.inkFaint} /> : <TriangleAlert size={13} color={c.yemaInk} />}
-          <T v="label" tone={onCoto ? "muted" : undefined} numberOfLines={1} ellipsizeMode="head" style={[s.host, !onCoto && s.hostAway]}>
-            {onCoto ? host : `Saliste de Coto · ${host}`}
+        <View style={[s.address, !onSite && s.addressAway]} accessible accessibilityLabel={onSite ? `Estás en ${host}` : `Saliste de ${short}: estás en ${host}`}>
+          {onSite ? <LockKeyhole size={13} color={c.inkFaint} /> : <TriangleAlert size={13} color={c.yemaInk} />}
+          <T v="label" tone={onSite ? "muted" : undefined} numberOfLines={1} ellipsizeMode="head" style={[s.host, !onSite && s.hostAway]}>
+            {onSite ? host : `Saliste de ${short} · ${host}`}
           </T>
         </View>
         <IconButton label="Atrás" bare disabled={!nav.canGoBack} accessibilityState={{ disabled: !nav.canGoBack }} onPress={() => web.current?.goBack()} style={!nav.canGoBack && { opacity: 0.35 }}>
@@ -314,12 +352,12 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
       ) : (
         <WebView
           ref={web as never}
-          source={{ uri: COTO_HOME }}
+          source={{ uri: site.home }}
           incognito={privateStore}
           style={s.page}
-          // The Coto login survives app restarts because iOS keeps it in WebKit's default persistent
+          // The login survives app restarts because iOS keeps it in WebKit's default persistent
           // WKWebsiteDataStore (cacheEnabled at its default; incognito only after "Borrar mis datos"). No sharedCookiesEnabled:
-          // it would copy every Coto cookie, HttpOnly session included, into the native jar that the
+          // it would copy every store cookie, HttpOnly session included, into the native jar that the
           // app's own fetch uses, and nothing outside this WebView needs them.
           domStorageEnabled
           allowsBackForwardNavigationGestures
@@ -327,15 +365,18 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
           webviewDebuggingEnabled={__DEV__}
           onMessage={onMessage}
           onNavigationStateChange={onNav}
-          onLoadProgress={(e) => setProgress(e.nativeEvent.progress)}
+          onLoadProgress={(e) => {
+            setProgress(e.nativeEvent.progress);
+            if (e.nativeEvent.progress >= 1) setNav((n) => ({ ...n, loading: false }));
+          }}
           onError={() => setLoadFailed(true)}
           onHttpError={(e) => {
-            if (e.nativeEvent.statusCode >= 500 && isCoto(e.nativeEvent.url)) setLoadFailed(true);
+            if (e.nativeEvent.statusCode >= 500 && site.isOwn(e.nativeEvent.url)) setLoadFailed(true);
           }}
           renderError={() => (
             <View style={s.loadError}>
               <T v="title" center accessibilityRole="header">
-                No pudimos abrir Coto
+                No pudimos abrir {short}
               </T>
               <T tone="muted" center style={s.loadErrorText}>
                 Revisá tu conexión y probá de nuevo. Tu lista sigue en Compras.
@@ -345,12 +386,13 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
           )}
           onLoadStart={() => {
             setLoadFailed(false);
+            setNav((n) => ({ ...n, loading: true }));
             // A full page load kills a running script: resume later from the last reported item.
             if (running) interrupt("interrupted");
           }}
           onLoadEnd={(e) => {
             setNav((n) => ({ ...n, loading: false }));
-            if (isCoto(e.nativeEvent.url)) probe();
+            if (site.isOwn(e.nativeEvent.url)) probe();
           }}
           onContentProcessDidTerminate={() => web.current?.reload()}
           onRenderProcessGone={() => web.current?.reload()}
@@ -363,19 +405,28 @@ function CotoBrowser({ items, onClose: report, ref }: { items: CotoCartItem[]; o
       )}
 
       <View style={[s.dock, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <DockNote phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />
-        {phase.kind === "done" ? (
+        {!compact && <DockNote site={site} closingEmpties={privateStore === true} extra={extra} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />}
+        {compact ? (
           <View style={s.row}>
-            <Button label="Ver el carrito" variant="secondary" style={s.fill} onPress={() => web.current?.injectJavaScript(`location.href=${JSON.stringify(COTO_CART_PATH)};true;`)} />
-            <Button label="Listo" style={s.done} onPress={onClose} />
+            <Button variant="link" label="Más opciones" onPress={() => setBrowsing(false)} />
+            <View style={s.fill} />
+            <Button variant="secondary" label="Listo" onPress={onClose} />
           </View>
+        ) : phase.kind === "done" ? (
+          <>
+            <View style={s.row}>
+              <Button label="Ver el carrito" variant={site.needsLogin ? "secondary" : undefined} style={s.done} disabled={nav.loading} onPress={showCart} />
+              <Button label="Listo" variant={site.needsLogin ? undefined : "secondary"} style={s.done} onPress={onClose} />
+            </View>
+            {!site.repeatAdds && <Button variant="link" label="Cargar de nuevo" onPress={again} style={s.again} />}
+          </>
         ) : (
           <Button
             label={label}
             loading={running}
-            disabled={!total || !onCoto || loadFailed || (nav.loading && !running)}
-            onPress={start}
-            accessibilityHint="Suma los productos de tu lista al carrito de Coto con tu cuenta."
+            disabled={!total || !onSite || loadFailed || (nav.loading && !running)}
+            onPress={() => start()}
+            accessibilityHint={`Suma los productos de tu lista al carrito de ${short}.`}
           />
         )}
       </View>
@@ -401,9 +452,10 @@ function ProgressBar({ progress }: { progress: number }) {
   return <Animated.View style={[s.progress, fill]} />;
 }
 
-function DockNote({ phase, loggedIn, added, failed, total, loadedBefore }: { phase: Phase; loggedIn: boolean | null; added: number; failed: string[]; total: number; loadedBefore: boolean }) {
+function DockNote({ site, closingEmpties, extra, phase, loggedIn, added, failed, total, loadedBefore }: { site: StoreSite; /** The private session holds the cart, and ends with this screen. */ closingEmpties: boolean; extra: number; phase: Phase; loggedIn: boolean | null; added: number; failed: string[]; total: number; loadedBefore: boolean }) {
   const s = useStyles();
   const c = useColors();
+  const { short } = site;
   if (phase.kind === "done") {
     const all = added === total;
     return (
@@ -417,9 +469,20 @@ function DockNote({ phase, loggedIn, added, failed, total, loadedBefore }: { pha
         {failed.length > 0 && (
           <ScrollView style={s.maxHeight110} nestedScrollEnabled>
             <T v="bodySm" tone="muted">
-              No pudimos: {failed.join(", ")}. Buscalos en Coto o probá más tarde.
+              No pudimos: {failed.join(", ")}. Buscalos en {short} o probá más tarde.
             </T>
           </ScrollView>
+        )}
+        {extra > 0 && (
+          <T v="bodySm" tone="muted">
+            {extra === 1 ? "Tu carrito tiene además 1 producto que no es" : `Tu carrito tiene además ${extra} productos que no son`} de esta lista.
+          </T>
+        )}
+        {added > 0 && !site.needsLogin && (
+          <T v="bodySm" tone="muted">
+            Pagá acá mismo: abrí el carrito y tocá «Comprar ahora». Entrá con código o contraseña, no con Google. Este carrito no se ve en Safari ni en la app de {short}
+            {closingEmpties ? ", y se pierde si cerrás esta pantalla" : ""}.
+          </T>
         )}
       </View>
     );
@@ -427,7 +490,7 @@ function DockNote({ phase, loggedIn, added, failed, total, loadedBefore }: { pha
   if (phase.kind === "paused" && phase.reason === "login") {
     return (
       <Note tone="tomate">
-        Coto nos pidió que inicies sesión. Entrá con tu cuenta en la página y volvé a tocar el botón.{added > 0 ? ` Ya sumamos ${added}.` : ""}
+        {short} nos pidió que inicies sesión. Entrá con tu cuenta en la página y volvé a tocar el botón.{added > 0 ? ` Ya sumamos ${added}.` : ""}
       </Note>
     );
   }
@@ -444,11 +507,18 @@ function DockNote({ phase, loggedIn, added, failed, total, loadedBefore }: { pha
       </View>
     );
   }
-  if (loadedBefore) return <Note tone="yema">Ya cargaste esta lista en Coto. Si la cargás de nuevo, los productos se suman otra vez.</Note>;
-  if (loggedIn === false) return <Note tone="yema">Primero iniciá sesión con tu cuenta de Coto. Después tocá el botón.</Note>;
+  if (loadedBefore) return <Note tone="yema">Ya cargaste esta lista en {short}. Si la cargás de nuevo, los productos se suman otra vez.</Note>;
+  if (!site.needsLogin) {
+    return (
+      <T v="meta" tone="muted">
+        Sumamos tu lista al carrito de {short}. Tu cuenta te la pide recién para pagar: tu contraseña queda en {short}, no la vemos ni la guardamos.
+      </T>
+    );
+  }
+  if (loggedIn === false) return <Note tone="yema">Primero iniciá sesión con tu cuenta de {short}. Después tocá el botón.</Note>;
   return (
     <T v="meta" tone="muted">
-      {loggedIn ? "Listo para cargar en tu cuenta de Coto." : "Iniciá sesión con tu cuenta de Coto y tocá el botón."} Tu contraseña queda en Coto: no la vemos ni la guardamos.
+      {loggedIn ? `Listo para cargar en tu cuenta de ${short}.` : `Iniciá sesión con tu cuenta de ${short} y tocá el botón.`} Tu contraseña queda en {short}: no la vemos ni la guardamos.
     </T>
   );
 }
@@ -507,4 +577,5 @@ const useStyles = makeStyles((c) => ({
   host: { flexShrink: 1 },
   hostAway: { color: c.yemaInk },
   done: { flex: 1, alignSelf: "auto" },
+  again: { alignSelf: "center" },
 }));

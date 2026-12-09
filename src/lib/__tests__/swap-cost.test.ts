@@ -13,7 +13,7 @@ import { formatArs } from "@/lib/format";
 import { generatePlan, replaceMeal, swapCandidates } from "@/lib/planner";
 import type { Pantry } from "@/lib/pantry";
 import type { StoreProduct } from "@/lib/stores/types";
-import { lineCost, overridesAfter, swapCost } from "@/lib/swap-cost";
+import { lineCost, overridesAfter, swapCost, swapLines } from "@/lib/swap-cost";
 import type { Plan, Profile } from "@/lib/types";
 
 // Bought today: a fixed date expires (fresh fish lasts days) and the pantry stops covering it.
@@ -113,4 +113,24 @@ describe("swapCost: the cart after the swap minus the cart now", () => {
     const m = plan.meals.find((x) => !x.fromLeftovers)!;
     expect(swapCost({ plan, day: m.day, meal: m.meal, known: () => undefined }, m.recipeId)).toEqual({ week: 0, estimated: false });
   });
+});
+
+// Simulator 2026-12-09: a swap announced +$ 2.400 and the total went up $ 3.600. For another amount the store may
+// have another product, so only its answer for that amount is exact.
+it("with the store's answers for the new amounts the figure is theirs; until then it says it's an estimate", () => {
+  const plan = generatePlan(profile, catalog, { seed: 41, startDate: START });
+  const known = storeKnowing(1);
+  const slot = { plan, day: 0, meal: "cena" as const };
+  const dishes = swapCandidates(plan, 0, "cena", profile, catalog, 4).map((r) => r.id);
+  const answers = new Map(swapLines(slot, dishes).map((l) => [`${l.ingredientId}|${l.needed}`, { ingredientId: l.ingredientId, needed: l.needed, status: "ok", cost: 1234 } as ResolvedLine]));
+  expect(answers.size).toBeGreaterThan(0);
+  const priced = (id: string, needed: number) => answers.get(`${id}|${needed}`);
+  for (const d of dishes) {
+    const [one, ...rest] = swapLines(slot, [d]);
+    expect(swapCost({ ...slot, known, priced }, d).estimated).toBe(false);
+    expect(swapCost({ ...slot, known, priced: () => undefined }, d).estimated).toBe(true);
+    // One more peso in one answer is one more peso in the week.
+    const dearer = (id: string, needed: number) => (id === one.ingredientId ? { ...priced(id, needed)!, cost: 1235 } : priced(id, needed));
+    expect(swapCost({ ...slot, known, priced: dearer }, d).week - swapCost({ ...slot, known, priced }, d).week).toBe(1 + rest.filter((l) => l.ingredientId === one.ingredientId).length);
+  }
 });

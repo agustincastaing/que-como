@@ -30,3 +30,11 @@ export function swapPriceText(cost: SwapCost): { text: string; cheaper: boolean 
   if (week === 0) return { text: "mismo precio", cheaper: false };
   return { text: `${cost.estimated ? "unos " : ""}${formatArs(Math.abs(week))} ${week < 0 ? "menos" : "más"} en la semana`, cheaper: week < 0 };
 }
+
+/** Over by less than this share of the budget, the total's own «te pasás» says enough. */
+const WORTH_FIXING = 0.1;
+
+/** Whether the week is far enough over its budget to offer what to do about it: at the store's prices, never while some are still our estimate on their way. */
+export function offersBudgetFix(cart: Pick<CartView, "total" | "isLive" | "status">, budget: number | null): boolean {
+  return budget !== null && cart.isLive && cart.status === "ok" && cart.total > budget * (1 + WORTH_FIXING);
+}

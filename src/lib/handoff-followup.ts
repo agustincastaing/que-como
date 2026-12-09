@@ -22,6 +22,7 @@ import { useEffect } from "react";
 import { AppState as RNAppState, type AppStateStatus } from "react-native";
 import { holdMidTask } from "./mid-task";
 import { createStore, useStore } from "./store";
+import type { StoreId } from "./types";
 
 export interface Handoff {
   /** Short store name ("Carrefour"). */
@@ -49,8 +50,8 @@ export interface Pending extends Handoff {
 
 /** Past this, coming back isn't "after loading the cart" any more. */
 export const FOLLOW_UP_MAX_MS = 3 * 60 * 60 * 1000;
-/** Back sooner than this, the person is probably mid-purchase (checking the list, a code): ask on the next return. */
-export const MIN_AWAY_MS = 2 * 60 * 1000;
+/** Back sooner than this, the person is only checking something (the list, a code): ask on the next return. Long enough to have seen the store's cart, so an empty one gets asked about. */
+export const MIN_AWAY_MS = 30 * 1000;
 
 /**
  * One app-state change for a pending handoff: going to the background marks it
@@ -149,8 +150,60 @@ export function currentFollowUp(): Handoff | null {
   return asking.get();
 }
 
+// ---------------------------------------------------------------------------
+// What we already put in each store's cart, so sending the list again can deal with what it no longer has. A cart link
+// can only add: the person has to take it out, and is told. Loading from inside the site (cencosud.ts) takes it out.
+// In memory, like the question: it covers sending the list again while shopping, not a cart left for days.
+
+const sent = new Map<StoreId, Map<string, SentProduct>>();
+
+export interface SentProduct {
+  sku: string;
+  name: string;
+  /** Cart units. */
+  qty: number;
+}
+
+/** Past this, the cart was bought or is long forgotten: nothing in it is ours to mention. */
+export const SENT_MAX_MS = 24 * 60 * 60 * 1000;
+const sentAt = new Map<StoreId, number>();
+
+function sentTo(store: StoreId, now: number): Map<string, SentProduct> | undefined {
+  return now - (sentAt.get(store) ?? -Infinity) <= SENT_MAX_MS ? sent.get(store) : undefined;
+}
+
+/** The list was sent to the store's cart by its link, which only ever raises an amount. */
+export function noteSent(store: StoreId, products: readonly SentProduct[], now = Date.now()) {
+  const all = new Map(sentTo(store, now));
+  for (const p of products) all.set(p.sku, { ...p, qty: Math.max(p.qty, all.get(p.sku)?.qty ?? 0) });
+  sent.set(store, all);
+  sentAt.set(store, now);
+}
+
+/** What the store's cart may hold of last time that the list no longer asks for: products that left it, or fewer of one. */
+export function leftInCart(store: StoreId, products: readonly SentProduct[], now = Date.now()): string[] {
+  const wanted = new Map(products.map((p) => [p.sku, p.qty]));
+  return [...(sentTo(store, now)?.values() ?? [])].flatMap((p) => {
+    const qty = wanted.get(p.sku);
+    if (qty === undefined) return [p.name];
+    return qty < p.qty ? [`${p.name} (ahora ${qty} en vez de ${p.qty})`] : [];
+  });
+}
+
+/** The amounts we put in, per sku. */
+export function sentAmounts(store: StoreId, now = Date.now()): Record<string, number> {
+  return Object.fromEntries([...(sentTo(store, now) ?? [])].map(([sku, p]) => [sku, p.qty]));
+}
+
+/** The store's cart holds exactly this list now (loaded from inside its site, which replaces the last one). */
+export function setSent(store: StoreId, products: readonly SentProduct[], now = Date.now()) {
+  sent.delete(store);
+  noteSent(store, products, now);
+}
+
 /** «Borrar mis datos» (and tests): nothing pending, nothing on screen, nothing held. */
 export function resetFollowUp() {
+  sent.clear();
   clearTimeout(soon);
   pending = null;
   asking.set(null);

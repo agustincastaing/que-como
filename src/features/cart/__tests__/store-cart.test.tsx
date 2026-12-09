@@ -8,12 +8,15 @@ import { Alert, type AlertButton } from "react-native";
 import { createRoot, type Root } from "test-renderer";
 import { getState, hydrateAppState, resetAppStateForTests, setState } from "@/lib/app-state";
 import { catalog } from "@/lib/catalog";
+import { markCotoPrivate } from "@/lib/coto-session";
 import { resetFollowUp } from "@/lib/handoff-followup";
 import { generatePlan } from "@/lib/planner";
 import { resetReminderOffer } from "@/lib/reminder-offer";
-import { COTO_HOME, type CotoCartItem } from "@/lib/stores/coto";
+import { COTO_HOME, COTO_SITE } from "@/lib/stores/coto";
+import { cencosudSite } from "@/lib/stores/cencosud";
+import type { StoreCartItem } from "@/lib/stores/site";
 import type { Profile } from "@/lib/types";
-import { CotoCartModal, type CotoResult, cotoResult } from "../coto-cart";
+import { StoreCartModal, type StoreCartResult, storeCartResult } from "../store-cart";
 import type { DisplayLine } from "../model";
 import { HandoffSheet } from "../sheets";
 
@@ -41,7 +44,7 @@ jest.mock("react-native-webview", () => {
   };
 });
 
-const item = (n: string): CotoCartItem => ({ skuId: `sku-${n}`, productId: `p-${n}`, qty: 1, name: `Producto ${n}` });
+const item = (n: string): StoreCartItem => ({ skuId: `sku-${n}`, productId: `p-${n}`, qty: 1, name: `Producto ${n}` });
 const items = ["a", "b", "c", "d", "e"].map(item);
 
 async function settle() {
@@ -81,15 +84,15 @@ beforeEach(async () => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("what Coto reports when it closes", () => {
-  it("cotoResult: what was never tried, by name and as items to resume", () => {
-    expect(cotoResult(items, 2, 1, ["Producto b"])).toEqual({ added: 1, failed: ["Producto b"], pending: ["Producto c", "Producto d", "Producto e"], remaining: items.slice(2) });
-    expect(cotoResult(items, 5, 5, [])).toMatchObject({ pending: [], remaining: [] });
+  it("storeCartResult: what was never tried, by name and as items to resume", () => {
+    expect(storeCartResult(items, 2, 1, ["Producto b"])).toEqual({ added: 1, failed: ["Producto b"], pending: ["Producto c", "Producto d", "Producto e"], remaining: items.slice(2) });
+    expect(storeCartResult(items, 5, 5, [])).toMatchObject({ pending: [], remaining: [] });
   });
 
   async function open() {
-    const closed: CotoResult[] = [];
+    const closed: StoreCartResult[] = [];
     const root = createRoot();
-    await act(async () => root.render(<CotoCartModal open items={items} onClose={(r) => closed.push(r)} />));
+    await act(async () => root.render(<StoreCartModal site={COTO_SITE} open items={items} onClose={(r) => closed.push(r)} />));
     await settle();
     return { root, closed };
   }
@@ -113,6 +116,106 @@ describe("what Coto reports when it closes", () => {
     expect(closed).toEqual([{ added: 3, failed: [], pending: ["Producto d", "Producto e"], remaining: items.slice(3) }]);
     act(() => root.unmount());
   });
+});
+
+describe("Jumbo, Disco and Vea", () => {
+  const site = cencosudSite("jumbo");
+  async function open(list = items) {
+    const closed: StoreCartResult[] = [];
+    const root = createRoot();
+    await act(async () => root.render(<StoreCartModal site={site} open items={list} onClose={(r) => closed.push(r)} />));
+    await settle();
+    return { root, closed };
+  }
+  const report = async (m: Record<string, unknown>) => {
+    const id = /var ID="([^"]+)"/.exec(mockWeb.scripts.findLast((s) => s.includes("var ID=")) ?? "")![1];
+    await act(async () => mockWeb.props.onMessage({ nativeEvent: { url: site.home, data: JSON.stringify({ qc: id, ...m }) } }));
+  };
+
+  it("loads without an account, shows the cart by reloading the page, and can load it again", async () => {
+    const { root, closed } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
+    await press(root, "Cargar 5 productos");
+    expect(mockWeb.scripts.at(-1)).toContain("/api/checkout/pub/orderForm");
+    await report({ type: "done", added: 4, total: 5, failed: ["Producto b"] });
+    expect(mockWeb.scripts.at(-1)).toContain("location.reload()");
+    // The login may come back with an empty cart. A second load that fails takes nothing away from the first.
+    await press(root, "Cargar de nuevo");
+    await report({ type: "error" });
+    await press(root, "Cargar 5 productos");
+    await report({ type: "done", added: 5, total: 5, failed: [] });
+    await press(root, "Listo");
+    expect(closed).toEqual([{ added: 5, failed: [], pending: [], remaining: [] }]);
+    act(() => root.unmount());
+  });
+
+  it("«Ver el carrito» leaves the screen to the store's cart: our bar keeps only its two ways out", async () => {
+    const { root, closed } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
+    await press(root, "Cargar 5 productos");
+    await report({ type: "done", added: 5, total: 5, failed: [] });
+    // Not while the page reloads with the cart: the tap would be lost on the page that is leaving.
+    const see = () => root.container.queryAll((n) => n.props.accessibilityLabel === "Ver el carrito" && n.props.accessibilityRole === "button")[0];
+    await act(async () => mockWeb.props.onLoadStart({ nativeEvent: {} }));
+    expect(see().props.accessibilityState.disabled).toBe(true);
+    await act(async () => mockWeb.props.onLoadEnd({ nativeEvent: { url: site.home } }));
+    expect(see().props.accessibilityState.disabled).toBe(false);
+    await press(root, "Ver el carrito");
+    expect(mockWeb.scripts.at(-1)).not.toContain("minicart");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    expect(mockWeb.scripts.at(-1)).toContain("minicart");
+    expect(JSON.stringify(root.container.toJSON())).not.toContain("Agregamos 5 de 5");
+    // And there is a way back to the rest of it.
+    await press(root, "Más opciones");
+    expect(JSON.stringify(root.container.toJSON())).toContain("Agregamos 5 de 5");
+    await press(root, "Listo");
+    expect(closed).toEqual([{ added: 5, failed: [], pending: [], remaining: [] }]);
+    act(() => root.unmount());
+  });
+
+  it("the private session, whose cart ends with the screen, says to pay before closing it", async () => {
+    await markCotoPrivate();
+    const { root } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
+    await press(root, "Cargar 5 productos");
+    await report({ type: "done", added: 5, total: 5, failed: [] });
+    expect(JSON.stringify(root.container.toJSON())).toContain("se pierde si cerrás esta pantalla");
+    act(() => root.unmount());
+  });
+
+  it("on the store's checkout, loading goes back to its main site first", async () => {
+    const { root } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: "https://checkout.jumbo.com.ar/", canGoBack: true, loading: false }));
+    await press(root, "Cargar 5 productos");
+    expect(mockWeb.scripts.at(-1)).toBe('location.href="https://www.jumbo.com.ar/";true;');
+    act(() => root.unmount());
+  });
+
+  it("a cart that failed to load says so and loads nothing", async () => {
+    const { root, closed } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
+    await press(root, "Cargar 5 productos");
+    await report({ type: "error" });
+    await press(root, "Cerrar Jumbo");
+    expect(closed).toEqual([{ added: 0, failed: [], pending: items.map((i) => i.name), remaining: items }]);
+    act(() => root.unmount());
+  });
+});
+
+// Simulator 2026-12-09: after «Atrás» in Coto the button stayed off until a reload.
+it("a page that ended its load doesn't go back to loading because of the event that closes it", async () => {
+  const root = createRoot();
+  await act(async () => root.render(<StoreCartModal site={COTO_SITE} open items={items} onClose={() => {}} />));
+  await settle();
+  const page = { url: COTO_HOME, canGoBack: false, loading: true };
+  await act(async () => mockWeb.props.onLoadStart({ nativeEvent: page }));
+  await act(async () => mockWeb.props.onLoadEnd({ nativeEvent: page }));
+  await act(async () => mockWeb.props.onNavigationStateChange(page));
+  const button = root.container.queryAll((n) => n.props.accessibilityLabel === "Cargar 5 productos" && n.props.accessibilityRole === "button")[0];
+  expect(button.props.accessibilityState?.disabled).not.toBe(true);
+  act(() => root.unmount());
 });
 
 describe("the handoff sheet after Coto", () => {

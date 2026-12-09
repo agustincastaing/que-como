@@ -968,6 +968,9 @@
       "harina 000 1 kg",
       "harina de trigo 000"
     ],
+    "avoid": [
+      "leudante"
+    ],
     "pack": {
       "size": 1000,
       "unit": "g",
@@ -1101,6 +1104,26 @@
     "searchTerms": [
       "quinoa 250 g",
       "quinoa"
+    ],
+    "avoid": [
+      "pasta",
+      "fideo",
+      "galletita",
+      "multicereal",
+      "champi",
+      "vegetal",
+      "facil",
+      "tostadita",
+      "granola",
+      "pop",
+      "for good",
+      "harina",
+      "ensalada",
+      "avena",
+      "choco",
+      "leche",
+      "inflada",
+      "barra"
     ],
     "pack": {
       "size": 250,
@@ -1304,6 +1327,14 @@
     "searchTerms": [
       "leche de coco 400 ml",
       "crema de coco"
+    ],
+    "avoid": [
+      "bon o bon",
+      "alfajor",
+      "budin",
+      "jabon",
+      "barra",
+      "agua de coco"
     ],
     "pack": {
       "size": 400,

@@ -121,17 +121,26 @@ export function splitByPantry(lines: CartLineEstimate[], pantry: Pantry, on: Dat
   return { toBuy, covered };
 }
 
-/** "Ya lo tengo" ticked (enough, whatever the amount) or unticked (gone from the pantry). */
-export function withHave(pantry: Pantry, id: string, have: boolean, now = new Date()): Pantry {
+/**
+ * "Ya lo tengo" ticked (enough, whatever the amount) or unticked (gone from the pantry). `on`: the day the list
+ * counts the pantry from (splitByPantry). Ticked, it's theirs for that list: one that would be gone off by then
+ * (last week's, or fresh food for a week that starts on Monday) counts from that day, or the tick did nothing.
+ */
+export function withHave(pantry: Pantry, id: string, have: boolean, now = new Date(), on = todayIso(now)): Pantry {
   const { [id]: prev, ...rest } = pantry;
-  return have ? { ...rest, [id]: { since: prev?.since ?? todayIso(now) } } : rest;
+  return have ? { ...rest, [id]: { since: goodSince(id, prev, now, on) } } : rest;
 }
 
-/** Set how much is at home (null or ≤ 0 takes it out). Keeps the date it came home. */
-export function withQty(pantry: Pantry, id: string, qty: number | null, now = new Date()): Pantry {
+const goodSince = (id: string, prev: PantryItem | undefined, now: Date, on?: string) => {
+  const since = prev?.since ?? todayIso(now);
+  return on && isExpired(id, { since }, on) ? on : since;
+};
+
+/** Set how much is at home (null or ≤ 0 takes it out). Keeps the date it came home; `on`, from the list, as in withHave. */
+export function withQty(pantry: Pantry, id: string, qty: number | null, now = new Date(), on?: string): Pantry {
   const { [id]: prev, ...rest } = pantry;
   if (!qty || qty <= 0) return rest;
-  return { ...rest, [id]: { qty: roundQty(ingredientsById.get(id), qty), since: prev?.since ?? todayIso(now) } };
+  return { ...rest, [id]: { qty: roundQty(ingredientsById.get(id), qty), since: goodSince(id, prev, now, on) } };
 }
 
 /**

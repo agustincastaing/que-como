@@ -1,10 +1,11 @@
 // Merges the planner's estimate with the store's answer into display lines
 // grouped by aisle. Lines the store couldn't price keep our estimate.
 
+import type { SentProduct } from "@/lib/handoff-followup";
 import { ingredientsById, recipesById } from "@/lib/catalog";
 import type { CartResponse, CartView, ResolvedLine } from "@/lib/cart-client";
 import { formatQty } from "@/lib/format";
-import { saysGluten, saysGlutenFree } from "@/lib/stores/match";
+import { isPrepared, saysGluten, saysGlutenFree } from "@/lib/stores/match";
 import type { StoreProduct } from "@/lib/stores/types";
 import { AISLES, shortIngredientName } from "@/lib/derive";
 import type { CartLineEstimate, IngredientCategory } from "@/lib/types";
@@ -148,6 +149,17 @@ export function displayName(line: DisplayLine) {
   return p ? cleanName(p.name) : line.name;
 }
 
+/** The products of the list that go into the store's cart: one entry per sku, two ingredients may share it. */
+export function sentProducts(lines: readonly DisplayLine[]): SentProduct[] {
+  const bySku = new Map<string, SentProduct>();
+  for (const l of lines) {
+    if (l.resolved?.status !== "ok" || !l.resolved.product) continue;
+    const sku = l.resolved.product.skuId;
+    bySku.set(sku, { sku, name: displayName(l), qty: (bySku.get(sku)?.qty ?? 0) + (l.resolved.qty ?? 1) });
+  }
+  return [...bySku.values()];
+}
+
 /** "25 % de descuento, antes $ 1.383" for the detail sheet. */
 export function discountNote(p: { promo: string | null; price: number; listPrice: number }, qty: number, formatArs: (n: number) => string) {
   const off = p.listPrice > p.price ? Math.round((1 - p.price / p.listPrice) * 100) : 0;
@@ -161,7 +173,8 @@ export function discountNote(p: { promo: string | null; price: number; listPrice
   return "";
 }
 
-// Processed food can carry gluten even when the dish doesn't; fresh produce, meat, fish and eggs can't.
+// Processed food can carry gluten even when the dish doesn't; fresh produce, meat, fish and eggs can't (their
+// aisles also sell it breaded, marinated or frozen: isPrepared).
 const FRESH: IngredientCategory[] = ["verduleria", "carniceria", "pescaderia"];
 // Sold at the butcher's counter but made, not cut: embutidos often carry gluten unless certified.
 const PROCESSED_MEAT = new Set(["chorizo-colorado"]);
@@ -169,7 +182,7 @@ export function needsTaccCheck(line: DisplayLine, product?: StoreProduct) {
   // A product picked by hand whose name says gluten ("Pechuga rebozada") is flagged whatever its aisle.
   if (product && saysGluten(product.name)) return true;
   const fresh = FRESH.includes(line.category) && !PROCESSED_MEAT.has(line.ingredientId);
-  return !!product && !fresh && line.ingredientId !== "huevos" && !saysGlutenFree(product.name);
+  return !!product && (!fresh || isPrepared(product)) && line.ingredientId !== "huevos" && !saysGlutenFree(product.name);
 }
 
 /** Stores sometimes send "." or "-" as the brand. */

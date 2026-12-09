@@ -10,14 +10,14 @@ import type { StoreId } from "./types";
 export const choiceKey = (store: StoreId, ingredientId: string) => `${store}:${ingredientId}`;
 
 /** "Ya lo tengo": enough of it at home, whatever the amount. */
-export function tweakHave(tweaks: CartTweaks, id: string, have: boolean, now = new Date()): CartTweaks {
-  return { ...tweaks, pantry: withHave(tweaks.pantry, id, have, now) };
+export function tweakHave(tweaks: CartTweaks, id: string, have: boolean, now = new Date(), on?: string): CartTweaks {
+  return { ...tweaks, pantry: withHave(tweaks.pantry, id, have, now, on) };
 }
 
 /** An amount at home changes what's left to buy, so an amount asked for by hand no longer applies. */
-export function tweakAtHome(tweaks: CartTweaks, id: string, qty: number | null, now = new Date()): CartTweaks {
+export function tweakAtHome(tweaks: CartTweaks, id: string, qty: number | null, now = new Date(), on?: string): CartTweaks {
   const { [id]: _, ...qtyOverride } = tweaks.qtyOverride;
-  return { ...tweaks, pantry: withQty(tweaks.pantry, id, qty, now), qtyOverride };
+  return { ...tweaks, pantry: withQty(tweaks.pantry, id, qty, now, on), qtyOverride };
 }
 
 /** A product picked by hand at `store` (null: back to our pick). */

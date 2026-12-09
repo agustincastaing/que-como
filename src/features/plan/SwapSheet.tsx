@@ -1,17 +1,19 @@
 // "Cambiar la cena del miércoles": alternatives for one slot, one tap swaps and
 // closes (undo toast from applySwap). Web: components/plan/SwapSheet.tsx.
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Button, DishPhoto, Sheet, T, tapHaptic, Tappable, useOncePerOpen } from "@/components/ui";
 import { getState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
-import type { ResolvedLine } from "@/lib/cart";
+import { type ResolvedLine, resolveCart } from "@/lib/cart";
+import type { CartRequestBody } from "@/lib/cart-client";
+import { choiceKey } from "@/lib/cart-tweaks";
 import { planDate, slotKey, weekdayName } from "@/lib/derive";
 import type { Pantry } from "@/lib/pantry";
 import { isEligible, swapCandidates } from "@/lib/planner";
-import { swapCost } from "@/lib/swap-cost";
+import { swapCost, swapLines } from "@/lib/swap-cost";
 import type { MealType, Plan, Profile, Recipe } from "@/lib/types";
 import { useSwapHistory } from "@/lib/ui-store";
 import { HIT, makeStyles, radius } from "@/theme";
@@ -30,17 +32,23 @@ interface Props {
   slot: Slot | null;
   /** The store's last answer per ingredient (the cart's `known`): what each changed line costs there. */
   known: (ingredientId: string) => ResolvedLine | undefined;
+  /** The week's cart, as asked to the store: where and how the prices still missing are asked. */
+  request: CartRequestBody | null;
   /** What's at home and amounts set by hand: the cart leaves them out or uses them, so the swap does too. */
   pantry: Pantry;
   qtyOverride: Record<string, number>;
+  /** Products picked by hand, per store and ingredient. */
+  productChoice: Record<string, string>;
   onClose: () => void;
 }
+
+const answerKey = (l: { ingredientId: string; needed: number }) => `${l.ingredientId}|${l.needed}`;
 
 const FIRST = 4;
 // "Mostrame otras" rows ease in; the first four arrive with the sheet.
 const MORE_IN = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
 
-export function SwapSheet({ plan, profile, open, slot, known, pantry, qtyOverride, onClose }: Props) {
+export function SwapSheet({ plan, profile, open, slot, known, request, pantry, qtyOverride, productChoice, onClose }: Props) {
   const s = useStyles();
   const [shown, setShown] = useState(FIRST);
   const history = useSwapHistory();
@@ -56,6 +64,31 @@ export function SwapSheet({ plan, profile, open, slot, known, pantry, qtyOverrid
     setShown(FIRST);
   }
   const candidates = cached.slot === slot ? cached.list : [];
+
+  // The store's price for what the dishes on show would change, so the figure here is the one the total lands on. Asked
+  // on the side (cart.ts, not the cart's own lines): nothing of the week moves behind the sheet.
+  const dishes = candidates.slice(0, shown).map((r) => r.id);
+  const onShow = open && slot ? `${plan.id}:${slotKey(slot)}:${dishes.join(",")}` : null;
+  const [answers, setAnswers] = useState<ReadonlyMap<string, ResolvedLine>>(new Map());
+  const askPrices = useEffectEvent((cancelled: () => boolean) => {
+    if (!request || !slot) return;
+    const lines = swapLines({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride }, dishes).map((l) => ({ ...l, preferredSku: productChoice[choiceKey(request.store, l.ingredientId)] }));
+    if (!lines.length) return;
+    resolveCart({ ...request, lines }, { cancelled })
+      // A line the store failed on isn't an answer.
+      .then((r) => !cancelled() && setAnswers(new Map(r.lines.flatMap((line, i) => (line.status === "error" ? [] : [[answerKey(lines[i]), line] as const])))))
+      .catch(() => {});
+  });
+  useEffect(() => {
+    if (!onShow) return;
+    let gone = false;
+    askPrices(() => gone);
+    return () => {
+      gone = true;
+      setAnswers(new Map());
+    };
+  }, [onShow]);
+  const priced = (ingredientId: string, needed: number) => answers.get(answerKey({ ingredientId, needed }));
 
   if (!slot) {
     return (
@@ -91,7 +124,7 @@ export function SwapSheet({ plan, profile, open, slot, known, pantry, qtyOverrid
     tapHaptic();
     onClose();
     // The week changes once the sheet is gone, so the new dish sets down in view (and the toast isn't doubled inside the modal).
-    const { week, estimated } = swapCost({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride, known }, id);
+    const { week, estimated } = swapCost({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride, known, priced }, id);
     const meta = { source: slot.source ?? "row", ...(estimated ? {} : { priceDelta: Math.round(week) }) } as const;
     afterSheet(() => applySwap(getState().plan ?? plan, slot.day, slot.meal, id, meta));
   };
@@ -118,7 +151,7 @@ export function SwapSheet({ plan, profile, open, slot, known, pantry, qtyOverrid
           </T>
           {visible.map((r, i) => {
             // What the week's cart changes by (the cart after the swap minus the cart now), not a per-portion difference.
-            const { text: price, cheaper } = swapPriceText(swapCost({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride, known }, r.id));
+            const { text: price, cheaper } = swapPriceText(swapCost({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride, known, priced }, r.id));
             const already = inPlan.get(r.id);
             return (
               <Animated.View key={r.id} entering={i >= FIRST ? MORE_IN : undefined}>
