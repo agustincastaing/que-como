@@ -34,9 +34,9 @@ describe("weekTotalText: Semana's figure", () => {
     expect(weekTotalText({ total: 58_468, isLive: true, estimated: false, data: data([ok, notFound, notFound]) }, "Coto Digital")).toEqual({
       amount: `${formatArs(58_468)} en Coto Digital`,
       estimated: false,
-      note: "2 estimados",
+      note: "estimado",
     });
-    expect(weekTotalText({ total: 58_468, isLive: true, estimated: false, data: data([ok, notFound]) }, "Coto Digital").note).toBe("1 estimado");
+    expect(weekTotalText({ total: 58_468, isLive: true, estimated: false, data: data([ok, notFound]) }, "Coto Digital").note).toBe("estimado");
   });
 });
 

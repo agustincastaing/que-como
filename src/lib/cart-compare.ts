@@ -227,3 +227,13 @@ function agreesWithRows<Id extends string>(priced: { id: Id; total?: number }[],
   const top = Math.max(...lowest.map((id) => Math.round(shown(id)!)));
   return priced.every((c) => lowest.includes(c.id) || Math.round(c.total!) > top);
 }
+
+/**
+ * A store already priced beats sending the list to `target` with its promo: it has at least as much of the
+ * list and comes to no more than `target.net`. Measured on the picker's own totals (not the like-for-like
+ * summary, which goes quiet when the stores compared share too little of the list), so comparing more
+ * stores never switches it off. `own` and the target itself don't count.
+ */
+export function beatenByPriced<Id extends string>(rows: readonly { id: Id; state: CompareState; notFound: number }[], own: Id, target: { store: Id; net: number; missing: number }): boolean {
+  return rows.some((r) => r.id !== own && r.id !== target.store && r.state.kind === "priced" && !r.state.estimated && r.notFound <= target.missing && r.state.total <= target.net);
+}

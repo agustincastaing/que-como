@@ -2,7 +2,7 @@
 // «Cambiar de súper» says and the line in the Compras total card.
 
 import type { ResolvedLine } from "@/lib/cart";
-import { type ComparableCart, cheapestLabel, comparable, compareState, compareSummary, comparisonStores, listNames, mainSettled } from "@/lib/cart-compare";
+import { beatenByPriced, type ComparableCart, cheapestLabel, comparable, compareState, compareSummary, comparisonStores, listNames, mainSettled } from "@/lib/cart-compare";
 import { formatArs } from "@/lib/format";
 import type { StoreId } from "@/lib/types";
 
@@ -199,5 +199,22 @@ describe("the cheapest store's badge", () => {
     expect(cheapestLabel(3, 6)).toBe("El más barato de 3");
     expect(cheapestLabel(6, 6)).toBe("El más barato hoy");
     expect(cheapestLabel(3, 6, true)).toBe("El más barato sin promos");
+  });
+});
+
+describe("beatenByPriced: the best-day card never sends the list somewhere dearer than a store already priced", () => {
+  const row = (id: string, total: number, notFound = 0, estimated = false) => ({ id, state: { kind: "priced" as const, total, estimated }, notFound });
+  // At ChangoMás, the card would say «Comprá hoy en Día»: $ 65.073 with the promo, 2 products missing.
+  const dia = { store: "dia", net: 65_073, missing: 2 };
+  it("a store with the whole list for less beats it, however many stores are compared", () => {
+    expect(beatenByPriced([row("changomas", 88_599, 1), row("dia", 72_303, 2), row("coto", 53_987)], "changomas", dia)).toBe(true);
+    expect(beatenByPriced([row("changomas", 88_599, 1), row("dia", 72_303, 2), row("coto", 53_987), row("carrefour", 79_000, 2), row("jumbo", 81_000, 1)], "changomas", dia)).toBe(true);
+  });
+  it("not a dearer store, one missing more of the list, an estimated total, the person's own store or the target itself", () => {
+    expect(beatenByPriced([row("coto", 66_000)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([row("coto", 53_987, 5)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([row("coto", 53_987, 0, true)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([row("changomas", 50_000), row("dia", 60_000, 2)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([{ id: "coto", state: { kind: "idle" as const }, notFound: 0 }], "changomas", dia)).toBe(false);
   });
 });

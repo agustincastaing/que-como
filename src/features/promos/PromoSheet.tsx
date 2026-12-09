@@ -93,7 +93,7 @@ export function PromoSheet({ plan, option, versus, issuers, ownStore, onClose }:
   ) : undefined;
   const hasFooter = !!shown && (elsewhere || !!usedLabel);
   return (
-    <Sheet open={!!plan} onClose={close} title={shown ? optionTitle(shown, issuers) : "Sin promo ese día"} footer={hasFooter ? footer : undefined}>
+    <Sheet fit open={!!plan} onClose={close} title={shown ? optionTitle(shown, issuers) : "Sin promo ese día"} footer={hasFooter ? footer : undefined}>
       {plan && <Body plan={plan} shown={shown} versus={shown === option ? (versus ?? null) : null} issuers={issuers} onPick={setPicked} onReport={shown ? () => report(shown, close) : null} onUsed={elsewhere && usedLabel && shown ? { label: usedLabel, run: () => markCapUsed(shown, close) } : null} />}
     </Sheet>
   );

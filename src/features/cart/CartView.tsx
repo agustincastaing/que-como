@@ -16,7 +16,7 @@ import { planBudget } from "@/lib/planner";
 import { mondayOf, MONTH_SHORT, pad2, promoDay } from "@/lib/calendar";
 import { storeHealth } from "@/lib/cart";
 import { listAsText, revalidateCarts, useCart } from "@/lib/cart-client";
-import { cheapestLabel } from "@/lib/cart-compare";
+import { beatenByPriced, cheapestLabel } from "@/lib/cart-compare";
 import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/lib/cart-tweaks";
 import { recipesById } from "@/lib/catalog";
 import { pantrySplit, plural, pantryDay } from "@/lib/derive";
@@ -313,7 +313,12 @@ function CartScreen({ app }: { app: AppState }) {
   // (the link in the total card) against what the card's promo comes to. A store that is cheap without a promo never
   // competes in the promo engine, so the card alone could send the list somewhere dearer than a store already priced.
   const shelf = summary?.kind === "saving" ? summary : null;
-  const outdone = !!shelf && !!verdict && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net;
+  // The same holds against any store already priced in the picker: one with at least as much of the list that comes
+  // to no more than the card's store with its promo (the like-for-like summary goes quiet when the stores compared share
+  // too little of the list, and comparing more stores must not switch this off).
+  const elsewhere = verdict?.cheaperThan ? verdict.option : null;
+  const dearer = !!elsewhere && beatenByPriced(cmp.rows.map((r) => ({ id: r.meta.id, state: r.state, notFound: r.notFound })), app.store, { store: elsewhere.store, net: elsewhere.net, missing: missingAt(elsewhere.store) });
+  const outdone = dearer || (!!shelf && !!verdict && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net);
   const verdictElsewhere = !!verdict?.cheaperThan && !outdone;
   // (So the link shows when there is no card, or when it beats the card; never next to a card worth more.)
   const storeLink = shelf && (!verdict || outdone) ? shelf.text : null;

@@ -127,6 +127,6 @@ it("products the store doesn't carry: the store's figure, saying how many are at
   await settle();
   expect(shown!.status).toBe("ok");
   expect(shown!.estimated).toBe(false);
-  expect(line(root)).toMatch(new RegExp(`^${formatArs(shown!.total).replace("$", "\\$")} en Coto Digital, 2 estimados, te (sobran|pasás) `));
+  expect(line(root)).toMatch(new RegExp(`^${formatArs(shown!.total).replace("$", "\\$")} en Coto Digital, estimado, te (sobran|pasás) `));
   await act(async () => root.unmount());
 });

@@ -62,15 +62,16 @@ export function WeekTotal({ cart, budget, storeName, partial }: { cart: CartView
           <>
             {amount.startsWith(figure) ? (
               <View style={s.inlineRow}>
-                <RollingNumber text={figure} v="bodySm" weight="medium" />
+                {/* The figure leads the line (it is the one thing here that isn't a caption); where it is from follows, quieter. */}
+                <RollingNumber text={figure} weight="semibold" />
                 {!!where && (
-                  <T v="bodySm" weight="medium" style={s.shrink}>
+                  <T v="bodySm" tone="muted" style={s.shrink}>
                     {where.trim()}
                   </T>
                 )}
               </View>
             ) : (
-              <T v="bodySm" weight="medium" tabular>
+              <T weight="semibold" tabular>
                 {amount}
               </T>
             )}
@@ -133,7 +134,7 @@ function useAfter(on: boolean, ms: number) {
 }
 
 const useStyles = makeStyles(() => ({
-  total: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, marginTop: 8, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 },
+  total: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, marginTop: 10, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 },
   totalText: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: JOIN_GAP },
   inlineRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   shrink: { flexShrink: 1 },
