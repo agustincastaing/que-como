@@ -7,7 +7,7 @@
 import { CreditCard, ExternalLink, Flag, Info } from "@/components/ui/icons";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { Button, Disclosure, RollingNumber, Sheet, T, Tag, tapHaptic, Tappable } from "@/components/ui";
+import { Button, Disclosure, RollingNumber, Sheet, T, tapHaptic, Tappable } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { getState, setState } from "@/lib/app-state";
 import { formatArs } from "@/lib/format";
@@ -17,7 +17,7 @@ import {
   capsPhrase,
   dayLong,
   exclusionLabel,
-  methodPhrase,
+  methodPhrase, payWith,
   optionTitle,
   pesosWords,
   sourcesPhrase,
@@ -41,12 +41,14 @@ interface Props {
   plan: DayPlan | null;
   /** The option shown first (the day's best, or the one tapped). */
   option: Option | null;
+  /** For `option` at another store: how much less it comes to than the person's own store that day (the card's figure). */
+  versus?: { store: StoreId; amount: number } | null;
   issuers: ReadonlyMap<string, Issuer>;
   ownStore: StoreId;
   onClose: () => void;
 }
 
-export function PromoSheet({ plan, option, issuers, ownStore, onClose }: Props) {
+export function PromoSheet({ plan, option, versus, issuers, ownStore, onClose }: Props) {
   const s = useStyles();
   const [picked, setPicked] = useState<Option | null>(null);
   const shown = picked && plan?.options.includes(picked) ? picked : (option ?? plan?.best ?? null);
@@ -87,12 +89,12 @@ export function PromoSheet({ plan, option, issuers, ownStore, onClose }: Props) 
       ) : (
         usedLabel && <Button variant="secondary" fullWidth label={usedLabel} onPress={() => markCapUsed(shown, close)} />
       )}
-      <Button variant="quiet" fullWidth label="¿No te lo aplicaron?" icon={<FlagIcon />} onPress={() => report(shown, close)} />
     </View>
   ) : undefined;
+  const hasFooter = !!shown && (elsewhere || !!usedLabel);
   return (
-    <Sheet open={!!plan} onClose={close} title={shown ? optionTitle(shown, issuers) : "Sin promo ese día"} footer={footer}>
-      {plan && <Body plan={plan} shown={shown} issuers={issuers} onPick={setPicked} onUsed={elsewhere && usedLabel && shown ? { label: usedLabel, run: () => markCapUsed(shown, close) } : null} />}
+    <Sheet fit open={!!plan} onClose={close} title={shown ? optionTitle(shown, issuers) : "Sin promo ese día"} footer={hasFooter ? footer : undefined}>
+      {plan && <Body plan={plan} shown={shown} versus={shown === option ? (versus ?? null) : null} issuers={issuers} onPick={setPicked} onReport={shown ? () => report(shown, close) : null} onUsed={elsewhere && usedLabel && shown ? { label: usedLabel, run: () => markCapUsed(shown, close) } : null} />}
     </Sheet>
   );
 }
@@ -102,7 +104,7 @@ function FlagIcon() {
   return <Flag size={18} color={c.inkMuted} />;
 }
 
-function Body({ plan, shown, issuers, onPick, onUsed }: { plan: DayPlan; shown: Option | null; issuers: ReadonlyMap<string, Issuer>; onPick: (o: Option) => void; onUsed: { label: string; run: () => void } | null }) {
+function Body({ plan, shown, versus, issuers, onPick, onUsed, onReport }: { versus: { store: StoreId; amount: number } | null; /** The rare way out, at the end of the sheet: not pinned over its content. */ onReport: (() => void) | null; plan: DayPlan; shown: Option | null; issuers: ReadonlyMap<string, Issuer>; onPick: (o: Option) => void; onUsed: { label: string; run: () => void } | null }) {
   const s = useStyles();
   // One line per store, bank and promo: two cards of the same bank paying the same promo are the same option.
   const sig = (o: Option) => `${o.store}|${o.match.method.issuer}|${o.match.via ?? ""}|${o.applied.map((a) => a.promo.id).join("+")}`;
@@ -112,9 +114,9 @@ function Body({ plan, shown, issuers, onPick, onUsed }: { plan: DayPlan; shown: 
     <View>
       <T v="caps" style={s.marginTop2}>
         {dayLong(plan.day)}
-        {shown ? ` · ${storeShort(shown.store)}` : ""}
+        {shown ? ` · ${storeShort(shown.store)} online` : ""}
       </T>
-      {shown ? <Detail o={shown} issuers={issuers} onUsed={onUsed} /> : <T tone="muted" style={s.marginTop12}>Ese día no hay promos online que podamos contar para tus medios.</T>}
+      {shown ? <Detail o={shown} versus={versus} issuers={issuers} onUsed={onUsed} /> : <T tone="muted" style={s.marginTop12}>Ese día no hay promos online que podamos contar para tus medios.</T>}
 
       {(others.length > 0 || plan.mentions.length > 0) && (
         <View style={s.marginTop24}>
@@ -134,12 +136,15 @@ function Body({ plan, shown, issuers, onPick, onUsed }: { plan: DayPlan; shown: 
             >
               <View style={s.fill}>
                 <T v="bodySm" weight="semibold">
-                  {optionTitle(o, issuers)} en {storeShort(o.store)}
+                  {optionTitle(o, issuers)}
+                  {o.store === shown?.store ? "" : ` en ${storeShort(o.store)}`}
                 </T>
-                <T v="meta" tone="muted">
-                  {cap1(methodPhrase(o.match, issuers))}
-                  {o.conditional ? ` · ${o.conditional}` : ""}
-                </T>
+                {/* Only when it adds the card or a condition to the title's «con Provincia». */}
+                {(methodPhrase(o.match, issuers).replace(/^con la /, "con ") !== `con ${payWith(o.match, issuers)}` || !!o.conditional) && (
+                  <T v="meta" tone="muted">
+                    {[cap1(methodPhrase(o.match, issuers)), o.conditional].filter(Boolean).join(" · ")}
+                  </T>
+                )}
               </View>
               <T v="bodySm" weight="semibold" tone="albahaca" tabular>
                 −{formatArs(o.savings)}
@@ -151,6 +156,7 @@ function Body({ plan, shown, issuers, onPick, onUsed }: { plan: DayPlan; shown: 
           ))}
         </View>
       )}
+      {onReport && <Button variant="quiet" fullWidth label="¿No te lo aplicaron?" icon={<FlagIcon />} onPress={onReport} style={s.marginTop12} />}
     </View>
   );
 }
@@ -158,7 +164,7 @@ function Body({ plan, shown, issuers, onPick, onUsed }: { plan: DayPlan; shown: 
 /** "Tope $8.000" in the feed's own words → "Tope $ 8.000", as every other figure in the app. */
 const spacedPesos = (line: string) => line.replace(/\$(\d)/g, "$\u00a0$1");
 
-function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string, Issuer>; onUsed: { label: string; run: () => void } | null }) {
+function Detail({ o, versus, issuers, onUsed }: { o: Option; versus: { store: StoreId; amount: number } | null; issuers: ReadonlyMap<string, Issuer>; onUsed: { label: string; run: () => void } | null }) {
   const s = useStyles();
   const c = useColors();
   const main = o.applied[0].promo;
@@ -171,7 +177,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
   // "aplican exclusiones" adds nothing once the excluded aisles are rows of the sum or a condition names them.
   const conditions = o.applied
     .flatMap((a) => a.promo.conditions)
-    // ("Solo online" is the line right above: «al pagar online en …».)
+    // ("Solo online" is the sheet's first line: «… · Carrefour online».)
     .filter((line) => !/^tope\b/i.test(line.trim()) && !/^solo online\.?$/i.test(line.trim()) && !(o.settlement !== "reintegro" && /en el acto/i.test(line)));
   const exclusionsSaid = o.excluded.length > 0 || conditions.some((line) => /no incluye|excluye/i.test(line));
   const fine = [
@@ -182,7 +188,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
   return (
     <View>
       <View style={s.sum}>
-        <SumRow first label={`Tu compra en ${storeShort(o.store)}`} value={formatArs(o.total)} />
+        <SumRow first label={versus ? `Tu compra en ${storeShort(o.store)}` : "Tu compra"} value={formatArs(o.total)} />
         {o.excluded.map((e) => (
           <SumRow key={e.tag} label={`${exclusionLabel(e.tag)}: no entra en la promo`} value={formatArs(e.amount)} muted />
         ))}
@@ -191,7 +197,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
           const note = a.cappedBy
             ? "Con esta compra llegás al tope."
             : periodic && a.unknownUse
-              ? `No sabemos cuánto usaste del tope ${periodNow(periodic.period)}: por eso «hasta».`
+              ? "Si ya usaste parte del tope, ahorrás menos."
               : a.used !== undefined
                 ? `${cap1(periodNow(periodic?.period) ?? "")} usaste ${formatArs(a.used)}`
                 : undefined;
@@ -207,6 +213,8 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
           );
         })}
         <SumRow label="Te sale" value={formatArs(o.net)} strong />
+        {/* The figure the card led with, where the sum that backs it is. */}
+        {versus && <SumRow label={`Menos que en ${storeShort(versus.store)}`} value={`${o.upTo ? "hasta " : ""}${formatArs(versus.amount)}`} muted />}
       </View>
 
       {/* The rare case, kept within reach but quiet: it must not compete with the sheet's one action. */}
@@ -227,10 +235,8 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
         </T>
       )}
 
-      <Line icon={<CreditCard size={18} color={c.inkMuted} />}>
-        Pagá {methodPhrase(o.match, issuers)} al pagar online en {storeName(o.store)}
-        {o.conditional ? `, ${o.conditional}` : ""}.
-      </Line>
+      {/* «Online» is on the sheet's first line; only a condition of the card needs its own. */}
+      {!!o.conditional && <Line icon={<CreditCard size={18} color={c.inkMuted} />}>{cap1(o.conditional)}.</Line>}
       {fine.length > 0 && (
         <Disclosure label={`Condiciones (${fine.length})`} icon={<Info size={18} color={c.inkMuted} />} style={s.marginTop4}>
           {fine.map((line, i) => (
@@ -242,9 +248,9 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
       )}
 
       <View style={s.verified}>
-        {o.confidence === "alta" && sources ? <Tag tone="ok" label={`Confirmada por ${sources}`} /> : sources ? <Tag tone="quiet" label={`Según ${sources}`} /> : null}
         <T v="meta" tone="muted">
-          Verificado {verifiedPhrase(main.verifiedAt)}
+          {sources ? `${o.confidence === "alta" ? "Confirmada por" : "Según"} ${sources} · verificado ` : "Verificado "}
+          {verifiedPhrase(main.verifiedAt)}
         </T>
       </View>
       {host && (
@@ -255,7 +261,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
           style={s.legal}
         >
           <T v="bodySm" tone="accent" weight="semibold">
-            Ver legales en {host}
+            Ver legales
           </T>
           <ExternalLink size={16} color={c.accent} />
         </Tappable>
@@ -306,7 +312,7 @@ function MentionRow({ m }: { m: Mention }) {
   const s = useStyles();
   const text =
     m.why === "cuotas"
-      ? `${m.promo.title} en ${storeShort(m.store)}: no baja el total, no la sumamos al ahorro.`
+      ? `${m.promo.title} en ${storeShort(m.store)}: no bajan el total.`
       : m.why === "baja"
         ? `${m.promo.title} en ${storeShort(m.store)}: sin confirmar, no la contamos.`
         : m.why === "minimo"
@@ -337,7 +343,7 @@ function markCapUsed(o: Option, close: () => void) {
   const marks: CapUsage[] = periodicCaps(o).map(({ promo, cap }) => ({ key: capKey(promo, o.match, cap, o.day), used: cap.amount, origin: "agotado", updatedAt: now }));
   setState((st) => ({ capUsage: [...st.capUsage.filter((u) => !marks.some((m) => m.key === u.key)), ...marks] }));
   close();
-  showToast("Listo: no la contamos hasta que se renueve el tope.", {
+  showToast("No la contamos hasta que se renueve el tope.", {
     label: "Deshacer",
     onClick: () => setState({ capUsage: before }),
   });
@@ -348,7 +354,7 @@ function report(o: Option, close: () => void) {
   const ids = o.applied.map((a) => a.promo.id);
   ids.forEach(reportPromo);
   close();
-  showToast("Gracias. Dejamos de contarla en tus números.", {
+  showToast("Ya no la contamos.", {
     label: "Deshacer",
     onClick: () => ids.forEach(unreportPromo),
   });

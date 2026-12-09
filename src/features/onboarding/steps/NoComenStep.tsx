@@ -133,13 +133,12 @@ export function NoComenStep({ d, set, reveal }: StepProps) {
         </Animated.View>
       )}
 
-      {remaining < cookedSlots && (
+      {/* With none left, the footer says so (the step is blocked): not twice. */}
+      {remaining > 0 && remaining < cookedSlots && (
         <Animated.View entering={fadeIn} style={s.warnRow} accessibilityLiveRegion="polite">
           <TriangleAlert size={18} color={c.yemaInk} style={s.marginTop2} />
           <T v="bodySm" tone="yema" style={s.fill}>
-            {remaining === 0
-              ? "Así no nos queda ninguna receta. Sacá algo para poder armar la semana."
-              : `Quedan ${plural(remaining, "receta", "recetas")} para ${cookedSlots} comidas, así que algunas se van a repetir.`}
+            {plural(remaining, "receta", "recetas")} para {cookedSlots} comidas: algunas se repiten.
           </T>
         </Animated.View>
       )}

@@ -28,9 +28,7 @@ const TOP_BANKS = 9;
 const fadeIn = FadeIn.duration(200).reduceMotion(ReduceMotion.System);
 
 const WALLET_HELP: Partial<Record<WalletId, string>> = {
-  mercadopago: "Pagando con QR o con su tarjeta",
   cuentadni: "De Banco Provincia",
-  naranjax: "Dinero en cuenta o tarjeta",
   bnamas: "La app de Banco Nación",
 };
 
@@ -172,22 +170,13 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
               <T v="title" accessibilityRole="header" style={s.fill}>
                 ¿Qué tenés de {shortName(bank)}?
               </T>
+              <Button variant="quiet" label="Quitar" accessibilityLabel={`Quitar ${bank.name}`} onPress={() => toggleBank(issuer)} style={{ minHeight: HIT, paddingHorizontal: 8, marginRight: -8, marginVertical: -8 }} />
             </View>
             <View style={[s.wrap, { marginTop: 12 }]} accessibilityLabel={`Tarjetas de ${bank.name}`}>
               {CARD_KEYS.map((key) => {
                 const on = cards.includes(key);
                 return <Chip key={key} label={CARD_LABEL[key]} selected={on} onPress={() => setCards(issuer, key)} icon={on ? <Check size={16} strokeWidth={2.8} color={c.onCobalt} /> : undefined} />;
               })}
-            </View>
-            <View style={s.panelFoot}>
-              <View style={s.fill}>
-                {cards.includes("no-se") && (
-                  <T v="meta" tone="muted">
-                    Con «No sé» contamos alguna tarjeta: te avisamos cuando una promo pida una en particular.
-                  </T>
-                )}
-              </View>
-              <Button variant="quiet" label="Quitar" accessibilityLabel={`Quitar ${bank.name}`} onPress={() => toggleBank(issuer)} style={{ minHeight: HIT, paddingHorizontal: 8, marginRight: -8 }} />
             </View>
           </Animated.View>
         );
@@ -215,7 +204,7 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
           </T>
           {shownCards.map((card) => (
             <View key={card.id} style={s.switchRow}>
-              <Switch icon={<IssuerMark issuer={card} size={40} />} checked={picks.storeCards.includes(card.id)} onChange={() => toggleStoreCard(card.id)} label={card.name} description="Tarjeta de crédito del súper" />
+              <Switch icon={<IssuerMark issuer={card} size={40} />} checked={picks.storeCards.includes(card.id)} onChange={() => toggleStoreCard(card.id)} label={card.name} />
             </View>
           ))}
         </>
@@ -235,9 +224,6 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
           icon={picks.none ? <Check size={16} strokeWidth={2.8} color={c.onCobalt} /> : undefined}
         />
       </View>
-      <T v="meta" tone="faint" style={s.marginTop16}>
-        Queda solo en este teléfono. Nunca te pedimos números de tarjeta.
-      </T>
     </View>
   );
 }
@@ -288,7 +274,6 @@ const useStyles = makeStyles((c) => ({
   pillOn: { backgroundColor: c.cobalt, borderColor: c.cobalt },
   panel: { marginTop: 16, padding: 16, borderRadius: radius.lg, backgroundColor: c.enamelSunken },
   panelHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  panelFoot: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   switchRow: { marginHorizontal: -4 },
   rowLine: { borderTopWidth: 1, borderTopColor: c.line },
   // The check sits on the first line of its sentence; when it wraps, the lines start under each other beside it.
@@ -297,5 +282,4 @@ const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   marginTop20: { marginTop: 20 },
   marginTop28: { marginTop: 28 },
-  marginTop16: { marginTop: 16 },
 }));

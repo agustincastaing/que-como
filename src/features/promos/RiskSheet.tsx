@@ -8,7 +8,7 @@ import { Bell } from "@/components/ui/icons";
 import { View } from "react-native";
 import { Button, Sheet, T } from "@/components/ui";
 import { formatArs } from "@/lib/format";
-import { cap1, methodPhrase, pesosWords, reminderFor, storeName, weekdayWord } from "@/lib/promos/copy";
+import { cap1, dayRef, methodPhrase, reminderFor, storeName, weekdayWord } from "@/lib/promos/copy";
 import { daysBetween } from "@/lib/calendar";
 import type { Risk } from "@/lib/promos/engine";
 import type { Issuer } from "@/lib/promos/types";
@@ -37,7 +37,7 @@ export function RiskSheet({ risk, issuers, start, today, onRemind, onProceed, on
     </View>
   ) : undefined;
   return (
-    <Sheet open={!!risk} onClose={onClose} title={risk ? `Si comprás hoy, te arriesgás a perder ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)}` : ""} footer={footer}>
+    <Sheet fit open={!!risk} onClose={onClose} title={risk ? `${cap1(dayRef(risk.best.day, today))} te sale ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)} menos` : ""} footer={footer}>
       {risk && <Body risk={risk} issuers={issuers} start={start} today={today} />}
     </Sheet>
   );
@@ -48,21 +48,18 @@ function Body({ risk, issuers, start, today }: { risk: Risk; issuers: ReadonlyMa
   const { best, today: now, total } = risk;
   const back = (o: typeof best) => `${o.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
   const wait = daysBetween(today, best.day);
-  const note = start && best.day <= start ? `${wait === 1 ? "Es mañana" : `Te faltan ${wait === 2 ? "dos" : wait === 3 ? "tres" : wait} días`}. Igual llegás: arrancás el ${weekdayWord(start)}.` : null;
+  const note = start && best.day <= start ? `${wait === 1 ? "" : `Te faltan ${wait === 2 ? "dos" : wait === 3 ? "tres" : wait} días. `}Igual llegás: arrancás el ${weekdayWord(start)}.` : null;
   return (
     <View>
       <View style={s.box}>
         <Row title={`Hoy, ${storeName(risk.best.store)}`} value={formatArs(now?.net ?? total)} sub={now ? `${cap1(methodPhrase(now.match, issuers))} · ${back(now)}` : "Sin promo para tus medios"} />
-        <Row title={`${cap1(weekdayWord(best.day))}, ${storeName(best.store)}`} value={formatArs(best.net)} sub={`${cap1(methodPhrase(best.match, issuers))} · ${back(best)}`} good first={false} />
+        <Row title={`${cap1(dayRef(best.day, today))}, ${storeName(best.store)}`} value={formatArs(best.net)} sub={`${cap1(methodPhrase(best.match, issuers))} · ${back(best)}`} good first={false} />
       </View>
       {note && (
         <T v="bodySm" tone="muted" style={s.marginTop12}>
           {note}
         </T>
       )}
-      <T v="meta" tone="faint" style={s.marginTop12} accessibilityLabel={`La diferencia, redondeada para abajo: ${pesosWords(risk.amount)}.`}>
-        Contamos solo promos confirmadas. El total de tu carrito no cambia: {best.settlement === "reintegro" ? "la devolución llega después." : "el descuento se aplica al pagar."}
-      </T>
     </View>
   );
 }

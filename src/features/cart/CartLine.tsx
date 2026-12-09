@@ -39,12 +39,15 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
   const missing = !line.have && !!r && r.status !== "ok";
   const name = p ? cleanName(p.name) : line.name;
   const tacc = !line.have && !!celiac && needsTaccCheck(line, p);
+  const gluten = tacc && !!p && saysGluten(p.name);
+  const unconfirmed = tacc && !gluten;
   const pack = packLabel(line);
   const forWhat = usedByPhrase(line.usedBy);
   const ing = ingredientsById.get(line.ingredientId);
   // Part of it is at home (Despensa): the pack is what's left to buy.
   const atHome = !line.have && line.estimate.fromPantry && ing ? `tenés ${formatQty(line.estimate.fromPantry, ing.pack.unit)}` : "";
-  const meta = [pack, atHome, forWhat].filter(Boolean).join(" · ");
+  // On screen: what to buy. Which dishes it is for is one tap away (the strip above, or the row's sheet); it is still spoken.
+  const meta = [pack, atHome].filter(Boolean).join(" · ");
   const pricing = loading && !line.have;
   const lower = line.name.toLowerCase();
 
@@ -65,8 +68,9 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
 
   const spoken = [
     name,
-    tacc ? (p && saysGluten(p.name) ? "El nombre dice que tiene gluten" : "No pudimos confirmar que sea sin TACC") : "",
+    tacc ? (gluten ? "El nombre dice que tiene gluten" : "No pudimos confirmar que sea sin TACC") : "",
     meta,
+    forWhat,
     pricing ? "Cargando precio" : formatArs(line.price),
     missing ? "precio estimado" : "",
   ]
@@ -101,16 +105,22 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
         <ProductTile product={p} category={line.category} />
         <View style={s.text}>
           <T weight="semibold" numberOfLines={2} style={[s.name, line.have && s.struck]}>
-            {/* Before the name: after it, a long name's cut took the warning with it. */}
-            {tacc && (
+            {/* A name that says gluten: the warning leads the name. */}
+            {gluten && (
               <>
-                <TriangleAlert size={14} color={c.yemaInk} />{" "}
+                <TriangleAlert size={14} color={c.tomateInk} />{" "}
               </>
             )}
             {name}
           </T>
-          {!!meta && (
+          {(!!meta || unconfirmed) && (
             <T v="meta" tone="faint" numberOfLines={1} style={s.marginTop2}>
+              {/* Unconfirmed sin TACC: the mark and its two words lead the line under the name (never cut, the names stay aligned, and it reads without the notice above in sight). */}
+              {unconfirmed && (
+                <>
+                  <TriangleAlert size={12} color={c.yemaInk} /> ¿Sin TACC?{meta ? " · " : ""}
+                </>
+              )}
               {meta}
             </T>
           )}

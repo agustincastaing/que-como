@@ -15,5 +15,5 @@ export type ProofIcon = "store" | "promo" | "tacc";
 export const PROOF_POINTS: { icon: ProofIcon; text: string }[] = [
   { icon: "store", text: `Precios reales de ${chainsPhrase()}.` },
   { icon: "promo", text: "Qué día te conviene comprar con tu banco." },
-  { icon: "tacc", text: "Recetas sin TACC si en casa hay celíacos, y te marcamos qué productos revisar." },
+  { icon: "tacc", text: "Recetas sin TACC si en casa hay celíacos." },
 ];

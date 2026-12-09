@@ -62,7 +62,7 @@ it("the counter and the store step use the flow's day, and follow it when it cha
   );
 
   await act(async () => root.render(both("2026-11-08", now)));
-  expect(text(root)).toContain("Hay 1 promo para vos esta semana en Carrefour");
+  expect(text(root)).toContain("1 promo esta semana en Carrefour");
   expect(text(root)).toContain("Jueves 12 15 % con Galicia");
   expect(text(root)).not.toContain("a confirmar");
 

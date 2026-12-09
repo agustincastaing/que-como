@@ -41,7 +41,7 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
   const confirmRebuild = () => {
     const current = getState().plan ?? plan;
     // Nothing left to cook: "rearmar" plans the week that comes.
-    Alert.alert(featuredMeal(current) ? "Buscamos otros platos para lo que queda de la semana. Alguno puede repetirse. ¿Seguimos?" : "Armamos una semana nueva. ¿Seguimos?", "Respetamos lo mismo: presupuesto, restricciones y lo que no comen.", [
+    Alert.alert(featuredMeal(current) ? "¿Rearmamos lo que queda de la semana?" : "¿Armamos una semana nueva?", featuredMeal(current) ? "Algún plato puede repetirse." : undefined, [
       { text: "No, dejarla", style: "cancel" },
       {
         text: "Sí, rearmar",
@@ -57,7 +57,7 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Ajustar el plan">
+    <Sheet fit open={open} onClose={onClose} title="Ajustar el plan">
       {rows.map((r, i) => (
         <Row key={r.href} icon={<r.Icon size={20} color={c.inkMuted} />} label={r.label} value={r.value} first={i === 0} hint="Abre ese paso para cambiarlo" onPress={() => go(r.href)} />
       ))}

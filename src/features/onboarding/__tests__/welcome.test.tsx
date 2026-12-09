@@ -26,7 +26,7 @@ it("says the promise, the facts and one Empezar", async () => {
     "Qué cocinar, cuánto sale y en qué súper te sale menos.",
     "Precios reales de Coto, Carrefour, Día, Jumbo, Disco, Vea y ChangoMás.",
     "Qué día te conviene comprar con tu banco.",
-    "Recetas sin TACC si en casa hay celíacos, y te marcamos qué productos revisar.",
+    "Recetas sin TACC si en casa hay celíacos.",
     "por porción",
     "Empezar",
   ])

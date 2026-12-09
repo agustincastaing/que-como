@@ -69,8 +69,7 @@ export function PresupuestoStep({ d, set, editing }: StepProps) {
           // A row, not one sentence: the per-portion figure rolls, and a rolling figure can't sit inside a Text.
           <View style={s.perPortion} accessible accessibilityLabel={`${d.cheapest ? "Armamos la semana más barata posible" : "por semana"}, unos ${formatArs(budget / portions)} por porción`}>
             <T tone="muted" center>
-              {d.cheapest ? "Armamos la semana más barata posible" : "por semana"}
-              {" · unos"}
+              unos
             </T>
             <RollingNumber text={formatArs(budget / portions)} weight="semibold" />
             <T tone="muted" center>
@@ -130,14 +129,14 @@ export function PresupuestoStep({ d, set, editing }: StepProps) {
         {tight && (
           <Animated.View entering={fadeIn}>
             <T v="bodySm" tone="yema" center style={s.marginTop20}>
-              Con este número repetimos ingredientes: mismas comidas, menos variedad.
+              Con este monto, menos variedad.
             </T>
           </Animated.View>
         )}
       </View>
 
       <View style={s.marginTop24}>
-        <Switch outlined checked={!!d.cheapest} onChange={(cheapest) => set({ cheapest, ...(cheapest ? { noCap: false } : {}) })} label="Lo más barato posible" description="Los platos más baratos, sin tope y sin repetir" />
+        <Switch outlined checked={!!d.cheapest} onChange={(cheapest) => set({ cheapest, ...(cheapest ? { noCap: false } : {}) })} label="Lo más barato posible" description="Los platos más baratos, sin repetir" />
       </View>
       <View style={s.marginTop4AlignItemsCenter}>
         <Button variant="quiet" label={d.noCap ? "Poner un tope" : "No quiero poner tope"} onPress={() => set({ noCap: !d.noCap, ...(!d.noCap ? { cheapest: false } : {}) })} />

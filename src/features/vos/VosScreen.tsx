@@ -154,14 +154,13 @@ export function VosScreen() {
       </Section>
 
       <Section title="Sobre Qué Como">
-        {/* The one line that is about safety stays in sight; how it works opens on demand. */}
-        <T v="bodySm" tone="muted" style={s.paddingTop4PaddingBottom8}>
-          Revisá siempre las etiquetas si en casa hay alergias o celiaquía.
-        </T>
         <Disclosure variant="row" label="Cómo funciona" style={s.rowLine}>
           <T v="bodySm" tone="muted">
             Armamos la semana con {recipes.length} recetas de todos los días. Los precios salen de las páginas de cada súper en el momento en que los
             consultás y pueden cambiar.
+          </T>
+          <T v="bodySm" tone="muted" style={s.marginTop6}>
+            Si en casa hay alergias o celiaquía, revisá siempre las etiquetas.
           </T>
           <T v="bodySm" tone="muted" style={s.marginTop6}>
             {NOT_AFFILIATED}
@@ -169,7 +168,7 @@ export function VosScreen() {
         </Disclosure>
         <Credits />
         <Row label="Privacidad" hint="Abre la política de privacidad" onPress={() => router.push("/privacidad")} />
-        {SUPPORT_EMAIL && <Row label="Ayuda y contacto" value={SUPPORT_EMAIL} hint="Abre un mail para escribirnos" onPress={() => writeToUs(SUPPORT_EMAIL!)} />}
+        {SUPPORT_EMAIL && <Row label="Ayuda y contacto" hint="Abre un mail para escribirnos" onPress={() => writeToUs(SUPPORT_EMAIL!)} />}
       </Section>
 
       {/* Always there: a draft, the appearance or a profile set aside after an update are on this phone too. */}
@@ -388,7 +387,7 @@ function Reminders() {
         checked={!!on && !offInSettings}
         onChange={onChange}
         label="Avisos de la semana"
-        description="Qué cocinar cada día, cuándo armar la semana que viene y qué día conviene comprar con tu banco."
+        description="Qué cocinar, cuándo planear y qué día comprar."
       />
       {offInSettings && (
         <View style={s.paddingBottom12Gap4}>
@@ -413,7 +412,7 @@ function UsageData() {
       checked={on}
       onChange={setAnalyticsEnabled}
       label="Compartir datos de uso"
-      description="Datos anónimos de cómo usás la app y de sus errores. Nos ayudan a mejorar Qué Como."
+      description="Anónimos: uso y errores de la app."
     />
   );
 }
@@ -497,7 +496,6 @@ const useStyles = makeStyles((c) => ({
   marginTop6: { marginTop: 6 },
   width128Height128: { width: 128, height: 128 },
   marginTop8: { marginTop: 8 },
-  paddingTop4PaddingBottom8: { paddingTop: 4, paddingBottom: 8 },
   paddingBottom12Gap4: { paddingBottom: 12, gap: 4 },
   paddingVertical12Gap10: { paddingVertical: 12, gap: 10 },
   fill: { flex: 1 },

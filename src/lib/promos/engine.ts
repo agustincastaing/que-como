@@ -294,6 +294,32 @@ export function pickBest(
   return best;
 }
 
+/**
+ * Every day in `window` on which `best` is worth exactly the same (same store, net, way to pay and terms),
+ * earliest first; `best` itself when its day isn't in the window. pickBest gives a tie to the later day, so
+ * without this a promo that runs all week would tell someone standing there today to wait for nothing.
+ * When `today` is worth the same with ANOTHER way to pay, today stands alone, with its own way: the days
+ * aren't joined (the line under them names one way to pay), and nobody waits for the same money.
+ */
+export function bestDays(days: readonly DayPlan[], window: ReadonlySet<string>, best: Option, today?: string): Option[] {
+  const sameWorth = (o: Option) =>
+    o.store === best.store && Math.round(o.net) === Math.round(best.net) && o.settlement === best.settlement && !!o.upTo === !!best.upTo && (o.conditional ?? "") === (best.conditional ?? "");
+  const same = (o: Option) => sameWorth(o) && o.match.method.id === best.match.method.id && o.match.via === best.match.via;
+  if (!window.has(best.day)) return [best];
+  const out: Option[] = [];
+  for (const d of days) {
+    if (!window.has(d.day)) continue;
+    const o = d.day === best.day ? best : d.options.find(same);
+    if (o) out.push(o);
+  }
+  if (today && window.has(today) && !out.some((o) => o.day === today)) {
+    // (As sure as the best one: pickBest may have preferred the later day for being confirmed.)
+    const now = days.find((d) => d.day === today)?.options.find((o) => sameWorth(o) && o.confidence === best.confidence);
+    if (now) return [now];
+  }
+  return out.length ? out.sort((x, y) => (x.day < y.day ? -1 : 1)) : [best];
+}
+
 // ---------------------------------------------------------------------------
 // "Si comprás hoy, te arriesgás a perder unos $X"
 
@@ -490,13 +516,45 @@ export function headlineOption(advice: Pick<Advice, "status" | "best" | "later">
   const option = advice.best ?? advice.later ?? null;
   if (!option) return null;
   const head: Headline = { option, later: !advice.best };
+  const cheaperThan = cheaperThanOwn(advice, option);
+  if (cheaperThan) head.cheaperThan = cheaperThan;
+  return head;
+}
+
+/**
+ * How much less `option` (at another store) ends up costing than the person's own store on that same day,
+ * with whatever promo their store has that day. Undefined at their own store, or when it isn't less.
+ */
+export function cheaperThanOwn(advice: Partial<Pick<Advice, "days" | "own">>, option: Option): Headline["cheaperThan"] {
   const own = advice.own;
   const day = advice.days?.find((d) => d.day === option.day);
-  if (own && own.total > 0 && day && option.store !== own.store) {
-    const amount = ownNet(day, own.store, own.total) - option.net;
-    if (amount > 0) head.cheaperThan = { store: own.store, amount };
-  }
-  return head;
+  if (!own || own.total <= 0 || !day || option.store === own.store) return undefined;
+  const amount = ownNet(day, own.store, own.total) - option.net;
+  return amount > 0 ? { store: own.store, amount } : undefined;
+}
+
+/** More of the list missing at a store than this share, and its total can't be held against the person's own (as cart-compare refuses to). */
+const UNBACKED = 0.2;
+
+/**
+ * What the best-day card leads with: headlineOption, unless that is another store missing too much of the
+ * list, or another store for the next purchase (by then the list is another one). Then the best at the
+ * person's own store over the same days (the shopping window, or the days after it for a «later» headline),
+ * or nothing.
+ */
+export function backedHeadline(
+  advice: Pick<Advice, "status" | "best" | "later" | "days"> & Partial<Pick<Advice, "own">>,
+  win: { window: readonly string[]; days: readonly string[] },
+  own: StoreId,
+  missingAt: (store: StoreId) => number = () => 0,
+  lines = 0,
+): Headline | null {
+  const head = headlineOption(advice);
+  if (!head || head.option.store === own) return head;
+  if (!head.later && (!lines || missingAt(head.option.store) <= lines * UNBACKED)) return head;
+  const window = new Set(win.window);
+  const mine = pickBest(advice.days, head.later ? new Set(win.days.filter((d) => !window.has(d))) : window, { store: own });
+  return mine ? { option: mine, later: head.later } : null;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,40 +1,38 @@
-// "Mejor día para comprar" in Compras: the verdict and
-// the day strip, under the total card (the total itself never changes). Its
+// "Mejor día para comprar" in Compras: the verdict (when to buy, what it is
+// worth, what to pay with), under the total card (the total itself never changes). Its
 // other states: an old feed ("a confirmar", no figures), no wallet yet ("¿Con
 // qué pagás?"), and a wallet with nothing this week.
 
 import { router, useIsFocused } from "expo-router";
-import { Check, ChevronRight, RotateCw, TriangleAlert, Wallet } from "@/components/ui/icons";
+import { ChevronRight, RotateCw, TriangleAlert, Wallet } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
-import { Button, T, Tag, tapHaptic, Tappable } from "@/components/ui";
+import { Button, Joined, JOIN_GAP, T, tapHaptic, Tappable } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { formatArs } from "@/lib/format";
 import {
-  benefitShort,
   cap1,
   dayRef,
-  dayWithDate,
-  laterNote,
   methodPhrase,
   payWith,
   pesosWords,
   quietLine,
+  savingsLine,
   sincePhrase,
   storeShort,
   verdictLines,
+  whenTitle,
   verifiedPhrase,
   weekdayShortWord,
-  weekdayWord,
 } from "@/lib/promos/copy";
 import { dayDate, mondayOf } from "@/lib/calendar";
-import { type DayPlan, type Headline, headlineOption, type Option, quietPromo } from "@/lib/promos/engine";
+import { backedHeadline, bestDays, cheaperThanOwn, type Headline, type Option, quietPromo } from "@/lib/promos/engine";
 import { runsOn, showable } from "@/lib/promos/feed-schema";
 import { refreshPromoFeed, usePromoFeed } from "@/lib/promos/feed";
 import { dismissWalletCard, usePromoLocal } from "@/lib/promos/local";
 import type { StoreId } from "@/lib/types";
-import { DUR, EASE_OUT_EXPO, HIT, makeStyles, PRESS_OPACITY, radius, useColors } from "@/theme";
+import { DUR, EASE_OUT_EXPO, HIT, makeStyles, radius, useColors } from "@/theme";
 import { IssuerMark } from "./IssuerMark";
 import type { ShoppingAdvice } from "./useAdvice";
 
@@ -47,24 +45,31 @@ interface Props {
   stores: StoreId[];
   /** Open the detail of a day (with this option first). */
   onOpen: (day: string, option?: Option | null) => void;
+  /** How many of the list's products a store doesn't have (0 when unknown): a verdict that sends the list there says so, or isn't given. */
+  missingAt?: (store: StoreId) => number;
+  /** How many products the list has. */
+  lines?: number;
 }
 
-/** Each day's bar starts this much after the previous one. */
-const BAR_STAGGER = 40;
+/** What the card leads with (engine.backedHeadline), from what Compras knows of each store's list. */
+export function cardHeadline(sa: ShoppingAdvice, own: StoreId, missingAt: (store: StoreId) => number = () => 0, lines = 0): Headline | null {
+  return backedHeadline(sa.advice, sa.win, own, missingAt, lines);
+}
+
 /** How far the verdict rises as it sets down. */
 const RISE = 10;
 
 /** «Best Day Viewed» already sent, by week and status: once each per app session. */
 const viewedBestDay = new Set<string>();
 
-export function BestDayCard({ sa, stores, onOpen }: Props) {
+export function BestDayCard({ sa, stores, onOpen, missingAt, lines }: Props) {
   const { advice, pending } = sa;
   // The verdict sets down once, the first time it arrives on screen (it was pending with Compras in view):
   // not when Compras opens with it ready, not on a later tab focus or re-render, not after a store switch.
   const focused = useIsFocused();
   const figures = advice.status !== "sin-tarjetas" && advice.status !== "sin-billetera" && advice.status !== "sin-confirmar";
   // Nothing today or tomorrow but a promo later in the strip: that one, with its figure (never "no hay").
-  const head = figures && !pending ? headlineOption(advice) : null;
+  const head = figures && !pending ? cardHeadline(sa, stores[0], missingAt, lines) : null;
   const [arrival, setArrival] = useState<"waiting" | "play" | "done">(pending ? "waiting" : "done");
   if (!pending && arrival === "waiting") setArrival(focused && head ? "play" : "done");
   const shownStatus = advice.status === "sin-tarjetas" || pending ? null : advice.status === "ok" && !head ? "sin-promos" : advice.status;
@@ -82,7 +87,7 @@ export function BestDayCard({ sa, stores, onOpen }: Props) {
   if (pending) return null;
   if (!head) return <NoPromos sa={sa} />;
   // Spent once the verdict has mounted with it (it reads `arrive` in its first render only).
-  return <Verdict sa={sa} head={head} onOpen={onOpen} arrive={arrival === "play"} onArrived={() => setArrival("done")} />;
+  return <Verdict sa={sa} head={head} own={stores[0]} missing={head.option.store === stores[0] ? 0 : (missingAt?.(head.option.store) ?? 0)} onOpen={onOpen} arrive={arrival === "play"} onArrived={() => setArrival("done")} />;
 }
 
 /** 0 → 1 once on mount when `play`, else already 1. Read in the first render only: a later change never replays it. */
@@ -95,7 +100,12 @@ function useArrival(play: boolean, delay = 0) {
   return t;
 }
 
-function Verdict({ sa, head, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; head: Headline; onOpen: (day: string, option?: Option | null) => void; arrive: boolean; onArrived: () => void }) {
+/**
+ * When to buy, what it is worth and what to pay with: three lines, and the whole card opens the sum.
+ * Today being the day shows at a glance (the card fills green); a day that comes after the shopping
+ * window is said as what it is, the next purchase.
+ */
+function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; head: Headline; /** Products of the list the verdict's store doesn't have (another store only). */ missing: number; /** The person's store: the title names a store only when it is another one. */ own: StoreId; onOpen: (day: string, option?: Option | null) => void; arrive: boolean; onArrived: () => void }) {
   const s = useStyles();
   const c = useColors();
   // The set-down: a fade and a 10 pt rise, 480 ms out-expo.
@@ -104,154 +114,73 @@ function Verdict({ sa, head, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; 
     if (arrive) onArrived();
   }, [arrive, onArrived]);
   const setDown = useAnimatedStyle(() => ({ opacity: t.get(), transform: [{ translateY: (1 - t.get()) * RISE }] }));
-  const { advice, issuers, feed, win } = sa;
-  const best = head.option;
-  const verified = verifiedPhrase(feed.generatedAt);
-  const title = `${cap1(dayRef(best.day, win.today))} en ${storeShort(best.store)}, ${methodPhrase(best.match, issuers)}`;
+  const { advice, issuers, win } = sa;
+  // Days worth the same are said together, and today wins among them: nobody waits for nothing.
+  // At another store a day only ties if it comes to exactly the same against the person's own store that day
+  // (their store may have a promo on one of the days): the figure is one, true on every day named and in the sheet it opens.
+  const elsewhere = !!head.cheaperThan;
+  const versus = (o: Option) => cheaperThanOwn(advice, o)?.amount ?? 0;
+  const tied = head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option, win.today);
+  const anchor = tied.find((o) => o.day === win.today) ?? tied[0];
+  const same = elsewhere ? tied.filter((o) => versus(o) > 0 && versus(o) === versus(anchor)) : tied;
+  const days = same.length ? same : [head.option];
+  const isToday = days.some((o) => o.day === win.today);
+  const best = (isToday ? days.find((o) => o.day === win.today) : days[0]) ?? head.option;
+  const cheaperThan = elsewhere ? (cheaperThanOwn(advice, best) ?? head.cheaperThan) : undefined;
+  const where = best.store === own ? "" : ` en ${storeShort(best.store)}`;
+  const title = head.later ? `Para la próxima: ${dayRef(best.day, win.today)}${where}` : whenTitle(days.map((o) => o.day), win.today, where);
   // One saving per card: at another store, what it comes to against the person's own total; at theirs, the promo.
-  const { figure, sub } = verdictLines(head);
-  // The strip follows the verdict's store, so the bars compare like with like (same total). Other
-  // stores' days are in the detail ("También ese día").
-  const strip = advice.days.slice(0, win.days.length).map((d) => ({ ...d, best: d.options.find((o) => o.store === best.store) ?? null }));
-  const max = Math.max(...strip.map((d) => d.best?.savings ?? 0), 1);
-  const inWindow = new Set(win.window);
-  // A strip of one bar and four dashes compares nothing: the title already names the day.
-  const promoDays = strip.filter((d) => d.best).length;
-  const verifiedToday = verified.startsWith("hoy");
-  const footNote = verifiedToday ? (promoDays > 1 ? `En ${storeShort(best.store)}, día por día` : "") : cap1(verified);
+  const lines = verdictLines({ option: best, cheaperThan }, issuers);
+  const figure = lines.figure;
+  const sub = missing > 0 ? `${lines.sub} · en ${storeShort(best.store)} ${missing === 1 ? "falta 1 producto" : `faltan ${missing} productos`}` : lines.sub;
+  // Waiting has a price when today has a smaller promo of its own (same store, so the same total).
+  const now = !isToday && !head.later && !elsewhere ? (advice.days.find((d) => d.day === win.today)?.options.find((o) => o.store === best.store && o.savings > 0) ?? null) : null;
+  // Only what is certain (no «si tenés…»), and with its way to pay when that isn't the card's.
+  const sameWay = !!now && now.match.method.id === best.match.method.id && now.match.via === best.match.via;
+  const todayLine = now && !now.conditional ? `Hoy ${savingsLine(now).toLowerCase()}${sameWay ? "" : ` ${methodPhrase(now.match, issuers)}`}` : null;
+  const spokenFigure = figure.replace(/\$\s?[\d.]+/, pesosWords(cheaperThan?.amount ?? best.savings));
 
   return (
-    <Animated.View style={[s.card, setDown]}>
-      <View style={s.headRow}>
-        <T v="caps" accessibilityRole="header" style={s.fill}>
-          Mejor día para comprar
-        </T>
-        {verifiedToday && <Tag tone="ok" label="Verificado hoy" icon={<Check size={12} strokeWidth={3} color={c.albahacaInk} />} />}
-      </View>
-      <T v="title" style={s.marginTop10}>
-        {title}
-      </T>
-      <T tabular weight="bold" style={s.figure} adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} accessibilityLabel={figure.replace(/\$\s?[\d.]+/, pesosWords(head.cheaperThan?.amount ?? best.savings))}>
-        {figure}
-      </T>
-      <T v="bodySm" tone="muted" tabular style={s.marginTop2}>
-        {sub}
-      </T>
-      {head.later && (
-        <T v="meta" tone="muted" style={s.marginTop4}>
-          {laterNote(win)}
-        </T>
-      )}
-
-      {promoDays > 1 && (
-      <View style={s.strip} accessibilityRole="list" accessibilityLabel={`Ahorro por día en ${storeShort(best.store)}`}>
-        {strip.map((d, i) => (
-          <DayColumn key={d.day} d={d} arrive={arrive} delay={i * BAR_STAGGER} today={win.today} start={win.start} best={d.day === best.day} max={max} usable={inWindow.has(d.day)} issuersText={(o) => `${storeShort(o.store)} ${methodPhrase(o.match, issuers)}`} onPress={() => onOpen(d.day, d.best)} />
-        ))}
-      </View>
-      )}
-
-      <View style={s.footRow}>
-        {/* Nothing to say on the left (verified today, one promo day): the link takes the card's left edge. */}
-        {footNote ? (
-          <T v="meta" tone="muted" style={s.fill}>
-            {footNote}
+    <Animated.View style={setDown}>
+      <Tappable
+        accessibilityRole="button"
+        accessibilityLabel={["Mejor día para comprar", title, spokenFigure, sub, todayLine].filter(Boolean).join(". ")}
+        accessibilityHint={elsewhere ? "Muestra la promo y cómo pasar tu lista" : "Muestra la cuenta"}
+        onPress={() => {
+          tapHaptic();
+          onOpen(best.day, best);
+        }}
+        style={[s.card, isToday && s.cardToday]}
+      >
+        <View style={s.headRow}>
+          <T v="titleLg" style={s.fill}>
+            {title}
           </T>
-        ) : null}
-        <Tappable accessibilityRole="button" onPress={() => onOpen(best.day, best)} hitSlop={8} style={s.link}>
-          {/* At another store the detail is where the list is taken there: the link says what's behind it. */}
-          <T v="bodySm" tone="accent" weight="semibold">
-            {head.cheaperThan ? "Ver la promo" : "Cómo lo calculamos"}
+          <ChevronRight size={20} color={c.inkFaint} />
+        </View>
+        <T tabular weight="bold" style={s.figure} adjustsFontSizeToFit minimumFontScale={0.8} numberOfLines={2}>
+          {figure}
+        </T>
+        {/* Pieces: when the line wraps, no «·» is left at either end of a line. */}
+        <View style={s.sub}>
+          {sub.split(" · ").map((piece, i) => {
+            const text = (
+              <T key={piece} v="bodySm" tone="muted">
+                {piece}
+              </T>
+            );
+            return i === 0 ? text : <Joined key={piece}>{text}</Joined>;
+          })}
+        </View>
+        {todayLine && (
+          <T v="bodySm" tone="muted" tabular style={s.marginTop2}>
+            {todayLine}
           </T>
-          <ChevronRight size={16} color={c.accent} />
-        </Tappable>
-      </View>
-      <MonthNote today={win.today} />
+        )}
+        <MonthNote today={win.today} />
+      </Tappable>
     </Animated.View>
   );
-}
-
-function DayColumn({
-  d,
-  arrive,
-  delay,
-  today,
-  start,
-  best,
-  max,
-  usable,
-  issuersText,
-  onPress,
-}: {
-  d: DayPlan;
-  /** The card is setting down: the bar grows from the baseline, `delay` ms after the card starts. */
-  arrive: boolean;
-  delay: number;
-  today: string;
-  start: string | null;
-  best: boolean;
-  max: number;
-  usable: boolean;
-  issuersText: (o: Option) => string;
-  onPress: () => void;
-}) {
-  const s = useStyles();
-  const c = useColors();
-  const grow = useArrival(arrive, delay);
-  const rise = useAnimatedStyle(() => ({ transform: [{ scaleY: grow.get() }] }));
-  const o = d.best;
-  const min = d.mentions.find((m) => m.why === "minimo");
-  const label = best ? "Mejor" : d.day === today ? "Hoy" : d.day === start ? "Arrancás" : "";
-  const fill = o ? Math.max(0.12, o.savings / max) : 0;
-  const name = cap1(dayWithDate(d.day));
-  const spoken = o
-    ? `${name}: ${o.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${o.upTo ? "hasta " : ""}${pesosWords(o.savings)} en ${issuersText(o)}${o.conditional ? `, ${o.conditional}` : ""}.${best ? " Mejor día." : ""}${usable ? "" : " Después de que arranca tu semana."}`
-    : min
-      ? `${name}: te faltan ${pesosWords(min.shortBy ?? 0)} para el mínimo de ${benefitShort(min.promo)} en ${storeShort(min.store)}.`
-      : `${name}: sin promo para tus medios.`;
-  return (
-    <Tappable
-      accessible
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      accessibilityHint={o ? "Muestra la cuenta" : undefined}
-      disabled={!o && !min}
-      onPress={() => {
-        tapHaptic();
-        onPress();
-      }}
-      style={[s.col, best && s.colBest]}
-      feedback={{ opacity: PRESS_OPACITY, restOpacity: !usable && !best ? 0.5 : 1 }}
-    >
-      <T v="caps" tone={best ? "onCobalt" : "faint"} style={s.dayLabel}>
-        {weekdayShortWord(d.day)} {dayDate(d.day).getDate()}
-      </T>
-      <View style={[s.bar, best && { backgroundColor: c.onCobaltMuted }]}>
-        {o && <Animated.View style={[s.barFill, { height: `${Math.round(fill * 100)}%`, backgroundColor: best ? c.albahaca : c.albahacaTint }, rise]} />}
-      </View>
-      {o ? (
-        <T v="meta" weight="semibold" tabular style={{ color: best ? c.onCobalt : c.albahacaInk }} numberOfLines={1}>
-          {compact(o.savings)}
-        </T>
-      ) : min ? (
-        <T v="label" tone="faint" tabular numberOfLines={1} adjustsFontSizeToFit style={s.strike}>
-          mín.
-        </T>
-      ) : (
-        <T v="label" tone={best ? "onCobalt" : "faint"}>
-          —
-        </T>
-      )}
-      <T v="caps" tone={best ? "onCobalt" : "faint"} style={s.badge}>
-        {label}
-      </T>
-    </Tappable>
-  );
-}
-
-/** "−20 mil", "−900": short enough for seven columns; rounded down, never up. The spoken label has the exact figure. */
-function compact(n: number) {
-  return n >= 1000 ? `−${Math.floor(n / 1000)} mil` : `−${Math.floor(n)}`;
 }
 
 /** Days 1 to 3 of a month: the chains are still publishing. */
@@ -261,7 +190,7 @@ function MonthNote({ today }: { today: string }) {
   if (d.getDate() > 3) return null;
   return (
     <T v="meta" tone="muted" style={s.marginTop8}>
-      Las promos de {MONTH[d.getMonth()]} se están publicando: algunas cadenas todavía no las subieron.
+      Las promos de {MONTH[d.getMonth()]} todavía se están publicando.
     </T>
   );
 }
@@ -298,9 +227,6 @@ function Unconfirmed({ sa }: { sa: ShoppingAdvice }) {
             <View style={s.fill}>
               <T weight="semibold">
                 {days.join(" y ")} · {storeShort(u.store)} · {u.promo.title}
-              </T>
-              <T v="bodySm" tone="muted">
-                A confirmar al pagar
               </T>
             </View>
           </View>
@@ -343,7 +269,7 @@ function WalletCard({ sa, stores }: { sa: ShoppingAdvice; stores: StoreId[] }) {
             ¿Con qué pagás?
           </T>
           <T v="bodySm" tone="muted" style={s.marginTop4}>
-            {n > 0 ? `Esta semana hay ${n === 1 ? "1 promo" : `${n} promos`} online en ${where}. ` : ""}Contanos tus bancos y billeteras y te decimos qué día te conviene comprar.
+            {n > 0 ? `${n === 1 ? "Hay 1 promo" : `Hay ${n} promos`} online esta semana en ${where}. ` : ""}Te decimos qué día te conviene comprar.
           </T>
         </View>
       </View>
@@ -363,6 +289,8 @@ function NoPromos({ sa }: { sa: ShoppingAdvice }) {
   const c = useColors();
   const { feed, issuers, win, wallet, carts, capUsage, reported } = sa;
   const pick = quietPromo({ promos: feed.promos, issuers, wallet, capUsage, carts, strip: win.days, today: win.today, reported });
+  // Nothing to act on for this purchase (no promo, one that still comes out dearer than the person's store, one for the next purchase): no line at all.
+  if (pick.kind === "nada" || pick.kind === "mas-caro" || pick.kind === "proxima") return null;
   const { text, link } = quietLine(pick, issuers, win.today);
   return (
     <View style={s.quiet}>
@@ -380,28 +308,27 @@ function NoPromos({ sa }: { sa: ShoppingAdvice }) {
 }
 
 /**
- * "vie · 20 % · te devuelven $ 9.400": a store's best in the window, for the store picker. For the store the
+ * "viernes con Galicia · hasta $ 9.400 menos": a store's best in the window, for the store picker. For the store the
  * best-day card leads with (`net`), what it comes to instead, a figure to hold against the person's own
  * total: "Jueves con Nación: te sale $ 32.022".
  */
-export function storeBestLine(o: Option | null, issuers: ShoppingAdvice["issuers"], net = false) {
+export function storeBestLine(o: Option | null, issuers: ShoppingAdvice["issuers"], today: string, net = false) {
   if (!o) return null;
-  if (net) return `${cap1(weekdayWord(o.day))} con ${payWith(o.match, issuers)}: te sale ${formatArs(o.net)}`;
-  const back = o.settlement === "reintegro" ? "te devuelven" : "ahorrás";
-  return `${weekdayWord(o.day)} · ${benefitShort(o.applied[0].promo)} con ${payWith(o.match, issuers)} · ${back} ${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
+  // The day as the card says it: «Hoy», «Mañana», «El jueves».
+  const when = cap1(dayRef(o.day, today));
+  if (net) return `${when} con ${payWith(o.match, issuers)}: te sale ${formatArs(o.net)}`;
+  const amount = `${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
+  return `${when} con ${payWith(o.match, issuers)} · ${o.settlement === "reintegro" ? `te devuelven ${amount}` : `${amount} menos`}`;
 }
 
 const useStyles = makeStyles((c) => ({
+  // Today is the day: the one green fill in Compras.
+  cardToday: { backgroundColor: c.albahacaTint, borderColor: c.albahacaTint },
   card: { marginTop: 16, padding: 18, borderRadius: radius.lg, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.enamelRaised },
   quiet: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 4 },
+  sub: { flexDirection: "row", flexWrap: "wrap", columnGap: JOIN_GAP, marginTop: 4 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  figure: { marginTop: 4, fontSize: 30, lineHeight: 34, letterSpacing: -0.9, color: c.albahacaInk },
-  strip: { flexDirection: "row", gap: 2, marginTop: 14, marginHorizontal: -8 },
-  col: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 10, borderRadius: radius.md, minHeight: HIT },
-  colBest: { backgroundColor: c.cobalt },
-  bar: { width: 26, height: 52, borderRadius: 8, backgroundColor: c.enamelSunken, justifyContent: "flex-end", overflow: "hidden" },
-  // Grows from the baseline (scaleY, never height).
-  barFill: { width: "100%", borderRadius: 8, transformOrigin: "bottom" },
+  figure: { marginTop: 6, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: c.albahacaInk },
   footRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, marginBottom: -8 },
   link: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: HIT },
   warn: { flexDirection: "row", gap: 8, marginTop: 12, borderRadius: radius.sm, backgroundColor: c.yemaTint, paddingHorizontal: 12, paddingVertical: 10 },
@@ -409,11 +336,7 @@ const useStyles = makeStyles((c) => ({
   rowLine: { borderTopWidth: 1, borderTopColor: c.line },
   walletIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentTint, alignItems: "center", justifyContent: "center" },
   fill: { flex: 1 },
-  marginTop10: { marginTop: 10 },
   marginTop2: { marginTop: 2 },
-  dayLabel: { letterSpacing: 0.6 },
-  strike: { textDecorationLine: "line-through" },
-  badge: { fontSize: 10, letterSpacing: 0.8, minHeight: 12 },
   marginTop8: { marginTop: 8 },
   flexDirectionRowGap14: { flexDirection: "row", gap: 14 },
   marginTop4: { marginTop: 4 },

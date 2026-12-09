@@ -371,7 +371,6 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
       <OnboardingFooter note={step.footerNote?.(draft, today, now)} label={primaryLabel} onPress={next} disabled={disabled} blockedReason={blockedReason} unchanged={editing && !dirty} shakeStyle={shakeStyle} />
       <StartSheet
         suggestion={startOffer?.suggestion ?? null}
-        endsOn={addDays(isoDay(draftStart(draft)), draft.days - 1)}
         mealsFrom={(from) => mealsPhrase({ meals: draft.meals, days: daysBetween(from, addDays(isoDay(draftStart(draft)), draft.days - 1)) + 1 })}
         issuers={startOffer?.issuers ?? new Map()}
         onConfirm={(start) => {

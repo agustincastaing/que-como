@@ -30,12 +30,13 @@ interface Props {
 export function CartNotices({ short, failed, offline, health, taccCount, onRetry, onRefresh }: Props) {
   const s = useStyles();
   const c = useColors();
-  const partial = !health.down && (health.notFound > 0 || health.errored > 0);
+  // What the store doesn't have is not a warning: it qualifies the total (CartSummary says «2 estimados»).
+  const partial = !health.down && health.errored > 0;
   return (
     <LayoutAnimationConfig skipEntering>
       {failed && (
         <ErrorNotice>
-          No pudimos traer los precios de {short}. Te mostramos precios estimados. <RetryLink tone="tomate" onPress={onRetry} />
+          No pudimos traer los precios de {short}: son estimados. <RetryLink tone="tomate" onPress={onRetry} />
         </ErrorNotice>
       )}
       {offline && (
@@ -48,21 +49,16 @@ export function CartNotices({ short, failed, offline, health, taccCount, onRetry
       )}
       {health.down && !offline && (
         <ErrorNotice>
-No llegamos a {short}: puede ser tu conexión o el súper. Te mostramos precios estimados. <RetryLink tone="tomate" onPress={onRetry} /> o elegí otro súper.
+          {short} no responde: los precios son estimados. <RetryLink tone="tomate" onPress={onRetry} />
         </ErrorNotice>
       )}
       {(partial || taccCount > 0) && (
         <Animated.View entering={SHOW} exiting={HIDE} style={[s.notice, s.warn]}>
-          {taccCount > 0 && <WarnLine>{taccCount === 1 ? "1 producto sin confirmar como sin TACC" : `${taccCount} productos sin confirmar como sin TACC`}. Fijate el logo al comprar.</WarnLine>}
-          {!health.down && health.notFound > 0 && (
-            <WarnLine>
-              {health.notFound === 1 ? "1 producto" : `${health.notFound} productos`} que {short} no tiene: los sumamos con precio estimado.
-            </WarnLine>
-          )}
+          {/* The legend of the mark on each row; what to do about it is in the product's sheet. */}
+          {taccCount > 0 && <WarnLine>{taccCount === 1 ? "1 producto sin confirmar como sin TACC" : `${taccCount} productos sin confirmar como sin TACC`}</WarnLine>}
           {!health.down && health.errored > 0 && (
             <WarnLine>
-              {health.errored === 1 ? `1 producto que no pudimos consultar en ${short}: lo sumamos` : `${health.errored} productos que no pudimos consultar en ${short}: los sumamos`}
-              {" con precio estimado y volvemos a probar en un rato. "}
+              {health.errored === 1 ? "1 precio no llegó. " : `${health.errored} precios no llegaron. `}
               <RetryLink tone="yema" onPress={onRetry} />
             </WarnLine>
           )}
