@@ -512,7 +512,7 @@ describe("PR #23 review", () => {
   it("#2 the quiet line never names a promo this cart can't use", () => {
     // Coto priced at $ 62.400; MODO 25 % on Tuesday from $ 150.000: says the minimum and what's missing.
     const big = promo({ stores: ["coto"], weekdays: [2], benefit: { type: "porcentaje", pct: 25 }, minPurchase: 150000 });
-    expect(quiet([big], [coto])).toEqual({ text: "En Coto: martes 25 % con MODO · desde $\u00a0150.000 · te faltan $\u00a087.600.", link: "Mis medios" });
+    expect(quiet([big], [coto])).toEqual({ text: "En Coto, martes 25 % con MODO: te faltan $\u00a087.600 para el mínimo.", link: "Mis medios" });
 
     // A monthly cap already used up: nothing to say about it.
     const capped = promo({ stores: ["coto"], weekdays: [2], caps: [{ amount: 10000, period: "mes", per: "persona" }] });

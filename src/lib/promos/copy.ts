@@ -158,7 +158,10 @@ export function quietLine(pick: QuietPick, issuers: ReadonlyMap<string, Issuer>,
   const medios = (text: string) => ({ text, link: "Mis medios" as const });
   switch (pick.kind) {
     case "minimo":
-      return medios(`${promoAt(pick.store, pick.promo, pick.match, issuers)} · te faltan ${formatArs(pick.shortBy)}.`);
+      // One sentence, no «·» to hang when it wraps; the minimum itself is implied by what's missing to reach it.
+      return medios(
+        `En ${storeShort(pick.store)}, ${lower1(storeLine(pick.promo, pick.match, issuers).split(" · ")[0])}${pick.match.conditional ? `, ${pick.match.conditional}` : ""}: te faltan ${formatArs(pick.shortBy)} para el mínimo.`,
+      );
     case "sin-precio":
       return medios(`${promoAt(pick.store, pick.promo, pick.match, issuers)}.`);
     case "proxima":
