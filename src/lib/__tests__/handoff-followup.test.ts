@@ -19,6 +19,7 @@ import {
   clearSent,
   leftInCart,
   noteSent,
+  sentAmounts,
 } from "@/lib/handoff-followup";
 import { isMidTask } from "@/lib/mid-task";
 
@@ -216,11 +217,12 @@ describe("Coto", () => {
 });
 
 describe("what a cart link already put in the store's cart", () => {
-  const limon = { sku: "1", name: "Limón" };
-  const papa = { sku: "2", name: "Papa" };
+  const limon = { sku: "1", name: "Limón", qty: 2 };
+  const papa = { sku: "2", name: "Papa", qty: 1 };
 
   it("names what left the list since, until it's bought", () => {
     noteSent("carrefour", [limon, papa]);
+    expect(sentAmounts("carrefour")).toEqual({ 1: 2, 2: 1 });
     expect(leftInCart("carrefour", [limon, papa])).toEqual([]);
     expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
     expect(leftInCart("dia", [papa])).toEqual([]);

@@ -399,7 +399,7 @@ function AtHomeRow({ line, joined, onAtHome, onHaveAll }: { line: DisplayLine; /
 
 /** The products of the list that go into the store's cart, by sku. */
 export const sentProducts = (lines: readonly DisplayLine[]) =>
-  lines.flatMap((l) => (l.resolved?.status === "ok" && l.resolved.product ? [{ sku: l.resolved.product.skuId, name: displayName(l) }] : []));
+  lines.flatMap((l) => (l.resolved?.status === "ok" && l.resolved.product ? [{ sku: l.resolved.product.skuId, name: displayName(l), qty: l.resolved.qty ?? 1 }] : []));
 
 export interface HandoffProps {
   open: boolean;

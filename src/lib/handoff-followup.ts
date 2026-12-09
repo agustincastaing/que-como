@@ -151,31 +151,38 @@ export function currentFollowUp(): Handoff | null {
 }
 
 // ---------------------------------------------------------------------------
-// What a cart link already put in each store's cart. The link can only add: a product that left the list since is
-// still in there, and the person has to take it out. In memory, like the question: it covers sending the list again
-// while shopping, not a cart left for days.
+// What we already put in each store's cart, so sending the list again can deal with what it no longer has. A cart link
+// can only add: the person has to take it out, and is told. Loading from inside the site (cencosud.ts) takes it out.
+// In memory, like the question: it covers sending the list again while shopping, not a cart left for days.
 
-const sent = new Map<StoreId, Map<string, string>>();
+const sent = new Map<StoreId, Map<string, SentProduct>>();
 
-interface SentProduct {
+export interface SentProduct {
   sku: string;
   name: string;
+  /** Cart units. */
+  qty: number;
 }
 
 /** The list was sent to the store's cart. */
 export function noteSent(store: StoreId, products: readonly SentProduct[]) {
-  const all = sent.get(store) ?? new Map<string, string>();
-  for (const p of products) all.set(p.sku, p.name);
+  const all = sent.get(store) ?? new Map<string, SentProduct>();
+  for (const p of products) all.set(p.sku, p);
   sent.set(store, all);
 }
 
 /** Names of the products sent before that the list no longer has. */
 export function leftInCart(store: StoreId, products: readonly SentProduct[]): string[] {
   const now = new Set(products.map((p) => p.sku));
-  return [...(sent.get(store) ?? [])].filter(([sku]) => !now.has(sku)).map(([, name]) => name);
+  return [...(sent.get(store) ?? [])].filter(([sku]) => !now.has(sku)).map(([, p]) => p.name);
 }
 
-/** The person bought it: the next cart starts empty. */
+/** The amounts we put in, per sku. */
+export function sentAmounts(store: StoreId): Record<string, number> {
+  return Object.fromEntries([...(sent.get(store) ?? [])].map(([sku, p]) => [sku, p.qty]));
+}
+
+/** The person bought it, or the cart holds another list now. */
 export function clearSent(store: StoreId) {
   sent.delete(store);
 }

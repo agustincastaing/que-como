@@ -19,6 +19,7 @@ import type { ShouldStartLoadRequest, WebViewNavigation, WebViewOpenWindowEvent 
 import { Button, IconButton, notifyHaptic, T } from "@/components/ui";
 import { markSentToStore } from "@/lib/analytics/props";
 import { cotoPrivate } from "@/lib/coto-session";
+import { clearSent, noteSent, sentAmounts } from "@/lib/handoff-followup";
 import { holdMidTask } from "@/lib/mid-task";
 import { parseCartMessage, type StoreCartItem, type StoreSite } from "@/lib/stores/site";
 import { DUR, EASE_STANDARD, makeStyles, radius, useColors } from "@/theme";
@@ -166,11 +167,17 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
 
   const start = (base = from) => {
     if (!onSite || nav.loading || running) return;
+    if (host !== site.host) {
+      // On the store's checkout: the list loads from its main site, so go back there first.
+      setPhase({ kind: "idle" });
+      web.current?.injectJavaScript(`location.href=${JSON.stringify(site.home)};true;`);
+      return;
+    }
     runId.current = newId();
     run.current = { base, done: 0, added: 0, failed: [] };
     setPhase({ kind: "running", done: 0 });
     armWatchdog();
-    web.current?.injectJavaScript(site.load(items.slice(base), runId.current));
+    web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentAmounts(site.id)));
   };
 
   /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
@@ -179,10 +186,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     setFrom(0);
     setAdded(0);
     setFailed([]);
-    if (host === site.host) return start(0);
-    // On the store's checkout: the list loads from its main site, so go back there first.
-    setPhase({ kind: "idle" });
-    web.current?.injectJavaScript(`location.href=${JSON.stringify(site.home)};true;`);
+    start(0);
   };
 
   const finish = (addedNow: number, failedNow: string[]) => {
@@ -195,6 +199,8 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     setFrom(total);
     setPhase({ kind: "done" });
     if (allAdded > 0) {
+      clearSent(site.id);
+      noteSent(site.id, items.map((i) => ({ sku: i.skuId, name: i.name, qty: i.qty })));
       lastLoadedKey = listKey(site, items);
       markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
     }
@@ -382,7 +388,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
       )}
 
       <View style={[s.dock, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <DockNote site={site} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />
+        <DockNote site={site} closingEmpties={privateStore === true} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />
         {phase.kind === "done" ? (
           <>
             <View style={s.row}>
@@ -423,7 +429,7 @@ function ProgressBar({ progress }: { progress: number }) {
   return <Animated.View style={[s.progress, fill]} />;
 }
 
-function DockNote({ site, phase, loggedIn, added, failed, total, loadedBefore }: { site: StoreSite; phase: Phase; loggedIn: boolean | null; added: number; failed: string[]; total: number; loadedBefore: boolean }) {
+function DockNote({ site, closingEmpties, phase, loggedIn, added, failed, total, loadedBefore }: { site: StoreSite; /** The private session holds the cart, and ends with this screen. */ closingEmpties: boolean; phase: Phase; loggedIn: boolean | null; added: number; failed: string[]; total: number; loadedBefore: boolean }) {
   const s = useStyles();
   const c = useColors();
   const { short } = site;
@@ -447,6 +453,7 @@ function DockNote({ site, phase, loggedIn, added, failed, total, loadedBefore }:
         {added > 0 && !site.needsLogin && (
           <T v="bodySm" tone="muted">
             Para pagar, abrí el carrito y tocá «Comprar ahora»: {short} te pide tu cuenta. Si al entrar lo ves vacío, cargalo de nuevo.
+            {closingEmpties ? " Pagá antes de cerrar esta pantalla: si salís, el carrito se pierde." : ""}
           </T>
         )}
       </View>

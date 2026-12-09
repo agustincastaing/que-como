@@ -136,6 +136,8 @@ describe("relevance: trap words and wrong products", () => {
     ["quinoa", "Quinoa Gallo Fácil Con Champiñones 240 G", "quinoa"],
     ["leche-coco", "Bombón Bon O Bon Crema De Coco 270 G", "crema de coco"],
     ["harina-000", "Harina leudante Blancaflor 1 kg.", "harina de trigo 000"],
+    ["papa", "Papas A La Crema Coto", "papa x kg"],
+    ["papa", "Papas Noisette Coto", "papa x kg"],
     // Meat in a dish a vegetarian home may be eating.
     ["ravioles-ricota", "Ravioles Jamón y Ricota Dia 500 Gr.", "ravioles de ricota"],
     ["ravioles-ricota", "Ravioles Aliada De Pollo Y Verdura 1 Kg", "ravioles de ricota"],
@@ -154,6 +156,7 @@ describe("relevance: trap words and wrong products", () => {
     const verdeo = (aisle: string) => relevance(ing("cebolla-verdeo"), product("Cebolla de verdeo La Parmesana 15 g", 949, { aisle }), "cebolla de verdeo");
     expect(verdeo("Almacén › Condimentos y Especias › Especias")).toBe(0);
     expect(verdeo("Frescos › Verduras")).toBeGreaterThan(0.45);
+    expect(verdeo("Frutas y Verduras › Especias y Hierbas Aromáticas")).toBeGreaterThan(0.45);
   });
 
   it("meat the ingredient itself is still matches", () => {

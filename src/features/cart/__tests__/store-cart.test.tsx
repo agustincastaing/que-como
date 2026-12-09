@@ -8,6 +8,7 @@ import { Alert, type AlertButton } from "react-native";
 import { createRoot, type Root } from "test-renderer";
 import { getState, hydrateAppState, resetAppStateForTests, setState } from "@/lib/app-state";
 import { catalog } from "@/lib/catalog";
+import { markCotoPrivate } from "@/lib/coto-session";
 import { resetFollowUp } from "@/lib/handoff-followup";
 import { generatePlan } from "@/lib/planner";
 import { resetReminderOffer } from "@/lib/reminder-offer";
@@ -143,6 +144,24 @@ describe("Jumbo, Disco and Vea", () => {
     await report({ type: "done", added: 5, total: 5, failed: [] });
     await press(root, "Listo");
     expect(closed).toEqual([{ added: 5, failed: [], pending: [], remaining: [] }]);
+    act(() => root.unmount());
+  });
+
+  it("the private session, whose cart ends with the screen, says to pay before closing it", async () => {
+    await markCotoPrivate();
+    const { root } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
+    await press(root, "Cargar 5 productos");
+    await report({ type: "done", added: 5, total: 5, failed: [] });
+    expect(JSON.stringify(root.container.toJSON())).toContain("Pagá antes de cerrar esta pantalla");
+    act(() => root.unmount());
+  });
+
+  it("on the store's checkout, loading goes back to its main site first", async () => {
+    const { root } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: "https://checkout.jumbo.com.ar/", canGoBack: true, loading: false }));
+    await press(root, "Cargar 5 productos");
+    expect(mockWeb.scripts.at(-1)).toBe('location.href="https://www.jumbo.com.ar/";true;');
     act(() => root.unmount());
   });
 

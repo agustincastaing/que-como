@@ -7,8 +7,8 @@ import type { StoreCartItem } from "../site";
 
 type Row = { id: string; quantity: number; availability: string };
 
-/** The site: a cart, the most of each sku it lets in (default: any amount) and the page's storage. */
-function page(cart: Row[] = [], { max = {}, fail = false, storage = {} }: { max?: Record<string, number>; fail?: boolean; storage?: Record<string, string> } = {}) {
+/** The site: a cart, and the most of each sku it lets in (default: any amount). */
+function page(cart: Row[] = [], { max = {}, fail = false }: { max?: Record<string, number>; fail?: boolean } = {}) {
   const calls: string[] = [];
   const fetch = async (url: string, init?: { method: string; body?: string }) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
@@ -26,14 +26,13 @@ function page(cart: Row[] = [], { max = {}, fail = false, storage = {} }: { max?
       }
     return { ok: true, status: 200, json: async () => ({ orderFormId: "of1", items: cart.map((r) => ({ ...r })) }) };
   };
-  const localStorage = { getItem: (k: string) => storage[k] ?? null, setItem: (k: string, v: string) => void (storage[k] = v) };
   return {
     calls,
     cart: () => cart.map((r) => [r.id, r.quantity]),
-    async load(items: StoreCartItem[], hostname = "www.jumbo.com.ar") {
+    async load(items: StoreCartItem[], before: Record<string, number> = {}, hostname = "www.jumbo.com.ar") {
       const posted: Record<string, unknown>[] = [];
       const window = { ReactNativeWebView: { postMessage: (m: string) => posted.push(JSON.parse(m)) } };
-      vm.runInNewContext(buildCencosudInjection("jumbo", items, "r1"), { window, location: { hostname }, fetch, localStorage, JSON, Array, String, Error });
+      vm.runInNewContext(buildCencosudInjection("jumbo", items, "r1", before), { window, location: { hostname }, fetch, JSON, Array, String, Error });
       await new Promise((r) => setTimeout(r, 10));
       return posted;
     },
@@ -52,10 +51,17 @@ it("puts the list in the site's cart and reports what is in it", async () => {
 it("loading again sets the amounts and takes out what left the list, never what the person added", async () => {
   const p = page([{ id: "own", quantity: 1, availability: "available" }]);
   await p.load([item("1", 2), item("limon")]);
-  await p.load([item("1", 3)]);
+  await p.load([item("1", 3)], { "1": 2, limon: 1 });
   expect(p.cart()).toEqual([["own", 1], ["1", 3]]);
-  await p.load([item("1", 1)]);
+  await p.load([item("1", 1)], { "1": 3 });
   expect(p.cart()).toEqual([["own", 1], ["1", 1]]);
+});
+
+it("an amount the person set on the site is theirs: neither lowered nor taken out", async () => {
+  // Six milks of their own before the first load, and four limones where we had put one.
+  const p = page([{ id: "leche", quantity: 6, availability: "available" }, { id: "limon", quantity: 4, availability: "available" }]);
+  expect(await p.load([item("leche", 2)], { limon: 1 })).toEqual([expect.objectContaining({ type: "done", added: 1 })]);
+  expect(p.cart()).toEqual([["leche", 6], ["limon", 4]]);
 });
 
 it("says what the store didn't take, and what it took less of", async () => {
@@ -70,7 +76,7 @@ it("a cart that doesn't answer is an error, not a loaded cart", async () => {
 
 it("never runs off the chain's own page", async () => {
   const p = page();
-  expect(await p.load([item("1")], "www.jumbo.com.ar.evil.example")).toEqual([{ qc: "r1", type: "wrong-host" }]);
+  expect(await p.load([item("1")], {}, "www.jumbo.com.ar.evil.example")).toEqual([{ qc: "r1", type: "wrong-host" }]);
   expect(p.calls).toEqual([]);
 });
 

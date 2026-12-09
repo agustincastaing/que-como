@@ -31,8 +31,11 @@ export interface StoreSite {
   /** An https page on the store's own hosts: the only place our scripts run and messages come from. */
   isOwn: (url: string | undefined) => boolean;
   navigation: (req: SiteNavRequest) => SiteNavDecision;
-  /** The script that loads `items`, reporting with CartMessages tagged `runId`. */
-  load: (items: StoreCartItem[], runId: string) => string;
+  /**
+   * The script that loads `items`, reporting with CartMessages tagged `runId`. `before`: what we loaded last time, in
+   * cart units per sku, for a store where the new list can replace it.
+   */
+  load: (items: StoreCartItem[], runId: string, before: Record<string, number>) => string;
   /** The script that tells whether the person is logged in, when loading needs it. */
   probe?: (runId: string) => string;
   /** Run once the cart is loaded, so the page shows it. */
