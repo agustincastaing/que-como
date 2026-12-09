@@ -321,9 +321,9 @@ function CartScreen({ app }: { app: AppState }) {
   // In the store picker: each compared store's best promo day this week.
   const promoLine = (id: StoreId) =>
     verdictElsewhere && verdict && id === verdict.option.store
-      ? storeBestLine(verdict.option, sa.issuers, true)
+      ? storeBestLine(verdict.option, sa.issuers, sa.win.today, true)
       : sa.advice.status === "ok"
-        ? storeBestLine(pickBest(sa.advice.days, promoWindow, { store: id }), sa.issuers)
+        ? storeBestLine(pickBest(sa.advice.days, promoWindow, { store: id }), sa.issuers, sa.win.today)
         : null;
   const dimmedFor = (id: string) => !!focusSet && !focusSet.has(id);
 

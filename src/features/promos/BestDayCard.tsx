@@ -25,7 +25,6 @@ import {
   whenTitle,
   verifiedPhrase,
   weekdayShortWord,
-  weekdayWord,
 } from "@/lib/promos/copy";
 import { dayDate, mondayOf } from "@/lib/calendar";
 import { bestDays, cheaperThanOwn, type Headline, headlineOption, type Option, pickBest, quietPromo } from "@/lib/promos/engine";
@@ -323,11 +322,13 @@ function NoPromos({ sa }: { sa: ShoppingAdvice }) {
  * best-day card leads with (`net`), what it comes to instead, a figure to hold against the person's own
  * total: "Jueves con Nación: te sale $ 32.022".
  */
-export function storeBestLine(o: Option | null, issuers: ShoppingAdvice["issuers"], net = false) {
+export function storeBestLine(o: Option | null, issuers: ShoppingAdvice["issuers"], today: string, net = false) {
   if (!o) return null;
-  if (net) return `${cap1(weekdayWord(o.day))} con ${payWith(o.match, issuers)}: te sale ${formatArs(o.net)}`;
+  // The day as the card says it: «Hoy», «Mañana», «El jueves».
+  const when = cap1(dayRef(o.day, today));
+  if (net) return `${when} con ${payWith(o.match, issuers)}: te sale ${formatArs(o.net)}`;
   const amount = `${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
-  return `${cap1(weekdayWord(o.day))} con ${payWith(o.match, issuers)} · ${o.settlement === "reintegro" ? `te devuelven ${amount}` : `${amount} menos`}`;
+  return `${when} con ${payWith(o.match, issuers)} · ${o.settlement === "reintegro" ? `te devuelven ${amount}` : `${amount} menos`}`;
 }
 
 const useStyles = makeStyles((c) => ({

@@ -140,7 +140,7 @@ function Body({ plan, shown, versus, issuers, onPick, onUsed, onReport }: { vers
                   {o.store === shown?.store ? "" : ` en ${storeShort(o.store)}`}
                 </T>
                 {/* Only when it adds the card or a condition to the title's «con Provincia». */}
-                {(methodPhrase(o.match, issuers) !== `con ${payWith(o.match, issuers)}` || !!o.conditional) && (
+                {(methodPhrase(o.match, issuers).replace(/^con la /, "con ") !== `con ${payWith(o.match, issuers)}` || !!o.conditional) && (
                   <T v="meta" tone="muted">
                     {[cap1(methodPhrase(o.match, issuers)), o.conditional].filter(Boolean).join(" · ")}
                   </T>
@@ -312,7 +312,7 @@ function MentionRow({ m }: { m: Mention }) {
   const s = useStyles();
   const text =
     m.why === "cuotas"
-      ? `${m.promo.title} en ${storeShort(m.store)}: no baja el total, no la sumamos al ahorro.`
+      ? `${m.promo.title} en ${storeShort(m.store)}: no bajan el total.`
       : m.why === "baja"
         ? `${m.promo.title} en ${storeShort(m.store)}: sin confirmar, no la contamos.`
         : m.why === "minimo"

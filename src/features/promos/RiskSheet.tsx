@@ -48,12 +48,12 @@ function Body({ risk, issuers, start, today }: { risk: Risk; issuers: ReadonlyMa
   const { best, today: now, total } = risk;
   const back = (o: typeof best) => `${o.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
   const wait = daysBetween(today, best.day);
-  const note = start && best.day <= start ? `${wait === 1 ? "Es mañana" : `Te faltan ${wait === 2 ? "dos" : wait === 3 ? "tres" : wait} días`}. Igual llegás: arrancás el ${weekdayWord(start)}.` : null;
+  const note = start && best.day <= start ? `${wait === 1 ? "" : `Te faltan ${wait === 2 ? "dos" : wait === 3 ? "tres" : wait} días. `}Igual llegás: arrancás el ${weekdayWord(start)}.` : null;
   return (
     <View>
       <View style={s.box}>
         <Row title={`Hoy, ${storeName(risk.best.store)}`} value={formatArs(now?.net ?? total)} sub={now ? `${cap1(methodPhrase(now.match, issuers))} · ${back(now)}` : "Sin promo para tus medios"} />
-        <Row title={`${cap1(weekdayWord(best.day))}, ${storeName(best.store)}`} value={formatArs(best.net)} sub={`${cap1(methodPhrase(best.match, issuers))} · ${back(best)}`} good first={false} />
+        <Row title={`${cap1(dayRef(best.day, today))}, ${storeName(best.store)}`} value={formatArs(best.net)} sub={`${cap1(methodPhrase(best.match, issuers))} · ${back(best)}`} good first={false} />
       </View>
       {note && (
         <T v="bodySm" tone="muted" style={s.marginTop12}>
