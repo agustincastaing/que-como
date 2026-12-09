@@ -77,7 +77,7 @@ export function PaymentMethodsSheet({ open, onClose, app }: { open: boolean; onC
   const footer = <Button label={wallet?.status === "completo" ? "Agregar o cambiar" : "Elegir mis medios de pago"} icon={wallet?.status === "completo" ? <PlusIcon /> : undefined} onPress={edit} />;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Medios de pago" footer={footer}>
+    <Sheet fit open={open} onClose={onClose} title="Medios de pago" footer={footer}>
       {/* What this is for. That it stays on this phone is said where it is asked (the payment step) and in Privacidad. */}
       {!wallet || wallet.status === "salteado" ? (
         <T style={s.marginTop4}>Contanos con qué pagás y te decimos qué día te conviene comprar.</T>

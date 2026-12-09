@@ -154,16 +154,13 @@ export function VosScreen() {
       </Section>
 
       <Section title="Sobre Qué Como">
-        {/* The one line that is about safety stays in sight; how it works opens on demand. */}
-        {!!p?.avoidAllergens.length && (
-          <T v="bodySm" tone="muted" style={s.paddingTop4PaddingBottom8}>
-            Revisá siempre las etiquetas.
-          </T>
-        )}
         <Disclosure variant="row" label="Cómo funciona" style={s.rowLine}>
           <T v="bodySm" tone="muted">
             Armamos la semana con {recipes.length} recetas de todos los días. Los precios salen de las páginas de cada súper en el momento en que los
             consultás y pueden cambiar.
+          </T>
+          <T v="bodySm" tone="muted" style={s.marginTop6}>
+            Si en casa hay alergias o celiaquía, revisá siempre las etiquetas.
           </T>
           <T v="bodySm" tone="muted" style={s.marginTop6}>
             {NOT_AFFILIATED}
@@ -499,7 +496,6 @@ const useStyles = makeStyles((c) => ({
   marginTop6: { marginTop: 6 },
   width128Height128: { width: 128, height: 128 },
   marginTop8: { marginTop: 8 },
-  paddingTop4PaddingBottom8: { paddingTop: 4, paddingBottom: 8 },
   paddingBottom12Gap4: { paddingBottom: 12, gap: 4 },
   paddingVertical12Gap10: { paddingVertical: 12, gap: 10 },
   fill: { flex: 1 },

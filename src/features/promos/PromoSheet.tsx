@@ -17,7 +17,7 @@ import {
   capsPhrase,
   dayLong,
   exclusionLabel,
-  methodPhrase,
+  methodPhrase, payWith,
   optionTitle,
   pesosWords,
   sourcesPhrase,
@@ -136,12 +136,15 @@ function Body({ plan, shown, versus, issuers, onPick, onUsed, onReport }: { vers
             >
               <View style={s.fill}>
                 <T v="bodySm" weight="semibold">
-                  {optionTitle(o, issuers)} en {storeShort(o.store)}
+                  {optionTitle(o, issuers)}
+                  {o.store === shown?.store ? "" : ` en ${storeShort(o.store)}`}
                 </T>
-                <T v="meta" tone="muted">
-                  {cap1(methodPhrase(o.match, issuers))}
-                  {o.conditional ? ` · ${o.conditional}` : ""}
-                </T>
+                {/* Only when it adds the card or a condition to the title's «con Provincia». */}
+                {(methodPhrase(o.match, issuers) !== `con ${payWith(o.match, issuers)}` || !!o.conditional) && (
+                  <T v="meta" tone="muted">
+                    {[cap1(methodPhrase(o.match, issuers)), o.conditional].filter(Boolean).join(" · ")}
+                  </T>
+                )}
               </View>
               <T v="bodySm" weight="semibold" tone="albahaca" tabular>
                 −{formatArs(o.savings)}
@@ -258,7 +261,7 @@ function Detail({ o, versus, issuers, onUsed }: { o: Option; versus: { store: St
           style={s.legal}
         >
           <T v="bodySm" tone="accent" weight="semibold">
-            Ver legales en {host}
+            Ver legales
           </T>
           <ExternalLink size={16} color={c.accent} />
         </Tappable>

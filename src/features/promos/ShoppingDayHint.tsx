@@ -9,7 +9,7 @@ import { T, Tappable } from "@/components/ui";
 import type { AppState } from "@/lib/app-state";
 import type { CartView } from "@/lib/cart-client";
 import { formatArs } from "@/lib/format";
-import { methodPhrase, payWith, pesosWords, storeShort, whenTitle } from "@/lib/promos/copy";
+import { cap1, daysPhrase, methodPhrase, payWith, pesosWords, storeShort } from "@/lib/promos/copy";
 import { bestDays, pickBest } from "@/lib/promos/engine";
 import { makeStyles, radius, useColors } from "@/theme";
 import { useShoppingAdvice } from "./useAdvice";
@@ -24,7 +24,8 @@ export function ShoppingDayHint({ app, cart }: { app: AppState; cart: CartView }
   // The store is on the total right above: named only when the promo is at another one.
   // The same day(s) as the card in Compras: days worth the same are said together, today first.
   const window = new Set(sa.win.window);
-  const title = whenTitle(bestDays(sa.advice.days, window, best).map((o) => o.day), sa.win.today, best.store === app.store ? "" : ` en ${storeShort(best.store)}`);
+  // A fact, not an order: Semana only knows the person's own store, and Compras may advise another one.
+  const title = `${cap1(daysPhrase(bestDays(sa.advice.days, window, best).map((o) => o.day), sa.win.today))} hay promo en ${storeShort(best.store)}`;
   // The same figure as the card in Compras, to the peso.
   const amount = best.savings;
   const how = `${best.settlement === "reintegro" ? "Te devuelven" : "Ahorrás"} ${best.upTo ? "hasta " : ""}`;

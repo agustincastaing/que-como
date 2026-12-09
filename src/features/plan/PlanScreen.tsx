@@ -218,7 +218,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
             <Info size={18} color={c.inkMuted} style={s.marginTop2} />
             <View style={s.fill}>
               <T v="bodySm" tone="muted">
-                {distinct} {distinct === 1 ? "receta" : "recetas"} para {cooked.length} comidas: algunas se repiten.{" "}
+                Algunas recetas se repiten.{" "}
                 <T v="bodySm" tone="accent" weight="semibold" style={s.underline} accessibilityRole="link" accessibilityLabel={narrowedBy.label} onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)}>
                   Revisar
                 </T>

@@ -60,11 +60,6 @@ function Body({ risk, issuers, start, today }: { risk: Risk; issuers: ReadonlyMa
           {note}
         </T>
       )}
-      {best.settlement === "reintegro" && (
-        <T v="meta" tone="faint" style={s.marginTop12}>
-          Te lo devuelven después de pagar.
-        </T>
-      )}
     </View>
   );
 }

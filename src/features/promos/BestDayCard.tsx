@@ -14,6 +14,7 @@ import { formatArs } from "@/lib/format";
 import {
   cap1,
   dayRef,
+  methodPhrase,
   payWith,
   pesosWords,
   quietLine,
@@ -142,7 +143,9 @@ function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: Sh
   const sub = missing > 0 ? `${lines.sub} · no tiene ${missing === 1 ? "1 producto" : `${missing} productos`}` : lines.sub;
   // Waiting has a price when today has a smaller promo of its own (same store, so the same total).
   const now = !isToday && !head.later && !elsewhere ? (advice.days.find((d) => d.day === win.today)?.options.find((o) => o.store === best.store && o.savings > 0) ?? null) : null;
-  const todayLine = now ? `Hoy ${savingsLine(now).toLowerCase()}.` : null;
+  // Only what is certain (no «si tenés…»), and with its way to pay when that isn't the card's.
+  const sameWay = !!now && now.match.method.id === best.match.method.id && now.match.via === best.match.via;
+  const todayLine = now && !now.conditional ? `Hoy ${savingsLine(now).toLowerCase()}${sameWay ? "" : ` ${methodPhrase(now.match, issuers)}`}` : null;
   const spokenFigure = figure.replace(/\$\s?[\d.]+/, pesosWords(cheaperThan?.amount ?? best.savings));
 
   return (

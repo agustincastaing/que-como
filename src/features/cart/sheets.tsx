@@ -519,7 +519,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
 
   const missingNote = missing.length > 0 && (
     <Warn>
-      {missing.length === 1 ? "No va 1" : `No van ${missing.length}`}: {missing.join(", ")}.
+      {missing.length === 1 ? "No va 1 producto" : `No van ${missing.length} productos`}: {missing.join(", ")}.
     </Warn>
   );
 
