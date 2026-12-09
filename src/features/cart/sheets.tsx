@@ -156,9 +156,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
   const row = (p: StoreProduct, label: string, isCurrent: boolean, first: boolean) => {
     // The manual search isn't filtered like our own pick: a name that says "trigo" is said plainly to a celiac household.
     const gluten = celiac && saysGluten(p.name);
-    // A brand the name already says isn't said again.
-    const brand = cleanBrand(p.brand);
-    const meta = [brand && !cleanName(p.name).toLowerCase().includes(brand.toLowerCase()) ? brand : null, p.unitPrice ? `${formatArs(p.unitPrice)}/${p.unit === "un" ? "u" : p.unit}` : null].filter(Boolean).join(" · ");
+    const meta = [brandIfNew(p), p.unitPrice ? `${formatArs(p.unitPrice)}/${p.unit === "un" ? "u" : p.unit}` : null].filter(Boolean).join(" · ");
     return (
       <Tappable
         key={p.skuId}
@@ -204,7 +202,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
               {cleanName(current.name)}
             </T>
             <T v="bodySm" tone="muted" style={s.marginTop4}>
-              {[cleanBrand(current.brand), packLabel(line), usedByPhrase(line.usedBy)].filter(Boolean).join(" · ")}
+              {[brandIfNew(current), packLabel(line), usedByPhrase(line.usedBy)].filter(Boolean).join(" · ")}
             </T>
           </View>
         </View>
@@ -394,6 +392,12 @@ function AtHomeRow({ line, joined, onAtHome, onHaveAll }: { line: DisplayLine; /
       <Button variant="link" label="Tengo todo" onPress={onHaveAll} hitSlop={8} style={s.flush} />
     </>
   );
+}
+
+/** The product's brand, unless its name already says it. */
+function brandIfNew(p: StoreProduct) {
+  const brand = cleanBrand(p.brand);
+  return brand && !cleanName(p.name).toLowerCase().includes(brand.toLowerCase()) ? brand : null;
 }
 
 // ---------------------------------------------------------------------------

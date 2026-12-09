@@ -1,5 +1,5 @@
 import snapshot from "./fixtures/promos-feed.json";
-import { cap1, daysPhrase, methodPhrase, optionTitle, promoCountLine, promoNotification, quietLine, reminderFor, savingsLine, storeLine, storePromoLine, verdictLines, weekdaysPhrase } from "@/lib/promos/copy";
+import { cap1, daysPhrase, methodPhrase, optionTitle, promoCountLine, promoNotification, quietLine, reminderFor, savingsLine, storeLine, storePromoLine, verdictLines, weekdaysPhrase, whenTitle } from "@/lib/promos/copy";
 import { addDays, dayRange, promoDay } from "@/lib/calendar";
 import { advise, bestDays, capKey, headlineOption, pickBest, planDays, PROMO_STEP_DAYS, promoSummary, promosFor, quietPromo, riskOf, type StoreCart, storeHighlight } from "@/lib/promos/engine";
 import { sanitizeFeed } from "@/lib/promos/feed-schema";
@@ -501,6 +501,10 @@ describe("PR #23 review", () => {
     expect(daysPhrase(bestDays(c.days, window, c.best!).map((o) => o.day), SUN)).toBe("el jueves");
     expect(daysPhrase(["2026-11-03", "2026-11-05"], SUN)).toBe("el martes o el jueves");
     expect(daysPhrase(["2026-11-03", "2026-11-04", "2026-11-05"], SUN)).toBe("el martes");
+    // Only today is an order; another day is a comparison, never "don't buy today".
+    expect(whenTitle([SUN, "2026-11-02"], SUN)).toBe("Comprá hoy o mañana");
+    expect(whenTitle(["2026-11-02"], SUN)).toBe("Conviene más mañana");
+    expect(whenTitle(["2026-11-05"], SUN, " en Día")).toBe("Conviene más el jueves en Día");
     // A day after the window stands alone.
     expect(bestDays(a.days, new Set([SUN]), { ...a.best!, day: "2026-11-05" })).toHaveLength(1);
   });

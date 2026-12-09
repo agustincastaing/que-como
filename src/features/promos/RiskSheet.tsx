@@ -8,7 +8,7 @@ import { Bell } from "@/components/ui/icons";
 import { View } from "react-native";
 import { Button, Sheet, T } from "@/components/ui";
 import { formatArs } from "@/lib/format";
-import { cap1, methodPhrase, reminderFor, storeName, weekdayWord } from "@/lib/promos/copy";
+import { cap1, dayRef, methodPhrase, reminderFor, storeName, weekdayWord } from "@/lib/promos/copy";
 import { daysBetween } from "@/lib/calendar";
 import type { Risk } from "@/lib/promos/engine";
 import type { Issuer } from "@/lib/promos/types";
@@ -37,7 +37,7 @@ export function RiskSheet({ risk, issuers, start, today, onRemind, onProceed, on
     </View>
   ) : undefined;
   return (
-    <Sheet fit open={!!risk} onClose={onClose} title={risk ? `El ${weekdayWord(risk.best.day)} te sale ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)} menos` : ""} footer={footer}>
+    <Sheet fit open={!!risk} onClose={onClose} title={risk ? `${cap1(dayRef(risk.best.day, today))} te sale ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)} menos` : ""} footer={footer}>
       {risk && <Body risk={risk} issuers={issuers} start={start} today={today} />}
     </Sheet>
   );

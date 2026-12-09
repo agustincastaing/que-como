@@ -41,12 +41,14 @@ interface Props {
   plan: DayPlan | null;
   /** The option shown first (the day's best, or the one tapped). */
   option: Option | null;
+  /** For `option` at another store: how much less it comes to than the person's own store that day (the card's figure). */
+  versus?: { store: StoreId; amount: number } | null;
   issuers: ReadonlyMap<string, Issuer>;
   ownStore: StoreId;
   onClose: () => void;
 }
 
-export function PromoSheet({ plan, option, issuers, ownStore, onClose }: Props) {
+export function PromoSheet({ plan, option, versus, issuers, ownStore, onClose }: Props) {
   const s = useStyles();
   const [picked, setPicked] = useState<Option | null>(null);
   const shown = picked && plan?.options.includes(picked) ? picked : (option ?? plan?.best ?? null);
@@ -92,7 +94,7 @@ export function PromoSheet({ plan, option, issuers, ownStore, onClose }: Props) 
   const hasFooter = !!shown && (elsewhere || !!usedLabel);
   return (
     <Sheet open={!!plan} onClose={close} title={shown ? optionTitle(shown, issuers) : "Sin promo ese día"} footer={hasFooter ? footer : undefined}>
-      {plan && <Body plan={plan} shown={shown} issuers={issuers} onPick={setPicked} onReport={shown ? () => report(shown, close) : null} onUsed={elsewhere && usedLabel && shown ? { label: usedLabel, run: () => markCapUsed(shown, close) } : null} />}
+      {plan && <Body plan={plan} shown={shown} versus={shown === option ? (versus ?? null) : null} issuers={issuers} onPick={setPicked} onReport={shown ? () => report(shown, close) : null} onUsed={elsewhere && usedLabel && shown ? { label: usedLabel, run: () => markCapUsed(shown, close) } : null} />}
     </Sheet>
   );
 }
@@ -102,7 +104,7 @@ function FlagIcon() {
   return <Flag size={18} color={c.inkMuted} />;
 }
 
-function Body({ plan, shown, issuers, onPick, onUsed, onReport }: { /** The rare way out, at the end of the sheet: not pinned over its content. */ onReport: (() => void) | null; plan: DayPlan; shown: Option | null; issuers: ReadonlyMap<string, Issuer>; onPick: (o: Option) => void; onUsed: { label: string; run: () => void } | null }) {
+function Body({ plan, shown, versus, issuers, onPick, onUsed, onReport }: { versus: { store: StoreId; amount: number } | null; /** The rare way out, at the end of the sheet: not pinned over its content. */ onReport: (() => void) | null; plan: DayPlan; shown: Option | null; issuers: ReadonlyMap<string, Issuer>; onPick: (o: Option) => void; onUsed: { label: string; run: () => void } | null }) {
   const s = useStyles();
   // One line per store, bank and promo: two cards of the same bank paying the same promo are the same option.
   const sig = (o: Option) => `${o.store}|${o.match.method.issuer}|${o.match.via ?? ""}|${o.applied.map((a) => a.promo.id).join("+")}`;
@@ -114,7 +116,7 @@ function Body({ plan, shown, issuers, onPick, onUsed, onReport }: { /** The rare
         {dayLong(plan.day)}
         {shown ? ` · ${storeShort(shown.store)} online` : ""}
       </T>
-      {shown ? <Detail o={shown} issuers={issuers} onUsed={onUsed} /> : <T tone="muted" style={s.marginTop12}>Ese día no hay promos online que podamos contar para tus medios.</T>}
+      {shown ? <Detail o={shown} versus={versus} issuers={issuers} onUsed={onUsed} /> : <T tone="muted" style={s.marginTop12}>Ese día no hay promos online que podamos contar para tus medios.</T>}
 
       {(others.length > 0 || plan.mentions.length > 0) && (
         <View style={s.marginTop24}>
@@ -159,7 +161,7 @@ function Body({ plan, shown, issuers, onPick, onUsed, onReport }: { /** The rare
 /** "Tope $8.000" in the feed's own words → "Tope $ 8.000", as every other figure in the app. */
 const spacedPesos = (line: string) => line.replace(/\$(\d)/g, "$\u00a0$1");
 
-function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string, Issuer>; onUsed: { label: string; run: () => void } | null }) {
+function Detail({ o, versus, issuers, onUsed }: { o: Option; versus: { store: StoreId; amount: number } | null; issuers: ReadonlyMap<string, Issuer>; onUsed: { label: string; run: () => void } | null }) {
   const s = useStyles();
   const c = useColors();
   const main = o.applied[0].promo;
@@ -208,6 +210,8 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
           );
         })}
         <SumRow label="Te sale" value={formatArs(o.net)} strong />
+        {/* The figure the card led with, where the sum that backs it is. */}
+        {versus && <SumRow label={`Menos que en ${storeShort(versus.store)}`} value={`${o.upTo ? "hasta " : ""}${formatArs(versus.amount)}`} muted />}
       </View>
 
       {/* The rare case, kept within reach but quiet: it must not compete with the sheet's one action. */}

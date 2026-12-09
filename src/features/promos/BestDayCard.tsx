@@ -16,18 +16,18 @@ import {
   dayRef,
   payWith,
   pesosWords,
-  daysPhrase,
   quietLine,
   savingsLine,
   sincePhrase,
   storeShort,
   verdictLines,
+  whenTitle,
   verifiedPhrase,
   weekdayShortWord,
   weekdayWord,
 } from "@/lib/promos/copy";
 import { dayDate, mondayOf } from "@/lib/calendar";
-import { bestDays, type Headline, headlineOption, type Option, quietPromo } from "@/lib/promos/engine";
+import { bestDays, cheaperThanOwn, type Headline, headlineOption, type Option, pickBest, quietPromo } from "@/lib/promos/engine";
 import { runsOn, showable } from "@/lib/promos/feed-schema";
 import { refreshPromoFeed, usePromoFeed } from "@/lib/promos/feed";
 import { dismissWalletCard, usePromoLocal } from "@/lib/promos/local";
@@ -45,6 +45,24 @@ interface Props {
   stores: StoreId[];
   /** Open the detail of a day (with this option first). */
   onOpen: (day: string, option?: Option | null) => void;
+  /** How many of the list's products a store doesn't have (0 when unknown): a verdict that sends the list there says so, or isn't given. */
+  missingAt?: (store: StoreId) => number;
+  /** How many products the list has. */
+  lines?: number;
+}
+
+/** More of the list missing at a store than this share, and its total can't be held against the person's own (as cart-compare refuses to). */
+const UNBACKED = 0.2;
+
+/**
+ * What the card leads with: headlineOption, unless that is another store missing too much of the list.
+ * Then the best at the person's own store, or nothing.
+ */
+export function cardHeadline(sa: ShoppingAdvice, own: StoreId, missingAt: (store: StoreId) => number = () => 0, lines = 0): Headline | null {
+  const head = headlineOption(sa.advice);
+  if (!head || head.option.store === own || !lines || missingAt(head.option.store) <= lines * UNBACKED) return head;
+  const mine = pickBest(sa.advice.days, new Set(sa.win.window), { store: own });
+  return mine ? { option: mine, later: false } : null;
 }
 
 /** How far the verdict rises as it sets down. */
@@ -53,14 +71,14 @@ const RISE = 10;
 /** «Best Day Viewed» already sent, by week and status: once each per app session. */
 const viewedBestDay = new Set<string>();
 
-export function BestDayCard({ sa, stores, onOpen }: Props) {
+export function BestDayCard({ sa, stores, onOpen, missingAt, lines }: Props) {
   const { advice, pending } = sa;
   // The verdict sets down once, the first time it arrives on screen (it was pending with Compras in view):
   // not when Compras opens with it ready, not on a later tab focus or re-render, not after a store switch.
   const focused = useIsFocused();
   const figures = advice.status !== "sin-tarjetas" && advice.status !== "sin-billetera" && advice.status !== "sin-confirmar";
   // Nothing today or tomorrow but a promo later in the strip: that one, with its figure (never "no hay").
-  const head = figures && !pending ? headlineOption(advice) : null;
+  const head = figures && !pending ? cardHeadline(sa, stores[0], missingAt, lines) : null;
   const [arrival, setArrival] = useState<"waiting" | "play" | "done">(pending ? "waiting" : "done");
   if (!pending && arrival === "waiting") setArrival(focused && head ? "play" : "done");
   const shownStatus = advice.status === "sin-tarjetas" || pending ? null : advice.status === "ok" && !head ? "sin-promos" : advice.status;
@@ -78,7 +96,7 @@ export function BestDayCard({ sa, stores, onOpen }: Props) {
   if (pending) return null;
   if (!head) return <NoPromos sa={sa} />;
   // Spent once the verdict has mounted with it (it reads `arrive` in its first render only).
-  return <Verdict sa={sa} head={head} own={stores[0]} onOpen={onOpen} arrive={arrival === "play"} onArrived={() => setArrival("done")} />;
+  return <Verdict sa={sa} head={head} own={stores[0]} missing={head.option.store === stores[0] ? 0 : (missingAt?.(head.option.store) ?? 0)} onOpen={onOpen} arrive={arrival === "play"} onArrived={() => setArrival("done")} />;
 }
 
 /** 0 → 1 once on mount when `play`, else already 1. Read in the first render only: a later change never replays it. */
@@ -96,7 +114,7 @@ function useArrival(play: boolean, delay = 0) {
  * Today being the day shows at a glance (the card fills green); a day that comes after the shopping
  * window is said as what it is, the next purchase.
  */
-function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; head: Headline; /** The person's store: the title names a store only when it is another one. */ own: StoreId; onOpen: (day: string, option?: Option | null) => void; arrive: boolean; onArrived: () => void }) {
+function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; head: Headline; /** Products of the list the verdict's store doesn't have (another store only). */ missing: number; /** The person's store: the title names a store only when it is another one. */ own: StoreId; onOpen: (day: string, option?: Option | null) => void; arrive: boolean; onArrived: () => void }) {
   const s = useStyles();
   const c = useColors();
   // The set-down: a fade and a 10 pt rise, 480 ms out-expo.
@@ -107,24 +125,32 @@ function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdv
   const setDown = useAnimatedStyle(() => ({ opacity: t.get(), transform: [{ translateY: (1 - t.get()) * RISE }] }));
   const { advice, issuers, win } = sa;
   // Days worth the same are said together, and today wins among them: nobody waits for nothing.
-  const tied = head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option);
-  const isToday = tied.some((o) => o.day === win.today);
-  const best = (isToday ? tied.find((o) => o.day === win.today) : tied[0]) ?? head.option;
+  // At another store a day only ties if it still comes out cheaper than the person's own store that day
+  // (their store may have a promo on one of the days), and the figure is the smallest of them: true on every day named.
+  const elsewhere = !!head.cheaperThan;
+  const versus = (o: Option) => cheaperThanOwn(advice, o);
+  const tied = (head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option)).filter((o) => !elsewhere || !!versus(o));
+  const days = tied.length ? tied : [head.option];
+  const isToday = days.some((o) => o.day === win.today);
+  const best = (isToday ? days.find((o) => o.day === win.today) : days[0]) ?? head.option;
+  const cheaperThan = elsewhere ? days.map((o) => versus(o) ?? head.cheaperThan!).reduce((a, b) => (b.amount < a.amount ? b : a)) : undefined;
   const where = best.store === own ? "" : ` en ${storeShort(best.store)}`;
-  const title = head.later ? `Para la próxima: ${dayRef(best.day, win.today)}${where}` : `Comprá ${daysPhrase(tied.map((o) => o.day), win.today)}${where}`;
+  const title = head.later ? `Para la próxima: ${dayRef(best.day, win.today)}${where}` : whenTitle(days.map((o) => o.day), win.today, where);
   // One saving per card: at another store, what it comes to against the person's own total; at theirs, the promo.
-  const { figure, sub } = verdictLines({ option: best, cheaperThan: head.cheaperThan }, issuers);
+  const lines = verdictLines({ option: best, cheaperThan }, issuers);
+  const figure = lines.figure;
+  const sub = missing > 0 ? `${lines.sub} · no tiene ${missing === 1 ? "1 producto" : `${missing} productos`}` : lines.sub;
   // Waiting has a price when today has a smaller promo of its own (same store, so the same total).
-  const now = !isToday && !head.later && !head.cheaperThan ? (advice.days.find((d) => d.day === win.today)?.options.find((o) => o.store === best.store && o.savings > 0) ?? null) : null;
+  const now = !isToday && !head.later && !elsewhere ? (advice.days.find((d) => d.day === win.today)?.options.find((o) => o.store === best.store && o.savings > 0) ?? null) : null;
   const todayLine = now ? `Hoy ${savingsLine(now).toLowerCase()}.` : null;
-  const spokenFigure = figure.replace(/\$\s?[\d.]+/, pesosWords(head.cheaperThan?.amount ?? best.savings));
+  const spokenFigure = figure.replace(/\$\s?[\d.]+/, pesosWords(cheaperThan?.amount ?? best.savings));
 
   return (
     <Animated.View style={setDown}>
       <Tappable
         accessibilityRole="button"
         accessibilityLabel={["Mejor día para comprar", title, spokenFigure, sub, todayLine].filter(Boolean).join(". ")}
-        accessibilityHint={head.cheaperThan ? "Muestra la promo y cómo pasar tu lista" : "Muestra la cuenta"}
+        accessibilityHint={elsewhere ? "Muestra la promo y cómo pasar tu lista" : "Muestra la cuenta"}
         onPress={() => {
           tapHaptic();
           onOpen(best.day, best);
@@ -137,7 +163,7 @@ function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdv
           </T>
           <ChevronRight size={20} color={c.inkFaint} />
         </View>
-        <T tabular weight="bold" style={s.figure} adjustsFontSizeToFit minimumFontScale={0.8} numberOfLines={1}>
+        <T tabular weight="bold" style={s.figure} adjustsFontSizeToFit minimumFontScale={0.8} numberOfLines={2}>
           {figure}
         </T>
         <T v="bodySm" tone="muted" style={s.marginTop4}>
@@ -260,8 +286,8 @@ function NoPromos({ sa }: { sa: ShoppingAdvice }) {
   const c = useColors();
   const { feed, issuers, win, wallet, carts, capUsage, reported } = sa;
   const pick = quietPromo({ promos: feed.promos, issuers, wallet, capUsage, carts, strip: win.days, today: win.today, reported });
-  // Nothing to act on (no promo, or one that still comes out dearer than the person's store): no line at all.
-  if (pick.kind === "nada" || pick.kind === "mas-caro") return null;
+  // Nothing to act on for this purchase (no promo, one that still comes out dearer than the person's store, one for the next purchase): no line at all.
+  if (pick.kind === "nada" || pick.kind === "mas-caro" || pick.kind === "proxima") return null;
   const { text, link } = quietLine(pick, issuers, win.today);
   return (
     <View style={s.quiet}>

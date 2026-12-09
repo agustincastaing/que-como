@@ -109,7 +109,7 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
   const copyButton = (variant?: "secondary") => (
     <Button
       variant={variant}
-      fullWidth={!!variant}
+      fullWidth
       label={missing.length ? "Copiar lo que falta" : "Copiar la lista"}
       icon={<Copy size={18} color={variant ? c.ink : c.onCobalt} />}
       onPress={copy}

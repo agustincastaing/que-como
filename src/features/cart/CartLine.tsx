@@ -115,10 +115,10 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
           </T>
           {(!!meta || unconfirmed) && (
             <T v="meta" tone="faint" numberOfLines={1} style={s.marginTop2}>
-              {/* Unconfirmed sin TACC: the mark leads the line under the name (never cut, and the names stay aligned). */}
+              {/* Unconfirmed sin TACC: the mark and its two words lead the line under the name (never cut, the names stay aligned, and it reads without the notice above in sight). */}
               {unconfirmed && (
                 <>
-                  <TriangleAlert size={12} color={c.yemaInk} />{" "}
+                  <TriangleAlert size={12} color={c.yemaInk} /> ¿Sin TACC?{meta ? " · " : ""}
                 </>
               )}
               {meta}

@@ -191,15 +191,27 @@ export function daysPhrase(days: readonly string[], today: string) {
 }
 
 /**
+ * The verdict's first line. Only today is an order («Comprá hoy»); another day is a comparison («Conviene
+ * más mañana»), so nobody reads it as "don't buy today" with tonight's dinner still to cook.
+ */
+export function whenTitle(days: readonly string[], today: string, where = "") {
+  return `${days.includes(today) ? "Comprá" : "Conviene más"} ${daysPhrase(days, today)}${where}`;
+}
+
+/**
  * The card's figure and the line under it. At another store the figure is the one that compares with the
  * person's own total ("$ 3.754 menos que en Coto"); at their own store it is the promo itself ("Ahorrás
  * hasta $ 2.161"). One saving per card, never two, and "hasta" whenever a cap makes it an upper bound.
- * The line under it: what to pay with, its condition, and that a refund comes later.
+ * The line under it: what to pay with and its condition.
  */
 export function verdictLines({ option: o, cheaperThan }: Pick<Headline, "option" | "cheaperThan">, issuers: ReadonlyMap<string, Issuer>) {
-  const sub = [`${cap1(methodPhrase(o.match, issuers))}${o.conditional ? `, ${o.conditional}` : ""}`, o.settlement === "reintegro" ? "te lo devuelven después" : null].filter(Boolean).join(" · ");
-  if (cheaperThan) return { figure: `${o.upTo ? "Hasta " : ""}${formatArs(cheaperThan.amount)} menos que en ${storeShort(cheaperThan.store)}`, sub };
-  return { figure: savingsLine(o), sub };
+  const how = `${cap1(methodPhrase(o.match, issuers))}${o.conditional ? `, ${o.conditional}` : ""}`;
+  // «Te devuelven $ X» already says it comes back later; against another store's total it has to be said.
+  if (!cheaperThan) return { figure: savingsLine(o), sub: how };
+  return {
+    figure: `${o.upTo ? "Hasta " : ""}${formatArs(cheaperThan.amount)} menos que en ${storeShort(cheaperThan.store)}`,
+    sub: o.settlement === "reintegro" ? `${how} · te lo devuelven después` : how,
+  };
 }
 
 /** "Te devuelven $ 21.840" / "Ahorrás hasta $ 9.000". */

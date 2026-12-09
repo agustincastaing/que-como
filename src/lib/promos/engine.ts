@@ -514,13 +514,21 @@ export function headlineOption(advice: Pick<Advice, "status" | "best" | "later">
   const option = advice.best ?? advice.later ?? null;
   if (!option) return null;
   const head: Headline = { option, later: !advice.best };
+  const cheaperThan = cheaperThanOwn(advice, option);
+  if (cheaperThan) head.cheaperThan = cheaperThan;
+  return head;
+}
+
+/**
+ * How much less `option` (at another store) ends up costing than the person's own store on that same day,
+ * with whatever promo their store has that day. Undefined at their own store, or when it isn't less.
+ */
+export function cheaperThanOwn(advice: Partial<Pick<Advice, "days" | "own">>, option: Option): Headline["cheaperThan"] {
   const own = advice.own;
   const day = advice.days?.find((d) => d.day === option.day);
-  if (own && own.total > 0 && day && option.store !== own.store) {
-    const amount = ownNet(day, own.store, own.total) - option.net;
-    if (amount > 0) head.cheaperThan = { store: own.store, amount };
-  }
-  return head;
+  if (!own || own.total <= 0 || !day || option.store === own.store) return undefined;
+  const amount = ownNet(day, own.store, own.total) - option.net;
+  return amount > 0 ? { store: own.store, amount } : undefined;
 }
 
 // ---------------------------------------------------------------------------

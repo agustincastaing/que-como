@@ -1,7 +1,7 @@
 import { X } from "./icons";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import Animated, { Easing, LayoutAnimationConfig, ReduceMotion, SlideInDown, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { type SharedValue, Easing, LayoutAnimationConfig, ReduceMotion, SlideInDown, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DUR, makeStyles, radius, useColors } from "@/theme";
 import { IconButton } from "./Button";
@@ -125,6 +125,23 @@ const RISE = SlideInDown.duration(DUR.setDown).easing(Easing.out(Easing.cubic)).
 /** Dragged down past this (or flicked), the short sheet closes. */
 const DRAG_CLOSE = 72;
 
+/** The pan that pulls the short sheet down: it follows the finger, and past DRAG_CLOSE (or flicked) it closes. */
+function dragToClose(drag: SharedValue<number>, close: () => void) {
+  const wants = (_: unknown, g: { dx: number; dy: number }) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx);
+  const back = () => drag.set(withTiming(0, { duration: DUR.press }));
+  // Capture: a downward drag that starts on a button or a row is still the card's.
+  return PanResponder.create({
+    onMoveShouldSetPanResponder: wants,
+    onMoveShouldSetPanResponderCapture: wants,
+    onPanResponderMove: (_, g) => drag.set(Math.max(0, g.dy)),
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > DRAG_CLOSE || g.vy > 0.9) close();
+      else back();
+    },
+    onPanResponderTerminate: back,
+  }).panHandlers;
+}
+
 /** The short sheet: a card on the bottom edge, as tall as its content, the page dimmed behind it. */
 function FitBody({ onClose, title, children, footer }: Content & { onClose: () => void }) {
   const s = useStyles();
@@ -134,43 +151,54 @@ function FitBody({ onClose, title, children, footer }: Content & { onClose: () =
   const { height } = useWindowDimensions();
   const drag = useSharedValue(0);
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() }] }));
-  // The grabber and the title pull the card down, like the page sheet. (PanResponder: gestures inside a Modal need no root view.)
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-        onPanResponderMove: (_, g) => drag.set(Math.max(0, g.dy)),
-        onPanResponderRelease: (_, g) => {
-          if (g.dy > DRAG_CLOSE || g.vy > 0.9) onClose();
-          else drag.set(withTiming(0, { duration: DUR.press }));
-        },
-        onPanResponderTerminate: () => drag.set(withTiming(0, { duration: DUR.press })),
-      }),
-    [drag, onClose],
+  // Content taller than the card scrolls; then only the title pulls the card down. Otherwise the whole card does,
+  // like the page sheet (nothing in it scrolls, so a swipe down anywhere can only mean "close").
+  const [box, setBox] = useState(0);
+  const [content, setContent] = useState(0);
+  const scrolls = content > box + 1;
+  // Made once per opening, so a re-render mid-drag (prices arriving) can't reset the gesture. Pulled far enough,
+  // it asks to close; the effect closes with the latest onClose.
+  const [pulled, setPulled] = useState(false);
+  const [handlers] = useState(() => dragToClose(drag, () => setPulled(true)));
+  useEffect(() => {
+    if (pulled) onClose();
+  }, [pulled, onClose]);
+  const pan = { panHandlers: handlers };
+  const head = (
+    <View {...(scrolls ? pan.panHandlers : null)}>
+      <View style={s.grabber} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+      <View style={s.head}>
+        <T v="titleLg" accessibilityRole="header" style={s.fill}>
+          {title}
+        </T>
+        <IconButton label="Cerrar" bare onPress={onClose} style={s.marginRightNeg8}>
+          <X size={22} color={c.inkMuted} />
+        </IconButton>
+      </View>
+    </View>
   );
   return (
     <View style={s.fitRoot}>
       <Pressable style={[s.scrim, { backgroundColor: c.scrim }]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" />
-      <Animated.View entering={RISE} style={[s.fitCard, { maxHeight: height - insets.top - 24 }, dragStyle]} accessibilityViewIsModal>
-        <View {...pan.panHandlers}>
-          <View style={s.grabber} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-          <View style={s.head}>
-            <T v="titleLg" accessibilityRole="header" style={s.fill}>
-              {title}
-            </T>
-            <IconButton label="Cerrar" bare onPress={onClose} style={s.marginRightNeg8}>
-              <X size={22} color={c.inkMuted} />
-            </IconButton>
-          </View>
-        </View>
+      <Animated.View entering={RISE} style={[s.fitCard, { maxHeight: height - insets.top - 24 }, dragStyle]} onAccessibilityEscape={onClose} {...(scrolls ? null : pan.panHandlers)}>
+        {head}
         {/* Shrinks to its content; scrolls only when that is taller than the screen allows. */}
-        <ScrollView style={s.fitScroll} contentContainerStyle={footer ? s.body : [s.body, { paddingBottom: Math.max(bottom, 16) + 8 }]} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+        <ScrollView
+          style={s.fitScroll}
+          contentContainerStyle={footer ? s.body : [s.body, { paddingBottom: Math.max(bottom, 16) + 8 }]}
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={scrolls}
+          alwaysBounceVertical={false}
+          onLayout={(e) => setBox(e.nativeEvent.layout.height)}
+          onContentSizeChange={(_, h) => setContent(h)}
+        >
           {children}
         </ScrollView>
         {footer && <View style={[s.footer, { paddingBottom: Math.max(bottom, 16) }]}>{footer}</View>}
       </Animated.View>
+      {/* Over the card's action when it has one, as in the page sheet. */}
       <LayoutAnimationConfig skipEntering>
-        <Toaster bottomOffset={16} />
+        <Toaster bottomOffset={footer ? 96 : 16} />
       </LayoutAnimationConfig>
     </View>
   );
