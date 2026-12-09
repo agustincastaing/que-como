@@ -78,11 +78,11 @@
     "notes": "Corn-on-the-cob, potato and meat stew in a bowl; visual match to locro."
   },
   "humita-en-olla": {
-    "author": "Max Griss",
+    "author": "Jhoel Rojas",
     "license": "Pexels License",
-    "sourceUrl": "https://www.pexels.com/photo/a-mouthwatering-corn-soup-6693174/",
+    "sourceUrl": "https://www.pexels.com/photo/cream-in-a-cup-17861363/",
     "match": "close",
-    "notes": "Creamy corn chowder with corn kernels and croutons; stand-in for creamy corn stew."
+    "notes": "Thick yellow vegetable cream in a clay pot, stand-in for humita: no bread. Cropped, brightened and warmed."
   },
   "estofado-de-carne": {
     "author": "IARA MELO",
@@ -249,11 +249,11 @@
     "match": "exact"
   },
   "polenta-con-salsa": {
-    "author": "Costin Cerednicenco",
+    "author": "Gonzalo Acuña",
     "license": "Pexels License",
-    "sourceUrl": "https://www.pexels.com/photo/delicious-romanian-cuisine-with-polenta-and-beef-29716501/",
+    "sourceUrl": "https://www.pexels.com/photo/woman-hand-over-bowl-with-food-17375425/",
     "match": "close",
-    "notes": "Polenta rounds with meat stew in sauce, cream/cheese sauce and tomatoes (mămăligă-style plate)."
+    "notes": "Polenta with melted cheese and a herb sauce in a clay pot; no tomato sauce in sight. Vegetarian. Cropped."
   },
   "risotto-de-hongos": {
     "author": "Cristian Mihaila",
@@ -293,18 +293,18 @@
     "notes": "Veggie burgers in paper wraps with dip; legume patty not confirmed as lentil."
   },
   "curry-de-garbanzos": {
-    "author": "Filipp Romanovski",
+    "author": "Anca",
     "license": "Pexels License",
-    "sourceUrl": "https://www.pexels.com/photo/curry-soup-in-bowl-17902961/",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-cooked-rice-with-assorted-stewed-vegetables-7189415/",
     "match": "close",
-    "notes": "Chickpea, chard and potato curry-style stew with rice on the side."
+    "notes": "Chickpea curry with tomato and broccoli, with rice: vegan, no seeds or nuts. Brightened."
   },
   "bowl-de-quinoa": {
-    "author": "Matthew Baxter",
+    "author": "Farhad Ibrahimzade",
     "license": "Pexels License",
-    "sourceUrl": "https://www.pexels.com/photo/colorful-bowl-with-egg-and-vegetables-36071503/",
+    "sourceUrl": "https://www.pexels.com/photo/person-holding-spoon-with-food-in-blue-ceramic-bowl-5713741/",
     "match": "close",
-    "notes": "Roasted sweet potato, mushroom and quinoa bowl topped with a fried egg."
+    "notes": "Quinoa, roasted chickpeas and sweet potato, broccoli and spinach: vegan, no egg, seeds or nuts. Cropped."
   },
   "salteado-de-tofu": {
     "author": "Todra Payne",
