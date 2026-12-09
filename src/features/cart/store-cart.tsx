@@ -16,7 +16,7 @@ import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewNavigation, WebViewOpenWindowEvent } from "react-native-webview/lib/WebViewTypes";
-import { Button, IconButton, notifyHaptic, T } from "@/components/ui";
+import { useBottomInset, Button, IconButton, notifyHaptic, T } from "@/components/ui";
 import { markSentToStore } from "@/lib/analytics/props";
 import { cotoPrivate } from "@/lib/coto-session";
 import { sentAmounts, setSent } from "@/lib/handoff-followup";
@@ -96,6 +96,8 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   const c = useColors();
   const { short } = site;
   const insets = useSafeAreaInsets();
+  // The window's own home-indicator gap: opened from a tab, the screen's inset also counts the tab bar this screen covers.
+  const bottom = useBottomInset();
   const web = useRef<WebViewHandle>(null);
   const runId = useRef(newId());
   const probeId = useRef(newId());
@@ -404,7 +406,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
         />
       )}
 
-      <View style={[s.dock, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[s.dock, { paddingBottom: Math.max(bottom, 16) }]}>
         {!compact && <DockNote site={site} closingEmpties={privateStore === true} extra={extra} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />}
         {compact ? (
           <View style={s.row}>

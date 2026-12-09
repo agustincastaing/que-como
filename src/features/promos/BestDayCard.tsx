@@ -8,7 +8,7 @@ import { ChevronRight, RotateCw, TriangleAlert, Wallet } from "@/components/ui/i
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
-import { Button, T, tapHaptic, Tappable } from "@/components/ui";
+import { Button, Joined, JOIN_GAP, T, tapHaptic, Tappable } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { formatArs } from "@/lib/format";
 import {
@@ -56,12 +56,15 @@ interface Props {
 const UNBACKED = 0.2;
 
 /**
- * What the card leads with: headlineOption, unless that is another store missing too much of the list.
- * Then the best at the person's own store, or nothing.
+ * What the card leads with: headlineOption, unless that is another store missing too much of the list, or
+ * another store for the next purchase (by then the list is another one). Then the best at the person's own
+ * store, or nothing.
  */
 export function cardHeadline(sa: ShoppingAdvice, own: StoreId, missingAt: (store: StoreId) => number = () => 0, lines = 0): Headline | null {
   const head = headlineOption(sa.advice);
-  if (!head || head.option.store === own || !lines || missingAt(head.option.store) <= lines * UNBACKED) return head;
+  if (!head || head.option.store === own) return head;
+  // Another store leads for this purchase only, and only with enough of the list to hold its total against the person's own.
+  if (!head.later && (!lines || missingAt(head.option.store) <= lines * UNBACKED)) return head;
   const mine = pickBest(sa.advice.days, new Set(sa.win.window), { store: own });
   return mine ? { option: mine, later: false } : null;
 }
@@ -169,9 +172,17 @@ function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: Sh
         <T tabular weight="bold" style={s.figure} adjustsFontSizeToFit minimumFontScale={0.8} numberOfLines={2}>
           {figure}
         </T>
-        <T v="bodySm" tone="muted" style={s.marginTop4}>
-          {sub}
-        </T>
+        {/* Pieces: when the line wraps, no «·» is left at either end of a line. */}
+        <View style={s.sub}>
+          {sub.split(" · ").map((piece, i) => {
+            const text = (
+              <T key={piece} v="bodySm" tone="muted">
+                {piece}
+              </T>
+            );
+            return i === 0 ? text : <Joined key={piece}>{text}</Joined>;
+          })}
+        </View>
         {todayLine && (
           <T v="bodySm" tone="muted" tabular style={s.marginTop2}>
             {todayLine}
@@ -324,6 +335,7 @@ const useStyles = makeStyles((c) => ({
   cardToday: { backgroundColor: c.albahacaTint, borderColor: c.albahacaTint },
   card: { marginTop: 16, padding: 18, borderRadius: radius.lg, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.enamelRaised },
   quiet: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 4 },
+  sub: { flexDirection: "row", flexWrap: "wrap", columnGap: JOIN_GAP, marginTop: 4 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   figure: { marginTop: 6, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: c.albahacaInk },
   footRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, marginBottom: -8 },

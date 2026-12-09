@@ -11,7 +11,7 @@ export { RollingNumber } from "./RollingNumber";
 export { Row } from "./Row";
 export { Screen } from "./Screen";
 export { useShake } from "./shake";
-export { Sheet, useOncePerOpen } from "./Sheet";
+export { useBottomInset, Sheet, useOncePerOpen } from "./Sheet";
 export { Skeleton } from "./Skeleton";
 export { Tappable } from "./Tappable";
 export { T } from "./Text";

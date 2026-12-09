@@ -32,7 +32,7 @@ const isIos = Platform.OS === "ios";
  * The home-indicator gap under a sheet. A sheet opened from a tab reads that screen's insets, whose bottom
  * also counts the tab bar; the sheet covers the bar, so it takes the window's own inset.
  */
-function useBottomInset() {
+export function useBottomInset() {
   const insets = useSafeAreaInsets();
   return Math.min(insets.bottom, initialWindowMetrics?.insets.bottom ?? insets.bottom);
 }
@@ -129,15 +129,19 @@ const DRAG_CLOSE = 72;
 function dragToClose(drag: SharedValue<number>, close: () => void) {
   const wants = (_: unknown, g: { dx: number; dy: number }) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx);
   const back = () => drag.set(withTiming(0, { duration: DUR.press }));
+  const release = (_: unknown, g: { dy: number; vy: number }) => {
+    if (g.dy > DRAG_CLOSE || g.vy > 0.9) close();
+    else back();
+  };
   // Capture: a downward drag that starts on a button or a row is still the card's.
   return PanResponder.create({
+    // A touch that starts on the title, on text or on empty space has no other taker: the card takes it from the start
+    // (a button or a row under the finger still gets its tap first).
+    onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: wants,
     onMoveShouldSetPanResponderCapture: wants,
     onPanResponderMove: (_, g) => drag.set(Math.max(0, g.dy)),
-    onPanResponderRelease: (_, g) => {
-      if (g.dy > DRAG_CLOSE || g.vy > 0.9) close();
-      else back();
-    },
+    onPanResponderRelease: release,
     onPanResponderTerminate: back,
   }).panHandlers;
 }
