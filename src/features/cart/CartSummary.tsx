@@ -32,8 +32,8 @@ interface Props {
   budget: number | null;
   /** What another store saves, when one does: the one line under the total that also opens the stores. */
   storeLink: string | null;
-  /** The comparison's result when this store is the cheapest, or that it is still running. */
-  compareLine: { kind: "cheapest" | "pending"; text: string } | null;
+  /** The comparison's result when this store is the cheapest. */
+  compareLine: string | null;
   onShare: () => void;
   onStores: () => void;
 }
@@ -140,20 +140,15 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
             </>
           )}
         </View>
-        {!loading && compareLine?.kind === "cheapest" && (
+        {!loading && !!compareLine && (
           <View style={s.compareRow} accessibilityLiveRegion="polite">
             <View style={s.compareIcon}>
               <Check size={16} strokeWidth={2.5} color={c.albahacaInk} />
             </View>
             <T v="bodySm" tone="albahaca" weight="semibold" tabular style={s.compareText}>
-              {compareLine.text}
+              {compareLine}
             </T>
           </View>
-        )}
-        {!loading && compareLine?.kind === "pending" && (
-          <T v="bodySm" tone="faint" style={s.compare}>
-            {compareLine.text}
-          </T>
         )}
         {storeLink ? (
           <Tappable accessibilityRole="button" accessibilityHint="Elegí otro supermercado" onPress={onStores} style={s.storeLink} hitSlop={4}>
@@ -188,7 +183,6 @@ const useStyles = makeStyles((c) => ({
   budgetRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: JOIN_GAP },
   // Wraps at the largest text sizes: the figure drops under «te pasás» rather than overflowing.
   inline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 4 },
-  compare: { marginTop: 6 },
   compareRow: { marginTop: 6, flexDirection: "row", alignItems: "flex-start", gap: 6 },
   compareIcon: { marginTop: 3 },
   compareText: { flexShrink: 1 },

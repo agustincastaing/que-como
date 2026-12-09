@@ -186,7 +186,6 @@ const useStyles = makeStyles((c) => ({
   marginTop20: { marginTop: 20 },
   marginTop24: { marginTop: 24 },
   marginTop16: { marginTop: 16 },
-  marginTop6: { marginTop: 6 },
   fill: { flex: 1 },
   fillShrink: { flex: 1, minWidth: 0 },
   marginTop2: { marginTop: 2 },

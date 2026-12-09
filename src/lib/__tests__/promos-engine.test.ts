@@ -1,7 +1,7 @@
 import snapshot from "./fixtures/promos-feed.json";
 import { cap1, daysPhrase, methodPhrase, optionTitle, promoCountLine, promoNotification, quietLine, reminderFor, savingsLine, storeLine, storePromoLine, verdictLines, weekdaysPhrase, whenTitle } from "@/lib/promos/copy";
 import { addDays, dayRange, promoDay } from "@/lib/calendar";
-import { advise, bestDays, capKey, headlineOption, pickBest, planDays, PROMO_STEP_DAYS, promoSummary, promosFor, quietPromo, riskOf, type StoreCart, storeHighlight } from "@/lib/promos/engine";
+import { advise, backedHeadline, bestDays, capKey, headlineOption, pickBest, planDays, PROMO_STEP_DAYS, promoSummary, promosFor, quietPromo, riskOf, type StoreCart, storeHighlight } from "@/lib/promos/engine";
 import { sanitizeFeed } from "@/lib/promos/feed-schema";
 import { matchPromo } from "@/lib/promos/match";
 import type { CapUsage, Issuer, PaymentMethod, Promo, PromoFeed, UserWallet } from "@/lib/promos/types";
@@ -539,7 +539,35 @@ describe("PR #23 review", () => {
     expect(quiet([], [coto], { w: galicia, strip }).text).toBe("Las promos de noviembre se están publicando: hasta el sábado, ninguna online para tus medios en estos súper.");
   });
 
-  it("#4 a verdict after the shopping window says what it's for", () => {
+  it("another store leads only for this purchase and with most of the list; else the person's own store, over the same days", () => {
+    const win = { window: [...window], days };
+    // Carrefour beats Coto on Thursday, in the window: it leads, unless it lacks more than a fifth of the list.
+    const a = adviceFor([thursday10, coto5at(4)], [cotoAt(60000), carrefourAt(62000)]);
+    expect(backedHeadline(a, win, "coto", () => 2, 20)?.option.store).toBe("carrefour");
+    const own = backedHeadline(a, win, "coto", () => 5, 20)!;
+    expect([own.option.store, own.later]).toEqual(["coto", false]);
+    // After the window («later»): another store never leads, and the person's own promo that day still shows.
+    const short = { window: [SUN, "2026-11-02"], days };
+    const later = advise({ feed: feedOf([thursday10, coto5at(4)]), issuers, capUsage: [], carts: [cotoAt(60000), carrefourAt(62000)], days, window: short.window, today: SUN, now: NOW, wallet: lucia });
+    expect(headlineOption(later)?.later).toBe(true);
+    const next = backedHeadline(later, short, "coto")!;
+    expect([next.option.store, next.option.day, next.later]).toEqual(["coto", "2026-11-05", true]);
+    // Nothing of their own that day: no card.
+    const none = advise({ feed: feedOf([thursday10]), issuers, capUsage: [], carts: [cotoAt(60000), carrefourAt(62000)], days, window: short.window, today: SUN, now: NOW, wallet: lucia });
+    expect(backedHeadline(none, short, "coto")).toBeNull();
+  });
+
+  it("today wins a tie with another way to pay, on its own (the days aren't joined)", () => {
+    // 5 % at Coto today with one requirement and tomorrow with another: the same money, two ways to pay.
+    const a = adviceFor([coto5at(1)], [cotoAt(60000)]);
+    const tomorrow = a.best!;
+    const todayOther = { ...tomorrow, day: SUN, match: { ...tomorrow.match, method: { ...tomorrow.match.method, id: `${tomorrow.match.method.id}:otro` } } };
+    const days = a.days.map((d) => (d.day === SUN ? { ...d, options: [todayOther] } : d));
+    expect(bestDays(days, window, tomorrow, SUN)).toEqual([todayOther]);
+    // Without today's day given, or with today worth less, tomorrow stands.
+    expect(bestDays(days, window, tomorrow).map((o) => o.day)).toEqual([tomorrow.day]);
+    const less = a.days.map((d) => (d.day === SUN ? { ...d, options: [{ ...todayOther, net: tomorrow.net + 500 }] } : d));
+    expect(bestDays(less, window, tomorrow, SUN).map((o) => o.day)).toEqual([tomorrow.day]);
   });
 
   it("#5 one promo at five stores is one promo, and every card shows it", () => {

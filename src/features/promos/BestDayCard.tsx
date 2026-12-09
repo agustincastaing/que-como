@@ -27,7 +27,7 @@ import {
   weekdayShortWord,
 } from "@/lib/promos/copy";
 import { dayDate, mondayOf } from "@/lib/calendar";
-import { bestDays, cheaperThanOwn, type Headline, headlineOption, type Option, pickBest, quietPromo } from "@/lib/promos/engine";
+import { backedHeadline, bestDays, cheaperThanOwn, type Headline, type Option, quietPromo } from "@/lib/promos/engine";
 import { runsOn, showable } from "@/lib/promos/feed-schema";
 import { refreshPromoFeed, usePromoFeed } from "@/lib/promos/feed";
 import { dismissWalletCard, usePromoLocal } from "@/lib/promos/local";
@@ -51,21 +51,9 @@ interface Props {
   lines?: number;
 }
 
-/** More of the list missing at a store than this share, and its total can't be held against the person's own (as cart-compare refuses to). */
-const UNBACKED = 0.2;
-
-/**
- * What the card leads with: headlineOption, unless that is another store missing too much of the list, or
- * another store for the next purchase (by then the list is another one). Then the best at the person's own
- * store, or nothing.
- */
+/** What the card leads with (engine.backedHeadline), from what Compras knows of each store's list. */
 export function cardHeadline(sa: ShoppingAdvice, own: StoreId, missingAt: (store: StoreId) => number = () => 0, lines = 0): Headline | null {
-  const head = headlineOption(sa.advice);
-  if (!head || head.option.store === own) return head;
-  // Another store leads for this purchase only, and only with enough of the list to hold its total against the person's own.
-  if (!head.later && (!lines || missingAt(head.option.store) <= lines * UNBACKED)) return head;
-  const mine = pickBest(sa.advice.days, new Set(sa.win.window), { store: own });
-  return mine ? { option: mine, later: false } : null;
+  return backedHeadline(sa.advice, sa.win, own, missingAt, lines);
 }
 
 /** How far the verdict rises as it sets down. */
@@ -132,7 +120,7 @@ function Verdict({ sa, head, own, missing, onOpen, arrive, onArrived }: { sa: Sh
   // (their store may have a promo on one of the days): the figure is one, true on every day named and in the sheet it opens.
   const elsewhere = !!head.cheaperThan;
   const versus = (o: Option) => cheaperThanOwn(advice, o)?.amount ?? 0;
-  const tied = head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option);
+  const tied = head.later ? [head.option] : bestDays(advice.days, new Set(win.window), head.option, win.today);
   const anchor = tied.find((o) => o.day === win.today) ?? tied[0];
   const same = elsewhere ? tied.filter((o) => versus(o) > 0 && versus(o) === versus(anchor)) : tied;
   const days = same.length ? same : [head.option];

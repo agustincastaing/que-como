@@ -334,7 +334,6 @@ const useStyles = makeStyles((c) => ({
   pastPhoto: { opacity: 0.6 },
   stacked: { flexDirection: "column", alignItems: "stretch" },
   swapColStacked: { alignSelf: "flex-start", marginLeft: 98 },
-  paddingVertical2: { paddingVertical: 2 },
   marginTop8: { marginTop: 8 },
   meta: { flexDirection: "row", alignItems: "center", gap: 5 },
   fillShrink: { flex: 1, minWidth: 0 },

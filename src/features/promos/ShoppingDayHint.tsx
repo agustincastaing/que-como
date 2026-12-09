@@ -29,7 +29,7 @@ export function ShoppingDayHint({ app, cart }: { app: AppState; cart: CartView }
   }
   // A fact, not an order: Semana only knows the person's own store (named on the total right above), and Compras may
   // advise another one. Days worth the same are said together, today first, as the card in Compras does.
-  const days = bestDays(sa.advice.days, window, best);
+  const days = bestDays(sa.advice.days, window, best, sa.win.today);
   const shown = days.find((o) => o.day === sa.win.today) ?? days[0];
   const title = `${cap1(daysPhrase(days.map((o) => o.day), sa.win.today))} hay promo con ${payWith(shown.match, sa.issuers)}`;
   // The same figure as the card in Compras, to the peso.

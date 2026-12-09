@@ -318,13 +318,14 @@ function CartScreen({ app }: { app: AppState }) {
   // too little of the list, and comparing more stores must not switch this off).
   const elsewhere = verdict?.cheaperThan ? verdict.option : null;
   const dearer = !!elsewhere && beatenByPriced(cmp.rows.map((r) => ({ id: r.meta.id, state: r.state, notFound: r.notFound })), app.store, { store: elsewhere.store, net: elsewhere.net, missing: missingAt(elsewhere.store) });
-  const outdone = dearer || (!!shelf && !!verdict && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net);
+  // A promo for the next purchase doesn't compete with what another store saves on this one: both show.
+  const outdone = dearer || (!!shelf && !!verdict && !verdict.later && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net);
   const verdictElsewhere = !!verdict?.cheaperThan && !outdone;
   // (So the link shows when there is no card, or when it beats the card; never next to a card worth more.)
-  const storeLink = shelf && (!verdict || outdone) ? shelf.text : null;
+  const storeLink = shelf && (!verdict || verdict.later || outdone) ? shelf.text : null;
   // Nor «El más barato» (true of the shelf prices) right above a card that says another store comes out cheaper with the promo.
   // (While the others are still being compared, nothing: a line that comes and goes says little.)
-  const compareLine = summary?.kind === "cheapest" && !verdictElsewhere ? { kind: summary.kind, text: summary.text } : null;
+  const compareLine = summary?.kind === "cheapest" && !verdictElsewhere ? summary.text : null;
 
   const sections = groups.map((g) => ({ key: g.id, title: g.label, count: g.lines.filter((l) => !l.have).length, data: g.lines }));
   // In the store picker: each compared store's best promo day this week.
@@ -347,7 +348,7 @@ function CartScreen({ app }: { app: AppState }) {
         loading={loading}
         stale={cart.stale}
         products={lines.length}
-        estimated={health.down ? 0 : health.notFound}
+        estimated={health.down ? 0 : health.notFound + health.errored}
         budget={budget}
         storeLink={storeLink}
         compareLine={compareLine}

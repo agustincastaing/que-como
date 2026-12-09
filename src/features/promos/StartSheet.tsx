@@ -19,24 +19,22 @@ interface Props {
   onClose: () => void;
   /** The primary's label ("Armar mi semana"). */
   action?: string;
-  /** Last day the person picked (ISO): both options end there, and the sheet says so. */
-  endsOn?: string;
-  /** What a week from that day (ISO) to `endsOn` plans ("3 cenas"), next to each option. */
+  /** What a week from that day (ISO) to the last day picked plans ("3 cenas"), next to each option. */
   mealsFrom?: (start: string) => string;
 }
 
-export function StartSheet({ suggestion, issuers, onConfirm, onClose, action = "Armar mi semana", endsOn, mealsFrom }: Props) {
+export function StartSheet({ suggestion, issuers, onConfirm, onClose, action = "Armar mi semana", mealsFrom }: Props) {
   const [choice, setChoice] = useState<"promo" | "hoy">("promo");
   const sug = suggestion;
   const footer = sug ? <Button label={action} onPress={() => onConfirm(choice === "promo" ? sug.start : null)} /> : undefined;
   return (
     <Sheet fit open={!!sug} onClose={onClose} title="¿Cuándo arrancamos?" footer={footer}>
-      {sug && <Body sug={sug} issuers={issuers} choice={choice} setChoice={setChoice} endsOn={endsOn} mealsFrom={mealsFrom} />}
+      {sug && <Body sug={sug} issuers={issuers} choice={choice} setChoice={setChoice} mealsFrom={mealsFrom} />}
     </Sheet>
   );
 }
 
-function Body({ sug, issuers, choice, setChoice, endsOn, mealsFrom }: { sug: StartSuggestion; issuers: ReadonlyMap<string, Issuer>; choice: "promo" | "hoy"; setChoice: (c: "promo" | "hoy") => void; endsOn?: string; mealsFrom?: (start: string) => string }) {
+function Body({ sug, issuers, choice, setChoice, mealsFrom }: { sug: StartSuggestion; issuers: ReadonlyMap<string, Issuer>; choice: "promo" | "hoy"; setChoice: (c: "promo" | "hoy") => void; mealsFrom?: (start: string) => string }) {
   const s = useStyles();
   const { best, today } = sug;
   const main = best.applied[0].promo;
@@ -79,5 +77,4 @@ const useStyles = makeStyles(() => ({
   gap10MarginTop20: { gap: 10, marginTop: 20 },
   marginTop2: { marginTop: 2 },
   marginTop16: { marginTop: 16 },
-  marginTop8: { marginTop: 8 },
 }));
