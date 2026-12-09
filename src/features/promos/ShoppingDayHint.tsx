@@ -9,7 +9,7 @@ import { T, Tappable } from "@/components/ui";
 import type { AppState } from "@/lib/app-state";
 import type { CartView } from "@/lib/cart-client";
 import { formatArs } from "@/lib/format";
-import { daysPhrase, methodPhrase, pesosWords, roughly, storeShort } from "@/lib/promos/copy";
+import { daysPhrase, methodPhrase, pesosWords, storeShort } from "@/lib/promos/copy";
 import { bestDays, pickBest } from "@/lib/promos/engine";
 import { makeStyles, radius, useColors } from "@/theme";
 import { useShoppingAdvice } from "./useAdvice";
@@ -25,9 +25,9 @@ export function ShoppingDayHint({ app, cart }: { app: AppState; cart: CartView }
   // The same day(s) as the card in Compras: days worth the same are said together, today first.
   const window = new Set(sa.win.window);
   const title = `Comprá ${daysPhrase(bestDays(sa.advice.days, window, best).map((o) => o.day), sa.win.today)}${best.store === app.store ? "" : ` en ${storeShort(best.store)}`}`;
-  // «Hasta» is an upper bound, said to the peso (as in Compras); «unos» is rounded down.
-  const amount = best.upTo ? best.savings : roughly(best.savings);
-  const how = `${best.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${best.upTo ? "hasta" : "unos"} `;
+  // The same figure as the card in Compras, to the peso.
+  const amount = best.savings;
+  const how = `${best.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${best.upTo ? "hasta " : ""}`;
   return (
     <Tappable
       accessibilityRole="button"

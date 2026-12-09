@@ -2,7 +2,7 @@ import { X } from "./icons";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, LayoutAnimationConfig, ReduceMotion, SlideInDown, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DUR, makeStyles, radius, useColors } from "@/theme";
 import { IconButton } from "./Button";
 import { T } from "./Text";
@@ -27,6 +27,15 @@ interface Props {
 type Content = Pick<Props, "title" | "children" | "footer" | "noScroll" | "fit">;
 
 const isIos = Platform.OS === "ios";
+
+/**
+ * The home-indicator gap under a sheet. A sheet opened from a tab reads that screen's insets, whose bottom
+ * also counts the tab bar; the sheet covers the bar, so it takes the window's own inset.
+ */
+function useBottomInset() {
+  const insets = useSafeAreaInsets();
+  return Math.min(insets.bottom, initialWindowMetrics?.insets.bottom ?? insets.bottom);
+}
 
 // iOS: the keyboard height as a UI-thread value that follows the keyboard's own
 // animation. KeyboardAvoidingView can't be used in a page sheet: it measures
@@ -79,11 +88,12 @@ function SheetBody({ onClose, title, children, footer, noScroll }: Content & { o
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const kb = useKeyboardHeight();
   // Sheet bottom = screen bottom, so the keyboard height is the padding. With the
   // keyboard up the home-indicator gap under the action isn't needed.
   const rootPad = useAnimatedStyle(() => ({ paddingBottom: kb.get() }));
-  const footPad = useAnimatedStyle(() => ({ paddingBottom: Math.max(isIos ? 12 : 16, Math.max(insets.bottom, 16) - kb.get()) }));
+  const footPad = useAnimatedStyle(() => ({ paddingBottom: Math.max(isIos ? 12 : 16, Math.max(bottom, 16) - kb.get()) }));
   return (
     <Animated.View style={[s.root, rootPad]}>
       {isIos && <View style={s.grabber} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />}
@@ -120,6 +130,7 @@ function FitBody({ onClose, title, children, footer }: Content & { onClose: () =
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const { height } = useWindowDimensions();
   const drag = useSharedValue(0);
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() }] }));
@@ -153,10 +164,10 @@ function FitBody({ onClose, title, children, footer }: Content & { onClose: () =
           </View>
         </View>
         {/* Shrinks to its content; scrolls only when that is taller than the screen allows. */}
-        <ScrollView style={s.fitScroll} contentContainerStyle={footer ? s.body : [s.body, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+        <ScrollView style={s.fitScroll} contentContainerStyle={footer ? s.body : [s.body, { paddingBottom: Math.max(bottom, 16) + 8 }]} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
           {children}
         </ScrollView>
-        {footer && <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>}
+        {footer && <View style={[s.footer, { paddingBottom: Math.max(bottom, 16) }]}>{footer}</View>}
       </Animated.View>
       <LayoutAnimationConfig skipEntering>
         <Toaster bottomOffset={16} />
