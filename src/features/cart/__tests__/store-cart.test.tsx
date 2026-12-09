@@ -149,6 +149,19 @@ describe("Jumbo, Disco and Vea", () => {
     act(() => root.unmount());
   });
 
+  it("«Ver el carrito» leaves the screen to the store's cart: our bar keeps only its two ways out", async () => {
+    const { root, closed } = await open();
+    await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
+    await press(root, "Cargar 5 productos");
+    await report({ type: "done", added: 5, total: 5, failed: [] });
+    await press(root, "Ver el carrito");
+    expect(mockWeb.scripts.at(-1)).toContain("minicart");
+    expect(JSON.stringify(root.container.toJSON())).not.toContain("Agregamos 5 de 5");
+    await press(root, "Listo");
+    expect(closed).toEqual([{ added: 5, failed: [], pending: [], remaining: [] }]);
+    act(() => root.unmount());
+  });
+
   it("the private session, whose cart ends with the screen, says to pay before closing it", async () => {
     await markCotoPrivate();
     const { root } = await open();

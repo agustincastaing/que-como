@@ -111,6 +111,8 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   const [failed, setFailed] = useState<string[]>([]);
   // Products in the store's cart that aren't on this list (the person's own, or an older list's).
   const [extra, setExtra] = useState(0);
+  // «Ver el carrito» on a store whose cart is a panel of its site: our bar shrinks, or it hides the products.
+  const [browsing, setBrowsing] = useState(false);
   const [loadedBefore] = useState(() => site.repeatAdds && lastLoadedKey === listKey(site, items));
 
   const total = items.length;
@@ -186,7 +188,15 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   };
 
   /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
-  const again = () => start(0);
+  const again = () => {
+    setBrowsing(false);
+    start(0);
+  };
+
+  const showCart = () => {
+    setBrowsing(!site.needsLogin);
+    web.current?.injectJavaScript(site.showCart);
+  };
 
   const finish = ({ added: addedNow, failed: failedNow, loaded, extra: others = 0 }: Extract<CartMessage, { type: "done" }>) => {
     clearTimeout(watchdog.current);
@@ -301,6 +311,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   };
   useImperativeHandle(ref, () => ({ requestClose }));
 
+  const compact = browsing && phase.kind === "done";
   const label =
     phase.kind === "running"
       ? `Cargando ${Math.min(from + phase.done + 1, total)} de ${total}…`
@@ -389,11 +400,17 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
       )}
 
       <View style={[s.dock, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <DockNote site={site} closingEmpties={privateStore === true} extra={extra} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />
-        {phase.kind === "done" ? (
+        {!compact && <DockNote site={site} closingEmpties={privateStore === true} extra={extra} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />}
+        {compact ? (
+          <View style={s.row}>
+            <Button variant="link" label="Cargar de nuevo" onPress={again} />
+            <View style={s.fill} />
+            <Button variant="secondary" label="Listo" onPress={onClose} />
+          </View>
+        ) : phase.kind === "done" ? (
           <>
             <View style={s.row}>
-              <Button label="Ver el carrito" variant={site.needsLogin ? "secondary" : undefined} style={s.done} onPress={() => web.current?.injectJavaScript(site.showCart)} />
+              <Button label="Ver el carrito" variant={site.needsLogin ? "secondary" : undefined} style={s.done} onPress={showCart} />
               <Button label="Listo" variant={site.needsLogin ? undefined : "secondary"} style={s.done} onPress={onClose} />
             </View>
             {!site.repeatAdds && <Button variant="link" label="Cargar de nuevo" onPress={again} style={s.again} />}
