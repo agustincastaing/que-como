@@ -78,15 +78,12 @@ export function PaymentMethodsSheet({ open, onClose, app }: { open: boolean; onC
 
   return (
     <Sheet open={open} onClose={onClose} title="Medios de pago" footer={footer}>
-      {/* What this is for leads; the privacy line is the small print under it. */}
+      {/* What this is for. That it stays on this phone is said where it is asked (the payment step) and in Privacidad. */}
       {!wallet || wallet.status === "salteado" ? (
         <T style={s.marginTop4}>Contanos con qué pagás y te decimos qué día te conviene comprar.</T>
       ) : wallet.status === "sin-tarjetas" ? (
         <T style={s.marginTop4}>Nos dijiste que no usás tarjetas ni billeteras. Si cambia, agregalas acá.</T>
       ) : null}
-      <T v="meta" tone="muted" style={s.marginTop6}>
-        Quedan solo en este teléfono. Nunca pedimos números de tarjeta.
-      </T>
       {!wallet || wallet.status !== "completo" ? null : (
         <>
           <Group title="Bancos" rows={banks} issuers={issuers} detail={(ms) => cardsPhrase(ms) + (ms[0].via?.length ? ` · usás ${ms[0].via.map((w) => issuers.get(w)?.name ?? w).join(" y ")}` : "")} count={count} />
@@ -114,7 +111,7 @@ export function PaymentMethodsSheet({ open, onClose, app }: { open: boolean; onC
               <T v="bodySm" style={s.fill}>
                 {u.text}
               </T>
-              <Button variant="link" label="Ya no" accessibilityLabel={`Volver a contar ${u.text}`} onPress={() => setState((st) => ({ capUsage: st.capUsage.filter((x) => x.key !== u.key) }))} />
+              <Button variant="link" label="Volver a contar" accessibilityLabel={`Volver a contar ${u.text}`} onPress={() => setState((st) => ({ capUsage: st.capUsage.filter((x) => x.key !== u.key) }))} />
             </View>
           ))}
         </View>

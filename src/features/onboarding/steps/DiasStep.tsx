@@ -169,14 +169,12 @@ export function DiasStep({ d, set, editing }: StepProps) {
       <T v="titleLg" style={s.marginTop28}>
         {summary}
       </T>
-      <T tone="muted" style={s.phrase}>
-        {phrase}
-      </T>
+      {/* From which day to which is the strip right above; VoiceOver still hears it (the announcement). */}
       {cut && (
         <Animated.View entering={fadeIn} exiting={FadeOut.duration(DUR.state).reduceMotion(ReduceMotion.System)} style={s.later}>
           <Stepper
             label="Después, por semana"
-            description={`${want === 1 ? "Los lunes" : `De lunes a ${LONG_DAY[want - 1]}`} · ${mealsPhrase({ meals: d.meals, days: want })}`}
+            description={want === 1 ? "Los lunes" : `De lunes a ${LONG_DAY[want - 1]}`}
             unit={want === 1 ? "día" : "días"}
             value={want}
             min={run.days}
@@ -198,7 +196,7 @@ export function DiasStep({ d, set, editing }: StepProps) {
         <View style={s.minHeight98}>
           {bothMeals(d) && (
             <Animated.View entering={fadeIn} style={s.marginTop8}>
-              <Switch checked={d.leftovers} onChange={(leftovers) => set({ leftovers })} label="Cocinar de más a la noche" description="La cena de hoy es el almuerzo de mañana y la compra sale más barata" />
+              <Switch checked={d.leftovers} onChange={(leftovers) => set({ leftovers })} label="Cocinar de más a la noche" description="La cena alcanza para el almuerzo de mañana" />
             </Animated.View>
           )}
         </View>

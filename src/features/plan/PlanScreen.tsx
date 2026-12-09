@@ -203,9 +203,12 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
             <Info size={18} color={c.inkMuted} style={s.marginTop2} />
             <View style={s.fill}>
               <T v="bodySm" tone="muted">
-                Esta semana no entra en tu presupuesto. Podés cambiar algún plato por uno más barato o subirlo.
+                Cambiá un plato por uno más barato o{" "}
+                <T v="bodySm" tone="accent" weight="semibold" style={s.underline} accessibilityRole="link" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")}>
+                  subí el presupuesto
+                </T>
+                .
               </T>
-              <Button label="Ajustar el presupuesto" variant="link" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")} style={s.marginLeftNeg4} />
             </View>
           </View>
         )}
@@ -215,14 +218,11 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
             <Info size={18} color={c.inkMuted} style={s.marginTop2} />
             <View style={s.fill}>
               <T v="bodySm" tone="muted">
-                Con lo que no pueden o no quieren comer en casa tenemos {distinct} {distinct === 1 ? "receta" : "recetas"} para {cooked.length} comidas, así que algunas se repiten.
+                {distinct} {distinct === 1 ? "receta" : "recetas"} para {cooked.length} comidas: algunas se repiten.{" "}
+                <T v="bodySm" tone="accent" weight="semibold" style={s.underline} accessibilityRole="link" accessibilityLabel={narrowedBy.label} onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)}>
+                  Revisar
+                </T>
               </T>
-              <Button
-                label={narrowedBy.label}
-                variant="link"
-                onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)}
-                style={s.marginLeftNeg4}
-              />
             </View>
           </View>
         )}
@@ -428,6 +428,7 @@ function NextWeek({ plan, profile, last }: { plan: Plan; profile: Profile; last:
 const useStyles = makeStyles((c) => ({
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
   note: { flexDirection: "row", gap: 10, marginTop: 16 },
+  underline: { textDecorationLine: "underline" },
   finished: { marginTop: 40, alignItems: "center" },
   next: { marginTop: 16, padding: 16, borderRadius: radius.lg, backgroundColor: c.enamelSunken },
   nextActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },

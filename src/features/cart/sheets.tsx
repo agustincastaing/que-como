@@ -5,7 +5,7 @@
 import * as Clipboard from "expo-clipboard";
 import { Check, Copy, ExternalLink, Minus, Plus, Search, Share2, ShoppingCart, TriangleAlert } from "@/components/ui/icons";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Share, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Share, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Button, IconButton, notifyHaptic, RollingNumber, Sheet, T, tapHaptic, Tappable, TextField } from "@/components/ui";
 import { track } from "@/lib/analytics";
@@ -25,7 +25,7 @@ import { openInApp, openInSystem } from "@/lib/open-link";
 import { askAfterCoto, browserClosed, cancelHandoff, laterFollowUp, leftInCart, missingNames, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { StoreCartModal, type StoreCartResult } from "./store-cart";
 import { productIngredients, useFollowUp } from "./FollowUp";
-import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, sentProducts } from "./model";
+import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, sentProducts, usedByPhrase } from "./model";
 import { saysGluten } from "@/lib/stores/match";
 import { ProductTile } from "./ProductTile";
 
@@ -202,7 +202,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
               {cleanName(current.name)}
             </T>
             <T v="bodySm" tone="muted" style={s.marginTop4}>
-              {[cleanBrand(current.brand), packLabel(line)].filter(Boolean).join(" · ")}
+              {[cleanBrand(current.brand), packLabel(line), usedByPhrase(line.usedBy)].filter(Boolean).join(" · ")}
             </T>
           </View>
         </View>
@@ -253,7 +253,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
       {canStep && qtyChanged && (
         <Button
           variant="link"
-          label="Volver a la cantidad que necesita tu semana"
+          label="Volver a lo necesario"
           onPress={() => {
             setPending(null);
             onNeeded(null);
@@ -389,7 +389,7 @@ function AtHomeRow({ line, joined, onAtHome, onHaveAll }: { line: DisplayLine; /
           </IconButton>
         </View>
       </View>
-      <Button variant="link" label="Tengo todo lo que hace falta" onPress={onHaveAll} hitSlop={8} style={s.flush} />
+      <Button variant="link" label="Tengo todo" onPress={onHaveAll} hitSlop={8} style={s.flush} />
     </>
   );
 }
@@ -478,7 +478,8 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
       track("List Shared", { method: "copy", store: store.id });
       setCopied(true);
       notifyHaptic("success");
-      showToast("Copiamos la lista.");
+      // The button itself turns to «Copiada»; said aloud for who can't see it.
+      AccessibilityInfo.announceForAccessibility("Copiamos la lista.");
     } catch {
       showToast("No pudimos copiar. Probá con Compartir.");
     }
@@ -512,13 +513,13 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
 
   const missingNote = missing.length > 0 && (
     <Warn>
-      {missing.length === 1 ? "1 producto no se va a agregar" : `${missing.length} productos no se van a agregar`} porque no {missing.length === 1 ? "lo encontramos o no pudimos consultarlo" : "los encontramos o no pudimos consultarlos"} en {short}: {missing.join(", ")}.
+      {missing.length === 1 ? "No va 1" : `No van ${missing.length}`}: {missing.join(", ")}.
     </Warn>
   );
 
   const footer =
     handoff?.kind === "link" ? (
-      <Button label={`Abrir el carrito de ${short}`} iconRight={<ExternalLink size={18} color={c.onCobalt} />} onPress={() => openStoreCart(handoff.url)} />
+      <Button label="Abrir el carrito" accessibilityLabel={`Abrir el carrito de ${short}`} iconRight={<ExternalLink size={18} color={c.onCobalt} />} onPress={() => openStoreCart(handoff.url)} />
     ) : handoff?.kind === "list" ? (
       <Button
         label={`Abrir ${short} y cargar el carrito`}
@@ -537,7 +538,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
       ) : handoff?.kind === "link" ? (
         <>
           <T tone="muted" style={s.marginTop4}>
-            Abrimos {short} con {added} {added === 1 ? "producto" : "productos"} en el carrito. Ahí elegís envío o retiro y pagás.
+            {added === 1 ? "Va 1 producto" : `Van ${added} productos`}. Allá elegís envío o retiro y pagás.
           </T>
           {missingNote}
           {stale.length > 0 && (
@@ -548,19 +549,11 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
         </>
       ) : handoff?.kind === "list" ? (
         <>
-          <T tone="muted" style={s.marginTop4}>
-            Lo cargamos desde la página de {short}{site?.needsLogin ? ", con tu cuenta" : ""}:
-          </T>
           {missingNote}
           <View style={s.steps}>
-            <StepRow n={1} title={`Abrí ${short} acá en la app`} />
-            {site?.needsLogin && <StepRow n={2} title="Iniciá sesión con tu cuenta" detail={`Tu contraseña queda en ${short}: no la vemos ni la guardamos.`} />}
-            <StepRow
-              n={site?.needsLogin ? 3 : 2}
-              title={`Tocá «Cargar ${cotoItems.length || added} ${(cotoItems.length || added) === 1 ? "producto" : "productos"}»`}
-              detail="Te avisamos si alguno falla."
-            />
-            {!site?.needsLogin && <StepRow n={3} title="Pagá ahí mismo" detail={`${short} te pide tu cuenta recién ahí: tu contraseña no la vemos ni la guardamos.`} />}
+            {site?.needsLogin && <StepRow n={1} title={`Iniciá sesión en ${short}`} detail={`Tu contraseña queda en ${short}: no la vemos.`} />}
+            <StepRow n={site?.needsLogin ? 2 : 1} title={`Tocá «Cargar ${cotoItems.length || added} ${(cotoItems.length || added) === 1 ? "producto" : "productos"}»`} />
+            {!site?.needsLogin && <StepRow n={2} title="Pagá ahí mismo" detail={`${short} te pide tu cuenta recién ahí: no vemos tu contraseña.`} />}
           </View>
         </>
       ) : (
@@ -571,9 +564,6 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
 
       {!cotoAsk && (
         <View style={s.listBox}>
-          <T v="bodySm" tone="muted">
-            ¿Vas con la lista en el celu?
-          </T>
           <View style={s.listButtons}>
             <Button
               variant="secondary"
@@ -667,7 +657,7 @@ const useStyles = makeStyles((c) => ({
   step: { flexDirection: "row", gap: 12 },
   stepDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.cobalt, alignItems: "center", justifyContent: "center" },
   listBox: { marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: c.line },
-  listButtons: { flexDirection: "row", gap: 8, marginTop: 8 },
+  listButtons: { flexDirection: "row", gap: 8 },
   fillShrink: { flex: 1, minWidth: 0 },
   lineHeight19: { lineHeight: 19 },
   marginTop2: { marginTop: 2 },

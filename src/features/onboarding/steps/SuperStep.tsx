@@ -67,7 +67,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
             Código postal
           </T>
           <T v="label" tone="muted" weight="regular">
-            Opcional. Algunos súper cambian precios por zona.
+            Opcional, para precios de tu zona.
           </T>
         </View>
         <TextField
@@ -82,7 +82,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           maxLength={4}
           placeholder="1414"
           accessibilityLabel="Código postal"
-          accessibilityHint={error ?? "Opcional. Algunos súper cambian precios por zona."}
+          accessibilityHint={error ?? "Opcional, para precios de tu zona."}
           maxFontSizeMultiplier={1.4}
         />
       </View>

@@ -271,7 +271,7 @@ function CartScreen({ app }: { app: AppState }) {
         .then(() => {
           noteSent(app.store, sentProducts(lines));
           markSentToStore({ store: app.store, method: "vtex_link", lines: lines.length, added: lines.length, failed: 0, total: cart.total });
-          showToast(`Abrimos ${short} con ${lines.length} productos en el carrito.`);
+          showToast(`Abrimos ${short} con ${lines.length} productos.`);
         })
         .catch(() => {
           cancelHandoff();
@@ -310,7 +310,8 @@ function CartScreen({ app }: { app: AppState }) {
   const verdictElsewhere = !!verdict?.cheaperThan;
   const storeLink = summary?.kind === "saving" && !verdictElsewhere ? summary.text : null;
   // Nor «El más barato» (true of the shelf prices) right above a card that says another store comes out cheaper with the promo.
-  const compareLine = summary && summary.kind !== "saving" && !(verdictElsewhere && summary.kind === "cheapest") ? { kind: summary.kind, text: summary.text } : null;
+  // (While the others are still being compared, nothing: a line that comes and goes says little.)
+  const compareLine = summary?.kind === "cheapest" && !verdictElsewhere ? { kind: summary.kind, text: summary.text } : null;
 
   const sections = groups.map((g) => ({ key: g.id, title: g.label, count: g.lines.filter((l) => !l.have).length, data: g.lines }));
   // In the store picker: each compared store's best promo day this week.
@@ -333,6 +334,7 @@ function CartScreen({ app }: { app: AppState }) {
         loading={loading}
         stale={cart.stale}
         products={lines.length}
+        estimated={health.down ? 0 : health.notFound}
         budget={budget}
         storeLink={storeLink}
         compareLine={compareLine}
@@ -354,8 +356,8 @@ function CartScreen({ app }: { app: AppState }) {
 
   const footer = (
     <T v="meta" tone="faint" style={s.footer}>
-      {cart.data ? `Precios de ${store.name} del ${stamp(cart.data.fetchedAt)}. ` : ""}
-      Pueden cambiar en el súper. Sal, aceite y especias no están en la lista.
+      {cart.data ? `Precios de ${short} del ${stamp(cart.data.fetchedAt)}. ` : ""}
+      Sal, aceite y especias no están en la lista.
     </T>
   );
 

@@ -13,7 +13,7 @@ import { DUR, EASE_STANDARD, HIT, makeStyles, radius, useColors } from "@/theme"
 // The skeleton hands over to the figure with a short crossfade (the outgoing one stays in place while it fades).
 const SHOW = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 // The name is a caps label: the touch area reaches the 44pt minimum around it.
-const STORE_SLOP = { top: 14, bottom: 14, left: 10, right: 16 };
+const STORE_SLOP = { top: 16, bottom: 16, left: 10, right: 16 };
 const HIDE = FadeOut.duration(DUR.press).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 
 interface Props {
@@ -28,6 +28,8 @@ interface Props {
   /** Showing answers that may be out of date. */
   stale: boolean;
   products: number;
+  /** Products the store doesn't have, counted at our estimate. */
+  estimated: number;
   budget: number | null;
   /** What another store saves, when one does: the one line under the total that also opens the stores. */
   storeLink: string | null;
@@ -42,7 +44,7 @@ function weekLabel(startDate: string) {
   return `Semana del ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
 }
 
-export function CartSummary({ startDate, storeName, short, total, isLive, loading, stale, products, budget, storeLink, compareLine, onShare, onStores }: Props) {
+export function CartSummary({ startDate, storeName, short, total, isLive, loading, stale, products, estimated, budget, storeLink, compareLine, onShare, onStores }: Props) {
   const s = useStyles();
   const c = useColors();
   const over = budget !== null && total > budget;
@@ -107,6 +109,7 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
             <>
               <T v="bodySm" tone="muted">
                 {plural(products, "producto", "productos")}
+                {estimated > 0 && ` · ${estimated === 1 ? "1 estimado" : `${estimated} estimados`}`}
               </T>
               {budget !== null &&
                 (over ? (

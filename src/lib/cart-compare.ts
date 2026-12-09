@@ -68,7 +68,7 @@ export function pairGap(a: readonly ResolvedLine[], b: readonly ResolvedLine[]):
 export function cheapestLabel(compared: number, listed: number, beforePromos = false): string {
   // With a bank promo making another store come out cheaper, this is about shelf prices, and says so.
   if (beforePromos) return "El más barato sin promos";
-  return compared < listed ? `El más barato de los ${compared} que comparamos` : "El más barato hoy";
+  return compared < listed ? `El más barato de ${compared}` : "El más barato hoy";
 }
 
 // --- What the screens show ------------------------------------------------------------------
@@ -201,7 +201,7 @@ export function compareSummary<Id extends string>({
     const saving = Math.round(pairGap(lines.get(best)!, mine));
     return saving > 0 ? { kind: "saving", id: best, saving, text: `Con ${name(best)} te ahorrás ${formatArs(saving)}`, tied: lowest.length > 1 } : null;
   }
-  const lead = `El más barato de los ${totals.size} que comparamos`;
+  const lead = `El más barato de ${totals.size}`;
   // A tie is said as one: neither store is "the cheapest" on its own.
   const tiedWith = lowest.find((id) => id !== current);
   if (tiedWith) return { kind: "cheapest", text: `${lead}, igual que ${name(tiedWith)}`, tied: true };

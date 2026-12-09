@@ -182,7 +182,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
   return (
     <View>
       <View style={s.sum}>
-        <SumRow first label={`Tu compra en ${storeShort(o.store)}`} value={formatArs(o.total)} />
+        <SumRow first label="Tu compra" value={formatArs(o.total)} />
         {o.excluded.map((e) => (
           <SumRow key={e.tag} label={`${exclusionLabel(e.tag)}: no entra en la promo`} value={formatArs(e.amount)} muted />
         ))}
@@ -191,7 +191,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
           const note = a.cappedBy
             ? "Con esta compra llegás al tope."
             : periodic && a.unknownUse
-              ? `No sabemos cuánto usaste del tope ${periodNow(periodic.period)}: por eso «hasta».`
+              ? "Si ya usaste parte del tope, ahorrás menos."
               : a.used !== undefined
                 ? `${cap1(periodNow(periodic?.period) ?? "")} usaste ${formatArs(a.used)}`
                 : undefined;
@@ -228,8 +228,7 @@ function Detail({ o, issuers, onUsed }: { o: Option; issuers: ReadonlyMap<string
       )}
 
       <Line icon={<CreditCard size={18} color={c.inkMuted} />}>
-        Pagá {methodPhrase(o.match, issuers)} al pagar online en {storeName(o.store)}
-        {o.conditional ? `, ${o.conditional}` : ""}.
+        Solo pagando online{o.conditional ? `, ${o.conditional}` : ""}.
       </Line>
       {fine.length > 0 && (
         <Disclosure label={`Condiciones (${fine.length})`} icon={<Info size={18} color={c.inkMuted} />} style={s.marginTop4}>
@@ -337,7 +336,7 @@ function markCapUsed(o: Option, close: () => void) {
   const marks: CapUsage[] = periodicCaps(o).map(({ promo, cap }) => ({ key: capKey(promo, o.match, cap, o.day), used: cap.amount, origin: "agotado", updatedAt: now }));
   setState((st) => ({ capUsage: [...st.capUsage.filter((u) => !marks.some((m) => m.key === u.key)), ...marks] }));
   close();
-  showToast("Listo: no la contamos hasta que se renueve el tope.", {
+  showToast("No la contamos hasta que se renueve el tope.", {
     label: "Deshacer",
     onClick: () => setState({ capUsage: before }),
   });
@@ -348,7 +347,7 @@ function report(o: Option, close: () => void) {
   const ids = o.applied.map((a) => a.promo.id);
   ids.forEach(reportPromo);
   close();
-  showToast("Gracias. Dejamos de contarla en tus números.", {
+  showToast("Ya no la contamos.", {
     label: "Deshacer",
     onClick: () => ids.forEach(unreportPromo),
   });

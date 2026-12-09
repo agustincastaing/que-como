@@ -44,7 +44,8 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
   const ing = ingredientsById.get(line.ingredientId);
   // Part of it is at home (Despensa): the pack is what's left to buy.
   const atHome = !line.have && line.estimate.fromPantry && ing ? `tenés ${formatQty(line.estimate.fromPantry, ing.pack.unit)}` : "";
-  const meta = [pack, atHome, forWhat].filter(Boolean).join(" · ");
+  // On screen: what to buy. Which dishes it is for is one tap away (the strip above, or the row's sheet); it is still spoken.
+  const meta = [pack, atHome].filter(Boolean).join(" · ");
   const pricing = loading && !line.have;
   const lower = line.name.toLowerCase();
 
@@ -67,6 +68,7 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
     name,
     tacc ? (p && saysGluten(p.name) ? "El nombre dice que tiene gluten" : "No pudimos confirmar que sea sin TACC") : "",
     meta,
+    forWhat,
     pricing ? "Cargando precio" : formatArs(line.price),
     missing ? "precio estimado" : "",
   ]

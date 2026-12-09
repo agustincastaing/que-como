@@ -51,7 +51,7 @@ export function PantrySheet({ open, onClose, pantry, onAdd }: Props) {
   return (
     <Sheet open={open} onClose={onClose} title="Despensa" footer={<Button variant="secondary" label="Sumar cosas" onPress={onAdd} />}>
       <T v="bodySm" tone="muted" style={s.marginTop4}>
-        Lo descontamos de la lista y lo usamos antes de que venza. Lo que sobra de cada semana se suma solo.
+        Lo descontamos de tu lista. Lo que sobra de cada semana se suma solo.
       </T>
       {rows.length ? (
         <View style={s.marginTop12}>
@@ -61,7 +61,7 @@ export function PantrySheet({ open, onClose, pantry, onAdd }: Props) {
         </View>
       ) : (
         <T tone="muted" style={s.marginTop24}>
-          Todavía no hay nada. Tildá «Ya lo tengo» en Compras o sumá lo básico.
+          Vacía. Lo que tildes en Compras aparece acá.
         </T>
       )}
     </Sheet>

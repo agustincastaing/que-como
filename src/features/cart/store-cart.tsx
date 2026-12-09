@@ -490,7 +490,7 @@ function DockNote({ site, closingEmpties, extra, phase, loggedIn, added, failed,
   if (phase.kind === "paused" && phase.reason === "login") {
     return (
       <Note tone="tomate">
-        {short} nos pidió que inicies sesión. Entrá con tu cuenta en la página y volvé a tocar el botón.{added > 0 ? ` Ya sumamos ${added}.` : ""}
+        {short} pide que inicies sesión. Entrá y volvé a tocar el botón.{added > 0 ? ` Ya sumamos ${added}.` : ""}
       </Note>
     );
   }
@@ -511,15 +511,19 @@ function DockNote({ site, closingEmpties, extra, phase, loggedIn, added, failed,
   if (!site.needsLogin) {
     return (
       <T v="meta" tone="muted">
-        Sumamos tu lista al carrito de {short}. Tu cuenta te la pide recién para pagar: tu contraseña queda en {short}, no la vemos ni la guardamos.
+        {short} te pide tu cuenta recién para pagar. No vemos tu contraseña.
       </T>
     );
   }
-  if (loggedIn === false) return <Note tone="yema">Primero iniciá sesión con tu cuenta de {short}. Después tocá el botón.</Note>;
+  // Logged in: the button is the whole instruction. Before that, one quiet line where the password gets typed.
+  if (loggedIn) return null;
   return (
-    <T v="meta" tone="muted">
-      {loggedIn ? `Listo para cargar en tu cuenta de ${short}.` : `Iniciá sesión con tu cuenta de ${short} y tocá el botón.`} Tu contraseña queda en {short}: no la vemos ni la guardamos.
-    </T>
+    <View style={s.row} accessibilityLiveRegion="polite">
+      <LockKeyhole size={16} color={c.inkMuted} />
+      <T v="bodySm" tone="muted" style={s.fill}>
+        Iniciá sesión en {short}. No vemos tu contraseña.
+      </T>
+    </View>
   );
 }
 

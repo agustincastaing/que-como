@@ -305,7 +305,7 @@ describe("matching the wallet", () => {
   it("phrases the payment: MODO from a bank, an app, a card", () => {
     expect(methodPhrase({ method: card("galicia", "debito"), via: "modo" }, issuers)).toBe("con MODO desde Galicia");
     expect(methodPhrase({ method: card("galicia", "credito", { network: "visa" }) }, issuers)).toBe("con tu crédito Visa de Galicia");
-    expect(methodPhrase({ method: card("bna", "no-se") }, issuers)).toBe("con tu tarjeta de Nación");
+    expect(methodPhrase({ method: card("bna", "no-se") }, issuers)).toBe("con Nación");
   });
 });
 
@@ -377,7 +377,7 @@ describe("the payment and store steps talk about the same promos", () => {
 
   it("the counter names where they are, and the cards add up to it", () => {
     const sum = promoSummary(promos, lucia, issuers, week, ALL);
-    expect(promoCountLine(sum)).toBe("Hay 3 promos para vos esta semana en Carrefour y ChangoMás");
+    expect(promoCountLine(sum)).toBe("3 promos esta semana en Carrefour y ChangoMás");
     const lines = sum.stores.map((x) => storePromoLine(x, issuers).text);
     expect(lines).toEqual(["Martes 20 % con MODO · desde $\u00a050.000 · y 1 más", "Lunes 15 % con MODO"]);
     // Each store's best is the store step's highlight, over the same days.
@@ -385,9 +385,9 @@ describe("the payment and store steps talk about the same promos", () => {
   });
 
   it("one promo, many stores, none", () => {
-    expect(promoCountLine(promoSummary(promos.slice(2, 3), lucia, issuers, week, ALL))).toBe("Hay 1 promo para vos esta semana en ChangoMás");
+    expect(promoCountLine(promoSummary(promos.slice(2, 3), lucia, issuers, week, ALL))).toBe("1 promo esta semana en ChangoMás");
     const spread = (["coto", "dia", "carrefour"] as StoreId[]).map((st) => promo({ stores: [st], weekdays: [5] }));
-    expect(promoCountLine(promoSummary(spread, lucia, issuers, week, ALL), true)).toBe("Hay 3 promos para vos esta semana en 3 súper, a confirmar");
+    expect(promoCountLine(promoSummary(spread, lucia, issuers, week, ALL), true)).toBe("3 promos esta semana en 3 súper, a confirmar");
     expect(promoCountLine(promoSummary(promos.slice(3), lucia, issuers, week, ALL))).toBe("Todavía ninguna promo online para lo que marcaste");
     // A store without a promo has no line at all (no "Sin promos…" repeated under every card).
     expect(promoSummary(promos, lucia, issuers, week, ALL).stores.find((x) => x.store === "coto")).toBeUndefined();
@@ -477,7 +477,7 @@ describe("PR #23 review", () => {
     const own = headlineOption(adviceFor([coto5], [cotoAt(60000), carrefourAt(62000)]))!;
     expect(own.option.store).toBe("coto");
     expect(own.cheaperThan).toBeUndefined();
-    expect(verdictLines(own)).toEqual({ figure: "Ahorrás $\u00a03.000", sub: "Te sale $\u00a057.000 · se descuenta al pagar" });
+    expect(verdictLines(own)).toEqual({ figure: "Ahorrás $\u00a03.000", sub: "Te sale $\u00a057.000" });
   });
 
   it("#2 the quiet line never names a promo this cart can't use", () => {
@@ -501,7 +501,7 @@ describe("PR #23 review", () => {
     const strip = dayRange(SUN, 5);
     const galicia = wallet([card("galicia", "debito")]);
     const saturday = promo({ stores: ["carrefour"], weekdays: [6], benefit: { type: "porcentaje", pct: 10 }, requires: [{ issuers: ["galicia"] }] });
-    expect(promoCountLine(promoSummary([saturday], galicia, issuers, dayRange(SUN, PROMO_STEP_DAYS), STORES.map((st) => st.id)))).toBe("Hay 1 promo para vos esta semana en Carrefour");
+    expect(promoCountLine(promoSummary([saturday], galicia, issuers, dayRange(SUN, PROMO_STEP_DAYS), STORES.map((st) => st.id)))).toBe("1 promo esta semana en Carrefour");
     // Carrefour not priced yet: named.
     expect(quiet([saturday], [coto, carrefourAt(0)], { w: galicia, strip }).text).toBe("En Carrefour: sábado 10 % con Galicia.");
     // Carrefour priced: it applies, after the strip.
@@ -520,7 +520,7 @@ describe("PR #23 review", () => {
     const sum = promoSummary([modo], lucia, issuers, dayRange(SUN, PROMO_STEP_DAYS), STORES.map((st) => st.id));
     expect(sum.total).toBe(1);
     expect(sum.stores).toHaveLength(5);
-    expect(promoCountLine(sum)).toBe("Hay 1 promo para vos esta semana en 5 súper");
+    expect(promoCountLine(sum)).toBe("1 promo esta semana en 5 súper");
     for (const x of sum.stores) expect(storePromoLine(x, issuers).text).toBe("Miércoles 20 % con MODO");
   });
 

@@ -21,7 +21,8 @@ export function ShoppingDayHint({ app, cart }: { app: AppState; cart: CartView }
   if (sa.pending || sa.advice.status !== "ok") return null;
   const best = pickBest(sa.advice.days, new Set(sa.win.window), { sure: true, own: app.store });
   if (!best) return null;
-  const title = `Comprá ${dayRef(best.day, sa.win.today)} en ${storeShort(best.store)}`;
+  // The store is on the total right above: named only when the promo is at another one.
+  const title = `Comprá ${dayRef(best.day, sa.win.today)}${best.store === app.store ? "" : ` en ${storeShort(best.store)}`}`;
   const amount = roughly(best.savings);
   const how = `${best.settlement === "reintegro" ? "te devuelven" : "ahorrás"} ${best.upTo ? "hasta" : "unos"} `;
   return (

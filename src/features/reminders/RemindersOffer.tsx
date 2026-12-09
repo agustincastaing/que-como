@@ -1,13 +1,13 @@
 // The reminders, offered once outside Vos (lib/reminder-offer.ts): the pitch,
 // its two answers, and the quiet line at the end of Semana that opens it.
 
-import { Bell } from "@/components/ui/icons";
+import { BadgePercent, Bell, CalendarDays, CookingPot, Snowflake } from "@/components/ui/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button, Sheet, T } from "@/components/ui";
 import { setUserProps, track } from "@/lib/analytics";
 import { useAppState } from "@/lib/app-state";
-import { pitchText, useReminderOffer } from "@/lib/reminder-offer";
+import { type PitchKind, pitchRows, useReminderOffer } from "@/lib/reminder-offer";
 import { showToast } from "@/lib/ui-store";
 import { makeStyles, useColors } from "@/theme";
 
@@ -16,16 +16,23 @@ export const OFFER_TITLE = "¿Te avisamos qué cocinar?";
 /** What they get, concretely (the same reminders as Vos › «Avisos de la semana»). */
 export function ReminderPitch() {
   const s = useStyles();
+  const c = useColors();
   const meals = useAppState()?.plan?.meals ?? [];
   return (
-    <View style={s.gap8}>
-      <T tone="muted">{pitchText(meals)}</T>
-      <T v="meta" tone="faint">
-        Lo cambiás cuando quieras en Vos.
-      </T>
+    <View style={s.gap12}>
+      {pitchRows(meals).map(({ kind, text }) => {
+        const Icon = PITCH_ICON[kind];
+        return (
+          <View key={kind} style={s.pitchRow}>
+            <Icon size={20} color={c.inkMuted} />
+            <T style={s.fill}>{text}</T>
+          </View>
+        );
+      })}
     </View>
   );
 }
+const PITCH_ICON: Record<PitchKind, typeof CookingPot> = { cook: CookingPot, freezer: Snowflake, plan: CalendarDays, promo: BadgePercent };
 
 /** The offer's answers, with what each one says back. `onDone` runs after either. `surface`: where it was offered (analytics). */
 export function useOfferAnswers(onDone: () => void, active = true, surface: "semana" | "follow_up" = "semana") {
@@ -105,6 +112,9 @@ export function RemindersLine() {
 }
 
 const useStyles = makeStyles(() => ({
+  gap12: { gap: 12, marginTop: 4 },
+  pitchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  fill: { flex: 1 },
   gap8: { gap: 8 },
   center: { alignSelf: "center" },
   line: { alignSelf: "center", marginTop: 8 },

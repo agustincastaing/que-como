@@ -4,11 +4,11 @@
 // qué pagás?"), and a wallet with nothing this week.
 
 import { router, useIsFocused } from "expo-router";
-import { Check, ChevronRight, RotateCw, TriangleAlert, Wallet } from "@/components/ui/icons";
+import { ChevronRight, RotateCw, TriangleAlert, Wallet } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
-import { Button, T, Tag, tapHaptic, Tappable } from "@/components/ui";
+import { Button, T, tapHaptic, Tappable } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { formatArs } from "@/lib/format";
 import {
@@ -82,7 +82,7 @@ export function BestDayCard({ sa, stores, onOpen }: Props) {
   if (pending) return null;
   if (!head) return <NoPromos sa={sa} />;
   // Spent once the verdict has mounted with it (it reads `arrive` in its first render only).
-  return <Verdict sa={sa} head={head} onOpen={onOpen} arrive={arrival === "play"} onArrived={() => setArrival("done")} />;
+  return <Verdict sa={sa} head={head} own={stores[0]} onOpen={onOpen} arrive={arrival === "play"} onArrived={() => setArrival("done")} />;
 }
 
 /** 0 → 1 once on mount when `play`, else already 1. Read in the first render only: a later change never replays it. */
@@ -95,7 +95,7 @@ function useArrival(play: boolean, delay = 0) {
   return t;
 }
 
-function Verdict({ sa, head, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; head: Headline; onOpen: (day: string, option?: Option | null) => void; arrive: boolean; onArrived: () => void }) {
+function Verdict({ sa, head, own, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; head: Headline; /** The person's store: the title names a store only when it is another one. */ own: StoreId; onOpen: (day: string, option?: Option | null) => void; arrive: boolean; onArrived: () => void }) {
   const s = useStyles();
   const c = useColors();
   // The set-down: a fade and a 10 pt rise, 480 ms out-expo.
@@ -104,10 +104,10 @@ function Verdict({ sa, head, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; 
     if (arrive) onArrived();
   }, [arrive, onArrived]);
   const setDown = useAnimatedStyle(() => ({ opacity: t.get(), transform: [{ translateY: (1 - t.get()) * RISE }] }));
-  const { advice, issuers, feed, win } = sa;
+  const { advice, issuers, win } = sa;
   const best = head.option;
-  const verified = verifiedPhrase(feed.generatedAt);
-  const title = `${cap1(dayRef(best.day, win.today))} en ${storeShort(best.store)}, ${methodPhrase(best.match, issuers)}`;
+  // «Mañana, con Nación»: the store is on the total right above; said only when the promo is somewhere else.
+  const title = `${cap1(dayRef(best.day, win.today))}${best.store === own ? "" : ` en ${storeShort(best.store)}`}, ${methodPhrase(best.match, issuers)}`;
   // One saving per card: at another store, what it comes to against the person's own total; at theirs, the promo.
   const { figure, sub } = verdictLines(head);
   // The strip follows the verdict's store, so the bars compare like with like (same total). Other
@@ -117,17 +117,13 @@ function Verdict({ sa, head, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; 
   const inWindow = new Set(win.window);
   // A strip of one bar and four dashes compares nothing: the title already names the day.
   const promoDays = strip.filter((d) => d.best).length;
-  const verifiedToday = verified.startsWith("hoy");
-  const footNote = verifiedToday ? (promoDays > 1 ? `En ${storeShort(best.store)}, día por día` : "") : cap1(verified);
 
   return (
     <Animated.View style={[s.card, setDown]}>
-      <View style={s.headRow}>
-        <T v="caps" accessibilityRole="header" style={s.fill}>
-          Mejor día para comprar
-        </T>
-        {verifiedToday && <Tag tone="ok" label="Verificado hoy" icon={<Check size={12} strokeWidth={3} color={c.albahacaInk} />} />}
-      </View>
+      {/* When it was verified is in the promo's sheet («Cómo lo calculamos»). */}
+      <T v="caps" accessibilityRole="header">
+        Mejor día para comprar
+      </T>
       <T v="title" style={s.marginTop10}>
         {title}
       </T>
@@ -152,12 +148,6 @@ function Verdict({ sa, head, onOpen, arrive, onArrived }: { sa: ShoppingAdvice; 
       )}
 
       <View style={s.footRow}>
-        {/* Nothing to say on the left (verified today, one promo day): the link takes the card's left edge. */}
-        {footNote ? (
-          <T v="meta" tone="muted" style={s.fill}>
-            {footNote}
-          </T>
-        ) : null}
         <Tappable accessibilityRole="button" onPress={() => onOpen(best.day, best)} hitSlop={8} style={s.link}>
           {/* At another store the detail is where the list is taken there: the link says what's behind it. */}
           <T v="bodySm" tone="accent" weight="semibold">
@@ -201,7 +191,7 @@ function DayColumn({
   const rise = useAnimatedStyle(() => ({ transform: [{ scaleY: grow.get() }] }));
   const o = d.best;
   const min = d.mentions.find((m) => m.why === "minimo");
-  const label = best ? "Mejor" : d.day === today ? "Hoy" : d.day === start ? "Arrancás" : "";
+  const label = best ? "Mejor" : d.day === today ? "Hoy" : d.day === start ? "Inicio" : "";
   const fill = o ? Math.max(0.12, o.savings / max) : 0;
   const name = cap1(dayWithDate(d.day));
   const spoken = o
@@ -261,7 +251,7 @@ function MonthNote({ today }: { today: string }) {
   if (d.getDate() > 3) return null;
   return (
     <T v="meta" tone="muted" style={s.marginTop8}>
-      Las promos de {MONTH[d.getMonth()]} se están publicando: algunas cadenas todavía no las subieron.
+      Las promos de {MONTH[d.getMonth()]} todavía se están publicando.
     </T>
   );
 }
@@ -298,9 +288,6 @@ function Unconfirmed({ sa }: { sa: ShoppingAdvice }) {
             <View style={s.fill}>
               <T weight="semibold">
                 {days.join(" y ")} · {storeShort(u.store)} · {u.promo.title}
-              </T>
-              <T v="bodySm" tone="muted">
-                A confirmar al pagar
               </T>
             </View>
           </View>
@@ -343,7 +330,7 @@ function WalletCard({ sa, stores }: { sa: ShoppingAdvice; stores: StoreId[] }) {
             ¿Con qué pagás?
           </T>
           <T v="bodySm" tone="muted" style={s.marginTop4}>
-            {n > 0 ? `Esta semana hay ${n === 1 ? "1 promo" : `${n} promos`} online en ${where}. ` : ""}Contanos tus bancos y billeteras y te decimos qué día te conviene comprar.
+            {n > 0 ? `${n === 1 ? "Hay 1 promo" : `Hay ${n} promos`} online esta semana en ${where}. ` : ""}Te decimos qué día te conviene comprar.
           </T>
         </View>
       </View>
@@ -363,6 +350,8 @@ function NoPromos({ sa }: { sa: ShoppingAdvice }) {
   const c = useColors();
   const { feed, issuers, win, wallet, carts, capUsage, reported } = sa;
   const pick = quietPromo({ promos: feed.promos, issuers, wallet, capUsage, carts, strip: win.days, today: win.today, reported });
+  // Nothing to act on (no promo, or one that still comes out dearer than the person's store): no line at all.
+  if (pick.kind === "nada" || pick.kind === "mas-caro") return null;
   const { text, link } = quietLine(pick, issuers, win.today);
   return (
     <View style={s.quiet}>
@@ -380,15 +369,15 @@ function NoPromos({ sa }: { sa: ShoppingAdvice }) {
 }
 
 /**
- * "vie · 20 % · te devuelven $ 9.400": a store's best in the window, for the store picker. For the store the
+ * "viernes con Galicia · hasta $ 9.400 menos": a store's best in the window, for the store picker. For the store the
  * best-day card leads with (`net`), what it comes to instead, a figure to hold against the person's own
  * total: "Jueves con Nación: te sale $ 32.022".
  */
 export function storeBestLine(o: Option | null, issuers: ShoppingAdvice["issuers"], net = false) {
   if (!o) return null;
   if (net) return `${cap1(weekdayWord(o.day))} con ${payWith(o.match, issuers)}: te sale ${formatArs(o.net)}`;
-  const back = o.settlement === "reintegro" ? "te devuelven" : "ahorrás";
-  return `${weekdayWord(o.day)} · ${benefitShort(o.applied[0].promo)} con ${payWith(o.match, issuers)} · ${back} ${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
+  const amount = `${o.upTo ? "hasta " : ""}${formatArs(o.savings)}`;
+  return `${weekdayWord(o.day)} con ${payWith(o.match, issuers)} · ${o.settlement === "reintegro" ? `te devuelven ${amount}` : `${amount} menos`}`;
 }
 
 const useStyles = makeStyles((c) => ({

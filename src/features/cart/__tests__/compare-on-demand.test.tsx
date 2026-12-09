@@ -146,7 +146,7 @@ it("a store asked for once Coto's list is in is compared, and its row ends with 
   await advance(15_000);
   expect(shown().status).toBe("ok");
   expect([row("dia").kind, row("carrefour").kind, row("jumbo").kind]).toEqual(["priced", "priced", "idle"]);
-  expect(shown().summary).toMatch(/^El más barato de los 3 que comparamos/);
+  expect(shown().summary).toMatch(/^El más barato de 3/);
 
   await act(async () => askCompare("jumbo"));
   await advance(500);
@@ -156,7 +156,7 @@ it("a store asked for once Coto's list is in is compared, and its row ends with 
   expect((row("jumbo") as { done: number }).done).toBeGreaterThan(0);
   await advance(5_000);
   expect(row("jumbo").kind).toBe("priced");
-  expect(shown().summary).toMatch(/^El más barato de los 4 que comparamos/);
+  expect(shown().summary).toMatch(/^El más barato de 4/);
 });
 
 it("asked while Coto's list is still loading, it starts right away instead of pretending to", async () => {
@@ -222,7 +222,7 @@ it("a tie at the lowest price marks no store as «El más barato»", async () =>
   await open();
   await advance(15_000);
   expect([row("coto").kind, row("dia").kind, row("carrefour").kind]).toEqual(["priced", "priced", "priced"]);
-  expect(shown().summary).toBe("El más barato de los 3 que comparamos, igual que Día");
+  expect(shown().summary).toBe("El más barato de 3, igual que Día");
   expect(shown().cheapest).toBeNull();
 });
 

@@ -49,10 +49,7 @@ const ARRIVE = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(Red
 export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry }: Props) {
   const s = useStyles();
   return (
-    <Sheet open={open} onClose={onClose} title="Cambiar de súper">
-      <T v="bodySm" tone="muted" style={s.intro}>
-        Rearmamos la lista con sus productos y precios. Tu semana no cambia.
-      </T>
+    <Sheet open={open} onClose={onClose} title="Elegí el súper">
       {/* What is already compared when the sheet opens just shows. */}
       <LayoutAnimationConfig skipEntering>
         <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.list}>
@@ -68,6 +65,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                 <Tappable
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
+                  accessibilityHint={selected ? undefined : "Rearma la lista con sus productos y precios. Tu semana no cambia."}
                   accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
                   onPress={() => {
                     onPick();
@@ -87,7 +85,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                     )}
                     {state.kind === "loading" && state.of > 0 && (
                       <T v="meta" tone="muted" tabular>
-                        {state.done} de {state.of} productos
+                        Comparando: {state.done} de {state.of}
                       </T>
                     )}
                     {state.kind === "priced" && state.estimated && (
@@ -117,7 +115,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                         {formatArs(state.total)}
                       </T>
                     </Animated.View>
-                  ) : state.kind === "loading" ? (
+                  ) : state.kind === "loading" && state.of === 0 ? (
                     <T v="bodySm" tone="muted">
                       Comparando…
                     </T>
@@ -145,11 +143,6 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
           })}
         </View>
       </LayoutAnimationConfig>
-      {cheapest !== null && (
-        <T v="meta" tone="faint" style={s.note}>
-          El ahorro entre dos súper cuenta solo los productos que encontramos en los dos.
-        </T>
-      )}
     </Sheet>
   );
 }
@@ -174,7 +167,6 @@ function Radio({ on }: { on: boolean }) {
 }
 
 const useStyles = makeStyles((c) => ({
-  intro: { marginTop: 4 },
   list: { marginTop: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowBorder: { borderTopWidth: 1, borderTopColor: c.line },
@@ -183,5 +175,4 @@ const useStyles = makeStyles((c) => ({
   radio: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: c.lineStrong, alignItems: "center", justifyContent: "center" },
   // Its label ends on the prices' right edge; the padding is touch area only.
   action: { minHeight: HIT, minWidth: HIT, paddingHorizontal: 8, marginRight: -8, alignItems: "center", justifyContent: "center" },
-  note: { marginTop: 8 },
 }));

@@ -28,9 +28,7 @@ const TOP_BANKS = 9;
 const fadeIn = FadeIn.duration(200).reduceMotion(ReduceMotion.System);
 
 const WALLET_HELP: Partial<Record<WalletId, string>> = {
-  mercadopago: "Pagando con QR o con su tarjeta",
   cuentadni: "De Banco Provincia",
-  naranjax: "Dinero en cuenta o tarjeta",
   bnamas: "La app de Banco Nación",
 };
 
@@ -181,11 +179,6 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
             </View>
             <View style={s.panelFoot}>
               <View style={s.fill}>
-                {cards.includes("no-se") && (
-                  <T v="meta" tone="muted">
-                    Con «No sé» contamos alguna tarjeta: te avisamos cuando una promo pida una en particular.
-                  </T>
-                )}
               </View>
               <Button variant="quiet" label="Quitar" accessibilityLabel={`Quitar ${bank.name}`} onPress={() => toggleBank(issuer)} style={{ minHeight: HIT, paddingHorizontal: 8, marginRight: -8 }} />
             </View>
@@ -215,7 +208,7 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
           </T>
           {shownCards.map((card) => (
             <View key={card.id} style={s.switchRow}>
-              <Switch icon={<IssuerMark issuer={card} size={40} />} checked={picks.storeCards.includes(card.id)} onChange={() => toggleStoreCard(card.id)} label={card.name} description="Tarjeta de crédito del súper" />
+              <Switch icon={<IssuerMark issuer={card} size={40} />} checked={picks.storeCards.includes(card.id)} onChange={() => toggleStoreCard(card.id)} label={card.name} />
             </View>
           ))}
         </>
@@ -235,9 +228,6 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
           icon={picks.none ? <Check size={16} strokeWidth={2.8} color={c.onCobalt} /> : undefined}
         />
       </View>
-      <T v="meta" tone="faint" style={s.marginTop16}>
-        Queda solo en este teléfono. Nunca te pedimos números de tarjeta.
-      </T>
     </View>
   );
 }

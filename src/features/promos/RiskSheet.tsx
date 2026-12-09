@@ -8,7 +8,7 @@ import { Bell } from "@/components/ui/icons";
 import { View } from "react-native";
 import { Button, Sheet, T } from "@/components/ui";
 import { formatArs } from "@/lib/format";
-import { cap1, methodPhrase, pesosWords, reminderFor, storeName, weekdayWord } from "@/lib/promos/copy";
+import { cap1, methodPhrase, reminderFor, storeName, weekdayWord } from "@/lib/promos/copy";
 import { daysBetween } from "@/lib/calendar";
 import type { Risk } from "@/lib/promos/engine";
 import type { Issuer } from "@/lib/promos/types";
@@ -37,7 +37,7 @@ export function RiskSheet({ risk, issuers, start, today, onRemind, onProceed, on
     </View>
   ) : undefined;
   return (
-    <Sheet open={!!risk} onClose={onClose} title={risk ? `Si comprás hoy, te arriesgás a perder ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)}` : ""} footer={footer}>
+    <Sheet open={!!risk} onClose={onClose} title={risk ? `El ${weekdayWord(risk.best.day)} te sale ${risk.best.upTo ? "hasta" : "unos"} ${formatArs(risk.amount)} menos` : ""} footer={footer}>
       {risk && <Body risk={risk} issuers={issuers} start={start} today={today} />}
     </Sheet>
   );
@@ -60,9 +60,11 @@ function Body({ risk, issuers, start, today }: { risk: Risk; issuers: ReadonlyMa
           {note}
         </T>
       )}
-      <T v="meta" tone="faint" style={s.marginTop12} accessibilityLabel={`La diferencia, redondeada para abajo: ${pesosWords(risk.amount)}.`}>
-        Contamos solo promos confirmadas. El total de tu carrito no cambia: {best.settlement === "reintegro" ? "la devolución llega después." : "el descuento se aplica al pagar."}
-      </T>
+      {best.settlement === "reintegro" && (
+        <T v="meta" tone="faint" style={s.marginTop12}>
+          Te lo devuelven después de pagar.
+        </T>
+      )}
     </View>
   );
 }

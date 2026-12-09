@@ -9,14 +9,14 @@ import { formatArs } from "@/lib/format";
  * Semana's figure: the cart's total, the same one Compras shows, and one note after it.
  * - «$ 52.700 en Coto Digital · estimado» while part of it is our estimate for lines the store hasn't
  *   answered (yet, or for this amount) or failed on: Compras says «Total en Coto · estimado» then.
- * - «$ 58.468 en Coto Digital · 2 productos a precio estimado» once every line is answered but the store
- *   doesn't carry some of them (they count at our estimate): what Compras says in its notice.
+ * - «$ 58.468 en Coto Digital · 2 estimados» once every line is answered but the store
+ *   doesn't carry some of them (they count at our estimate): what Compras says next to its total.
  * - «$ 58.468 en Coto Digital» when every product is the store's.
  */
 export function weekTotalText(cart: Pick<CartView, "total" | "isLive" | "estimated" | "data">, storeName: string): { amount: string; estimated: boolean; note: string | null } {
   const estimated = !cart.isLive || cart.estimated;
   const notCarried = cart.data ? storeHealth(cart.data.lines).notFound : 0;
-  const note = estimated ? "estimado" : notCarried ? `${notCarried === 1 ? "1 producto" : `${notCarried} productos`} a precio estimado` : null;
+  const note = estimated ? "estimado" : notCarried ? notCarried === 1 ? "1 estimado" : `${notCarried} estimados` : null;
   return { amount: `${formatArs(cart.total)}${cart.isLive ? ` en ${storeName}` : ""}`, estimated, note };
 }
 

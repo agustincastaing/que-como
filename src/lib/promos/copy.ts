@@ -65,7 +65,7 @@ export function methodPhrase(match: Match, issuers: ReadonlyMap<string, Issuer>)
     return via === bank ? `con ${via}` : `con ${via} desde ${bank}`;
   }
   if (issuers.get(m.issuer)?.kind === "tarjeta-de-tienda") return `con la ${issuerName(m.issuer, issuers)}`;
-  if (m.kind === "no-se") return `con tu tarjeta de ${bank}`;
+  if (m.kind === "no-se") return `con ${bank}`;
   return `con tu ${cardWord(m)} de ${bank}`;
 }
 
@@ -120,13 +120,13 @@ export function storeLine(promo: Promo, match: Match, issuers: ReadonlyMap<strin
 
 /**
  * The payment step's counter, over the same set the store step shows:
- * "Hay 3 promos para vos esta semana en Carrefour y ChangoMás", "… en 4 súper".
+ * "3 promos esta semana en Carrefour y ChangoMás", "… en 4 súper".
  */
 export function promoCountLine(summary: PromoSummary, stale = false) {
   const { total, stores } = summary;
   if (total === 0) return "Todavía ninguna promo online para lo que marcaste";
   const where = stores.length <= 2 ? and(stores.map((x) => storeShort(x.store))) : `${stores.length} súper`;
-  return `${total === 1 ? "Hay 1 promo" : `Hay ${total} promos`} para vos esta semana en ${where}${stale ? ", a confirmar" : ""}`;
+  return `${total === 1 ? "1 promo" : `${total} promos`} esta semana en ${where}${stale ? ", a confirmar" : ""}`;
 }
 
 /**
@@ -194,7 +194,7 @@ export function verdictLines({ option: o, cheaperThan }: Pick<Headline, "option"
       sub: [`Te sale ${formatArs(o.net)}`, `${o.upTo ? "hasta " : ""}${formatArs(o.savings)} de promo`, o.conditional, later].filter(Boolean).join(" · "),
     };
   }
-  return { figure: savingsLine(o), sub: [`Te sale ${formatArs(o.net)}`, o.conditional, later ?? "se descuenta al pagar"].filter(Boolean).join(" · ") };
+  return { figure: savingsLine(o), sub: [`Te sale ${formatArs(o.net)}`, o.conditional, later].filter(Boolean).join(" · ") };
 }
 
 /** A verdict after the shopping window: before the week starts it says so; with the week running, it's for the next purchase. */
