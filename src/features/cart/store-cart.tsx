@@ -70,6 +70,8 @@ export function StoreCartModal({ open, onClose, site, items }: Props) {
 let lastLoadedKey: string | null = null;
 const listKey = (site: StoreSite, items: StoreCartItem[]) => `${site.id}|` + items.map((i) => `${i.skuId}:${i.qty}`).join(",");
 
+/** Our bar is laid out small, and the page with its new height. */
+const BAR_SHRUNK_MS = 400;
 /** Longer than any page here takes to load. */
 const LOAD_MAX_MS = 10_000;
 
@@ -194,8 +196,11 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   };
 
   const showCart = () => {
-    setBrowsing(!site.needsLogin);
-    web.current?.injectJavaScript(site.showCart);
+    const open = () => web.current?.injectJavaScript(site.showCart);
+    if (site.needsLogin) return open();
+    // The site sizes its cart panel as it opens, once: not before our bar has shrunk.
+    setBrowsing(true);
+    setTimeout(open, BAR_SHRUNK_MS);
   };
 
   const finish = ({ added: addedNow, failed: failedNow, loaded, extra: others = 0 }: Extract<CartMessage, { type: "done" }>) => {

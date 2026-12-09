@@ -155,6 +155,10 @@ describe("Jumbo, Disco and Vea", () => {
     await press(root, "Cargar 5 productos");
     await report({ type: "done", added: 5, total: 5, failed: [] });
     await press(root, "Ver el carrito");
+    expect(mockWeb.scripts.at(-1)).not.toContain("minicart");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
     expect(mockWeb.scripts.at(-1)).toContain("minicart");
     expect(JSON.stringify(root.container.toJSON())).not.toContain("Agregamos 5 de 5");
     await press(root, "Listo");

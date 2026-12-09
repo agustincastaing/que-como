@@ -186,7 +186,7 @@ export function budgetScale(profile: Profile, cheapest: number): BudgetScale {
 type PlanLike = Pick<Plan, "meals"> & Partial<Pick<Plan, "startDate">>;
 
 /** The day the pantry is checked against: today, or the plan's first day when it starts later. */
-function pantryDay(plan: PlanLike, now = new Date()): string {
+export function pantryDay(plan: PlanLike, now = new Date()): string {
   const today = isoDay(now);
   return plan.startDate && plan.startDate > today ? plan.startDate : today;
 }

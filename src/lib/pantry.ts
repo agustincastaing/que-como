@@ -121,10 +121,16 @@ export function splitByPantry(lines: CartLineEstimate[], pantry: Pantry, on: Dat
   return { toBuy, covered };
 }
 
-/** "Ya lo tengo" ticked (enough, whatever the amount) or unticked (gone from the pantry). */
-export function withHave(pantry: Pantry, id: string, have: boolean, now = new Date()): Pantry {
+/**
+ * "Ya lo tengo" ticked (enough, whatever the amount) or unticked (gone from the pantry). `on`: the day the list
+ * counts the pantry from (splitByPantry). Ticked, it's theirs for that list: one that would be gone off by then
+ * (last week's, or fresh food for a week that starts on Monday) counts from that day, or the tick did nothing.
+ */
+export function withHave(pantry: Pantry, id: string, have: boolean, now = new Date(), on = todayIso(now)): Pantry {
   const { [id]: prev, ...rest } = pantry;
-  return have ? { ...rest, [id]: { since: prev?.since ?? todayIso(now) } } : rest;
+  if (!have) return rest;
+  const since = prev?.since ?? todayIso(now);
+  return { ...rest, [id]: { since: isExpired(id, { since }, on) ? on : since } };
 }
 
 /** Set how much is at home (null or ≤ 0 takes it out). Keeps the date it came home. */

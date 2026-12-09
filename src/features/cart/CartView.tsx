@@ -19,7 +19,7 @@ import { listAsText, revalidateCarts, useCart } from "@/lib/cart-client";
 import { cheapestLabel } from "@/lib/cart-compare";
 import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/lib/cart-tweaks";
 import { recipesById } from "@/lib/catalog";
-import { pantrySplit, plural } from "@/lib/derive";
+import { pantrySplit, plural, pantryDay } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
 import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
@@ -189,7 +189,7 @@ function CartScreen({ app }: { app: AppState }) {
   }, [visit, busy]);
   const setHave = (id: string, have: boolean) => {
     if (have) track("Item Marked At Home", { ingredient_id: id });
-    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have) }));
+    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   };
 
   // A row's checkbox (or «Volver a sumar»): one haptic per tap. The tap that leaves its aisle all ticked is a
@@ -201,7 +201,7 @@ function CartScreen({ app }: { app: AppState }) {
       if (completesAisle(gs, id)) notifyHaptic("success");
       else tapHaptic();
     } else cr.arm({ tap: true });
-    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have) }));
+    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   }, []);
   const setAtHome = (id: string, qty: number | null) => setState((st) => ({ tweaks: tweakAtHome(st.tweaks, id, qty) }));
   const setChoice = (id: string, sku: string | null) => {
