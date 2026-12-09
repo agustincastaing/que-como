@@ -25,7 +25,7 @@ import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff
 import { warnInDev } from "@/lib/log";
 import { scheduleOneOff } from "@/lib/notifications";
 import { dayRef, reminderFor } from "@/lib/promos/copy";
-import { cheaperThanOwn, type Option, pickBest, riskOf } from "@/lib/promos/engine";
+import { bestDays, cheaperThanOwn, type Option, pickBest, riskOf } from "@/lib/promos/engine";
 import { getPromoLocal, markRiskShown, setPromoReminder } from "@/lib/promos/local";
 import { shortStoreName, storeMeta } from "@/lib/store-meta";
 import type { StoreId } from "@/lib/types";
@@ -329,11 +329,13 @@ function CartScreen({ app }: { app: AppState }) {
 
   const sections = groups.map((g) => ({ key: g.id, title: g.label, count: g.lines.filter((l) => !l.have).length, data: g.lines }));
   // In the store picker: each compared store's best promo day this week.
+  // The day the card would name (a tie goes to today, as there): a store's row never says «mañana» where its card says «hoy».
+  const earliest = (o: Option | null) => (o ? bestDays(sa.advice.days, promoWindow, o, sa.win.today)[0] : null);
   const promoLine = (id: StoreId) =>
     verdictElsewhere && verdict && id === verdict.option.store
-      ? storeBestLine(verdict.option, sa.issuers, sa.win.today, true)
+      ? storeBestLine(earliest(verdict.option), sa.issuers, sa.win.today, true)
       : sa.advice.status === "ok"
-        ? storeBestLine(pickBest(sa.advice.days, promoWindow, { store: id }), sa.issuers, sa.win.today)
+        ? storeBestLine(earliest(pickBest(sa.advice.days, promoWindow, { store: id })), sa.issuers, sa.win.today)
         : null;
   const dimmedFor = (id: string) => !!focusSet && !focusSet.has(id);
 

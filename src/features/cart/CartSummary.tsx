@@ -27,7 +27,7 @@ interface Props {
   /** Showing answers that may be out of date. */
   stale: boolean;
   products: number;
-  /** Products the store doesn't have, counted at our estimate. */
+  /** Products counted at our estimate: the store doesn't have them, or it failed on them. */
   estimated: number;
   budget: number | null;
   /** What another store saves, when one does: the one line under the total that also opens the stores. */

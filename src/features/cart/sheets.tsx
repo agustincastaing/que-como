@@ -536,7 +536,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
     ) : undefined;
 
   return (
-    <Sheet fit noDrag={cotoOpen} open={open} onClose={cotoAsk ? followUp.dismiss : onClose} title={cotoAsk ? followUp.title : `Llevá tu lista a ${short}`} footer={cotoAsk ? followUp.footer : footer}>
+    <Sheet fit noDrag={cotoOpen && handoff?.kind === "list" && !!site} open={open} onClose={cotoAsk ? followUp.dismiss : onClose} title={cotoAsk ? followUp.title : `Llevá tu lista a ${short}`} footer={cotoAsk ? followUp.footer : footer}>
       {/* Inside the sheet so iOS presents it over the sheet, not behind it. */}
       {handoff?.kind === "list" && site && <StoreCartModal site={site} open={cotoOpen} onClose={closeCoto} items={cotoLoad} />}
       {cotoAsk ? (

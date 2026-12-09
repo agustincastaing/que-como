@@ -313,7 +313,8 @@ export function bestDays(days: readonly DayPlan[], window: ReadonlySet<string>, 
     if (o) out.push(o);
   }
   if (today && window.has(today) && !out.some((o) => o.day === today)) {
-    const now = days.find((d) => d.day === today)?.options.find(sameWorth);
+    // (As sure as the best one: pickBest may have preferred the later day for being confirmed.)
+    const now = days.find((d) => d.day === today)?.options.find((o) => sameWorth(o) && o.confidence === best.confidence);
     if (now) return [now];
   }
   return out.length ? out.sort((x, y) => (x.day < y.day ? -1 : 1)) : [best];
