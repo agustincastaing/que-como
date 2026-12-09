@@ -75,15 +75,16 @@ function applyEditedStep(stepId: StepId, draft: Draft, issuers: Issuer[]): { und
   } else if (stepId === "super") {
     // Also when the profile already had it: the store in use may differ ("Cambiar de súper" in Compras).
     setState({ profile, store: profile.store });
-  } else if (JSON.stringify(profile) === JSON.stringify(st.profile) && stepId !== "casa") {
+  } else if (stepId === "casa") {
+    // What's at home isn't in the profile, which hasn't changed: before the checks on it.
+    setState({ tweaks: { ...st.tweaks, pantry: pantryFromIds(st.tweaks.pantry, draft.haveAtHome) } });
+  } else if (JSON.stringify(profile) === JSON.stringify(st.profile)) {
     // Nothing changed: the week stays as it is.
   } else if (!(stepId === "presupuesto" && overBudget(st.plan, profile)) && st.profile && JSON.stringify({ ...profile, weekDays: undefined, budgetWeekly: 0 }) === JSON.stringify({ ...st.profile, weekDays: undefined, budgetWeekly: 0 })) {
     // Only "Después, por semana" moved (and the budget, fitted to that full week): it's for the weeks that come,
     // this one keeps its dishes. A budget of its own keeps them too while the week fits it; one the week
     // doesn't fit plans it again (below).
     setState({ profile });
-  } else if (stepId === "casa") {
-    setState({ tweaks: { ...st.tweaks, pantry: pantryFromIds(st.tweaks.pantry, draft.haveAtHome) } });
   } else if (st.plan && !weekOver(st.plan)) {
     // Same seed and start, keeping the days already past and the dishes picked by hand.
     const plan = replan(st.plan, profile, catalog, todayIndex(st.plan), recentRecipeIds(st.history));

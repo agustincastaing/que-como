@@ -128,6 +128,21 @@ describe("relevance: trap words and wrong products", () => {
     ["limon", "Pez Limon Filet x kg", "limon"],
     ["perejil", "Perejil la Parmesana 25 g", "perejil fresco"],
     ["perejil", "Perejil deshidratado Alicante 25 g", "perejil fresco"],
+    // Seen in carts on 2026-12-09.
+    ["cebolla", "Cebolla Ahumada Locos X El Asado 60g", "cebolla x kg"],
+    ["merluza-filet", "Filet Merluza Croc. Hierbas X 1 Kg Grangys", "filet de merluza"],
+    ["merluza-filet", "Filet De Merluza Grangys Con Limón Y Pimienta 1 Kg", "filet de merluza"],
+    ["quinoa", "Pasta Multicereal Con Quinoa Wakas 250 Gr", "quinoa"],
+    ["quinoa", "Quinoa Pop Planty 50 g", "quinoa"],
+    ["quinoa", "Harina de quinoa 250 g", "quinoa"],
+    ["quinoa", "Quinoa Gallo Fácil Con Champiñones 240 G", "quinoa"],
+    ["leche-coco", "Bombón Bon O Bon Crema De Coco 270 G", "crema de coco"],
+    ["harina-000", "Harina leudante Blancaflor 1 kg.", "harina de trigo 000"],
+    ["papa", "Papas A La Crema Coto", "papa x kg"],
+    ["papa", "Papas Noisette Coto", "papa x kg"],
+    // Meat in a dish a vegetarian home may be eating.
+    ["ravioles-ricota", "Ravioles Jamón y Ricota Dia 500 Gr.", "ravioles de ricota"],
+    ["ravioles-ricota", "Ravioles Aliada De Pollo Y Verdura 1 Kg", "ravioles de ricota"],
   ];
 
   it.each(cases)("%s never matches %s", (id, name, term) => {
@@ -137,6 +152,19 @@ describe("relevance: trap words and wrong products", () => {
   it("the fresh ones still match", () => {
     expect(relevance(ing("limon"), product("Limon x kg", 2000, { weighable: true }), "limon")).toBeGreaterThan(0.45);
     expect(relevance(ing("perejil"), product("Perejil atado", 1200), "perejil atado")).toBeGreaterThan(0.45);
+  });
+
+  it("fresh produce never comes from the seasonings", () => {
+    const verdeo = (aisle: string) => relevance(ing("cebolla-verdeo"), product("Cebolla de verdeo La Parmesana 15 g", 949, { aisle }), "cebolla de verdeo");
+    expect(verdeo("Almacén › Condimentos y Especias › Especias")).toBe(0);
+    expect(verdeo("Frescos › Verduras")).toBeGreaterThan(0.45);
+    expect(verdeo("Frutas y Verduras › Especias y Hierbas Aromáticas")).toBeGreaterThan(0.45);
+  });
+
+  it("meat the ingredient itself is still matches", () => {
+    expect(relevance(ing("jamon-cocido"), product("Jamón cocido feteado 150 g", 3000), "jamon cocido natural")).toBeGreaterThan(0.45);
+    expect(relevance(ing("panceta-ahumada"), product("Panceta ahumada feteada 150 g", 9000), "panceta ahumada")).toBeGreaterThan(0.45);
+    expect(relevance(ing("atun-lata"), product("Lomitos de atún al natural 170 g", 3000), "lomitos de atun al natural 170 g")).toBeGreaterThan(0.45);
   });
 
   it("rejects non-food aisles", () => {
@@ -181,6 +209,17 @@ describe("rankProducts: picking", () => {
     expect(picks[0].qty).toBe(3);
     expect(picks[0].cost).toBe(2700);
     expect(picks[0].covers).toBe(1500);
+  });
+
+  it("a pick that costs many times our estimate isn't the ingredient: better none", () => {
+    const limon = ing("limon");
+    expect(rankProducts(limon, 1000, [product("Limon 30 g", 900)], "limon")).toEqual([]);
+    // One whole kilo for a 100 g need is the store's pack, not a mistake.
+    expect(names(rankProducts(limon, 100, [product("Limon 1 kg", 2200)], "limon"))).toEqual(["Limon 1 kg"]);
+  });
+
+  it("a weight written in ml still counts packs", () => {
+    expect(rankProducts(ing("muzzarella"), 1000, [product("Queso Muzzarella Dia 500 Ml.", 8990)], "queso muzzarella")[0].qty).toBe(2);
   });
 
   it("a trap product never wins, however cheap", () => {

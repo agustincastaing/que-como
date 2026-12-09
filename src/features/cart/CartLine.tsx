@@ -101,13 +101,13 @@ export const CartLine = memo(function CartLine({ line, dimmed, loading, celiac, 
         <ProductTile product={p} category={line.category} />
         <View style={s.text}>
           <T weight="semibold" numberOfLines={2} style={[s.name, line.have && s.struck]}>
-            {name}
+            {/* Before the name: after it, a long name's cut took the warning with it. */}
             {tacc && (
               <>
-                {" "}
-                <TriangleAlert size={14} color={c.yemaInk} />
+                <TriangleAlert size={14} color={c.yemaInk} />{" "}
               </>
             )}
+            {name}
           </T>
           {!!meta && (
             <T v="meta" tone="faint" numberOfLines={1} style={s.marginTop2}>

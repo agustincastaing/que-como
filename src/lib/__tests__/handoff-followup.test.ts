@@ -16,6 +16,11 @@ import {
   resetFollowUp,
   startHandoff,
   SETTLE_MS,
+  leftInCart,
+  noteSent,
+  sentAmounts,
+  SENT_MAX_MS,
+  setSent,
 } from "@/lib/handoff-followup";
 import { isMidTask } from "@/lib/mid-task";
 
@@ -48,7 +53,7 @@ describe("followUpStep", () => {
     expect(followUpStep(pending(true), "inactive", T0 + 500)).toEqual({ pending: pending(true), ask: null });
   });
 
-  it("back in under 2 minutes (mid-purchase), it waits for the next return", () => {
+  it("back in seconds (checking something), it waits for the next return", () => {
     const soon = followUpStep(pending(true), "active", T0 + MIN_AWAY_MS - 1);
     expect(soon).toEqual({ pending: pending(false), ask: null });
     const away = followUpStep(soon.pending, "background", T0 + MIN_AWAY_MS + 1000).pending;
@@ -209,5 +214,46 @@ describe("Coto", () => {
     expect(missingNames(["Polenta", "Merluza"], ["Merluza", "Queso"])).toEqual(["Polenta", "Merluza", "Queso"]);
     expect(missingNames(["Polenta"], ["Queso"], ["Arroz", "Polenta"])).toEqual(["Polenta", "Queso", "Arroz"]);
     expect(missingNames([], [])).toEqual([]);
+  });
+});
+
+describe("what a cart link already put in the store's cart", () => {
+  const limon = { sku: "1", name: "Limón", qty: 2 };
+  const papa = { sku: "2", name: "Papa", qty: 1 };
+
+  it("names what left the list since, and what it asks less of", () => {
+    noteSent("carrefour", [limon, papa]);
+    expect(sentAmounts("carrefour")).toEqual({ 1: 2, 2: 1 });
+    expect(leftInCart("carrefour", [limon, papa])).toEqual([]);
+    expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
+    expect(leftInCart("dia", [papa])).toEqual([]);
+    // Sent again without it: it's still in there.
+    noteSent("carrefour", [papa]);
+    expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
+    expect(leftInCart("carrefour", [{ ...limon, qty: 1 }, papa])).toEqual(["Limón (ahora 1 en vez de 2)"]);
+    // The link never lowers an amount.
+    noteSent("carrefour", [{ ...limon, qty: 1 }, papa]);
+    expect(leftInCart("carrefour", [{ ...limon, qty: 1 }, papa])).toEqual(["Limón (ahora 1 en vez de 2)"]);
+    // A day later that cart was bought, or nobody is thinking of it.
+    expect(leftInCart("carrefour", [papa], Date.now() + SENT_MAX_MS + 1)).toEqual([]);
+  });
+
+  it("«¿Llegó todo?» answered doesn't empty the store's cart: sending it again still warns", () => {
+    noteSent("carrefour", [limon, papa]);
+    startHandoff(handoff, T0);
+    endFollowUp();
+    expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
+  });
+
+  it("loading from inside the site replaces the last list", () => {
+    setSent("jumbo", [limon, papa]);
+    setSent("jumbo", [papa]);
+    expect(sentAmounts("jumbo")).toEqual({ 2: 1 });
+  });
+
+  it("«Borrar mis datos» forgets it", () => {
+    noteSent("dia", [limon]);
+    resetFollowUp();
+    expect(leftInCart("dia", [])).toEqual([]);
   });
 });

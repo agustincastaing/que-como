@@ -99,7 +99,7 @@ export function parseContent(name: string): { amount: number; unit: "g" | "ml" |
     if (["l", "lt", "lts", "ltr", "ltrs", "litro", "litros"].includes(u)) return { amount: qty * 1000, unit: "ml" };
     return { amount: qty, unit: "ml" };
   }
-  const units = s.match(/(?:x\s*(\d+)\s*(?:u|un|uni|unid|unidades)?\b)|(?:(\d+)\s*(?:u|un|uni|unid|unidades)\b)/);
+  const units = s.match(/(?:x\s*(\d+)\s*(?:u|uds?|un|uni|unid|unidades)?\b)|(?:(\d+)\s*(?:u|uds?|un|uni|unid|unidades)\b)/);
   if (units) return { amount: Number(units[1] ?? units[2]), unit: "u" };
   return null;
 }

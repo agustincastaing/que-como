@@ -4,9 +4,10 @@
 // person's own device; a few guards keep one cart from hammering a store.
 
 import { ingredientsById } from "./catalog";
-import type { CotoCartItem } from "./stores/coto";
+import { isCencosud } from "./stores/cencosud";
 import { isRestoredOnly, isStoreId, productBySku, refreshProduct, searchStore } from "./stores";
 import { rankProducts, unitsFor } from "./stores/match";
+import type { StoreCartItem } from "./stores/site";
 import type { StoreProduct } from "./stores/types";
 import { isPrice, mapLimit } from "./stores/util";
 import { buildVtexCartLink, isVtexStore } from "./stores/vtex";
@@ -39,8 +40,8 @@ export interface CartResponse {
   total: number;
   /** Lines priced with our estimate because the store had no match. */
   estimatedTotal: number;
-  /** "link": VTEX deep link that fills the cart. "list": Coto, filled in-app from www.coto.com.ar (see stores/coto.ts). */
-  handoff: { kind: "link"; url: string } | { kind: "list"; items: CotoCartItem[] };
+  /** "link": VTEX deep link that fills the cart. "list": Coto, Jumbo, Disco and Vea, filled in-app from their own site (stores/site.ts). */
+  handoff: { kind: "link"; url: string } | { kind: "list"; items: StoreCartItem[] };
   fetchedAt: string;
 }
 
@@ -180,7 +181,7 @@ export function summarizeLines(store: StoreId, lines: ResolvedLine[]): Pick<Cart
 
   // Two ingredients can land on the same product (lentejas and lentejas en lata): one item, both amounts.
   const items = mergeBySku(found);
-  const handoff: CartResponse["handoff"] = isVtexStore(store)
+  const handoff: CartResponse["handoff"] = isVtexStore(store) && !isCencosud(store)
     ? {
         kind: "link",
         url: buildVtexCartLink(
@@ -193,6 +194,7 @@ export function summarizeLines(store: StoreId, lines: ResolvedLine[]): Pick<Cart
         items: items.map(({ product, qty }) => ({
           skuId: product.skuId,
           productId: product.productId,
+          sellerId: product.sellerId,
           qty,
           name: product.name,
           weighable: product.weighable,

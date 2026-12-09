@@ -1,34 +1,38 @@
-import { cotoImage, cotoNavigation, isCotoUrl, parseCotoMessage } from "../coto";
+import { cotoImage, cotoNavigation, isCotoUrl } from "../coto";
+import { parseCartMessage } from "../site";
 
 const ID = "run12345";
 const msg = (m: Record<string, unknown>) => JSON.stringify({ qc: ID, ...m });
 
-describe("parseCotoMessage", () => {
+describe("parseCartMessage", () => {
   it("accepts the messages our scripts send", () => {
-    expect(parseCotoMessage(msg({ type: "session", loggedIn: true }), ID)).toEqual({ qc: ID, type: "session", loggedIn: true });
-    expect(parseCotoMessage(msg({ type: "session", loggedIn: null }), ID)).toEqual({ qc: ID, type: "session", loggedIn: null });
-    expect(parseCotoMessage(msg({ type: "progress", done: 2, total: 5, added: 1, failed: ["Leche"] }), ID, 5)).toEqual({ qc: ID, type: "progress", done: 2, total: 5, added: 1, failed: ["Leche"] });
-    expect(parseCotoMessage(msg({ type: "done", added: 4, total: 5, failed: ["Leche"] }), ID, 5)).toEqual({ qc: ID, type: "done", added: 4, total: 5, failed: ["Leche"] });
-    expect(parseCotoMessage(msg({ type: "login", at: 0, added: 0, failed: [] }), ID, 5)).toEqual({ qc: ID, type: "login", at: 0, added: 0, failed: [] });
-    expect(parseCotoMessage(msg({ type: "busy" }), ID)).toEqual({ qc: ID, type: "busy" });
-    expect(parseCotoMessage(msg({ type: "wrong-host" }), ID)).toEqual({ qc: ID, type: "wrong-host" });
+    expect(parseCartMessage(msg({ type: "session", loggedIn: true }), ID)).toEqual({ qc: ID, type: "session", loggedIn: true });
+    expect(parseCartMessage(msg({ type: "session", loggedIn: null }), ID)).toEqual({ qc: ID, type: "session", loggedIn: null });
+    expect(parseCartMessage(msg({ type: "progress", done: 2, total: 5, added: 1, failed: ["Leche"] }), ID, 5)).toEqual({ qc: ID, type: "progress", done: 2, total: 5, added: 1, failed: ["Leche"] });
+    expect(parseCartMessage(msg({ type: "done", added: 4, total: 5, failed: ["Leche"] }), ID, 5)).toEqual({ qc: ID, type: "done", added: 4, total: 5, failed: ["Leche"] });
+    expect(parseCartMessage(msg({ type: "done", added: 1, total: 1, failed: [], loaded: { 12: 3 }, extra: 2 }), ID, 1)).toEqual({ qc: ID, type: "done", added: 1, total: 1, failed: [], loaded: { 12: 3 }, extra: 2 });
+    // A page script's junk in the optional fields is dropped.
+    expect(parseCartMessage(msg({ type: "done", added: 1, total: 1, failed: [], loaded: { a: "x" }, extra: -1 }), ID, 1)).toEqual({ qc: ID, type: "done", added: 1, total: 1, failed: [] });
+    expect(parseCartMessage(msg({ type: "login", at: 0, added: 0, failed: [] }), ID, 5)).toEqual({ qc: ID, type: "login", at: 0, added: 0, failed: [] });
+    expect(parseCartMessage(msg({ type: "busy" }), ID)).toEqual({ qc: ID, type: "busy" });
+    expect(parseCartMessage(msg({ type: "wrong-host" }), ID)).toEqual({ qc: ID, type: "wrong-host" });
   });
 
   it("drops unknown fields", () => {
     const raw = `{"qc":"${ID}","type":"done","added":1,"total":1,"failed":[],"extra":{"evil":true},"__proto__":{"polluted":1}}`;
-    const m = parseCotoMessage(raw, ID, 1);
+    const m = parseCartMessage(raw, ID, 1);
     expect(m).toEqual({ qc: ID, type: "done", added: 1, total: 1, failed: [] });
     expect(Object.keys(m!)).toEqual(["qc", "type", "added", "total", "failed"]);
   });
 
   it("ignores other runs, garbage and unknown types", () => {
-    expect(parseCotoMessage(msg({ type: "busy" }), "otro")).toBeNull();
-    expect(parseCotoMessage("not json", ID)).toBeNull();
-    expect(parseCotoMessage("null", ID)).toBeNull();
-    expect(parseCotoMessage("[1,2]", ID)).toBeNull();
-    expect(parseCotoMessage(42, ID)).toBeNull();
-    expect(parseCotoMessage(msg({ type: "pwn" }), ID)).toBeNull();
-    expect(parseCotoMessage(msg({ type: "session", loggedIn: "yes" }), ID)).toBeNull();
+    expect(parseCartMessage(msg({ type: "busy" }), "otro")).toBeNull();
+    expect(parseCartMessage("not json", ID)).toBeNull();
+    expect(parseCartMessage("null", ID)).toBeNull();
+    expect(parseCartMessage("[1,2]", ID)).toBeNull();
+    expect(parseCartMessage(42, ID)).toBeNull();
+    expect(parseCartMessage(msg({ type: "pwn" }), ID)).toBeNull();
+    expect(parseCartMessage(msg({ type: "session", loggedIn: "yes" }), ID)).toBeNull();
   });
 
   // A page script on coto.com.ar can read the run id and post with it.
@@ -48,12 +52,12 @@ describe("parseCotoMessage", () => {
     ["login past the total", { type: "login", at: 9, added: 0, failed: [] }],
     ["login with more added than tried", { type: "login", at: 1, added: 2, failed: [] }],
   ])("rejects %s", (_, m) => {
-    expect(parseCotoMessage(msg(m), ID, 5)).toBeNull();
+    expect(parseCartMessage(msg(m), ID, 5)).toBeNull();
   });
 
   it("without a run total, still caps counts and lists", () => {
-    expect(parseCotoMessage(msg({ type: "done", added: 0, total: 1e9, failed: [] }), ID)).toBeNull();
-    expect(parseCotoMessage(msg({ type: "done", added: 0, total: 3, failed: ["a", "b", "c"] }), ID)).not.toBeNull();
+    expect(parseCartMessage(msg({ type: "done", added: 0, total: 1e9, failed: [] }), ID)).toBeNull();
+    expect(parseCartMessage(msg({ type: "done", added: 0, total: 3, failed: ["a", "b", "c"] }), ID)).not.toBeNull();
   });
 });
 

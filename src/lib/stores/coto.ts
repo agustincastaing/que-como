@@ -6,6 +6,7 @@
 // See docs/DATA-SOURCES.md.
 
 import { asArray, isRecord } from "../guards";
+import { hostOf, siteNavigation, type SiteNavRequest, type StoreCartItem, type StoreSite } from "./site";
 import { slugify } from "../text";
 import type { SearchOptions, StoreProduct } from "./types";
 import { getJson, idOf, isPrice, normalizeEach, parseContent, storeUrl, textOf, unitPriceFrom } from "./util";
@@ -183,16 +184,6 @@ const COTO_HOSTS: readonly string[] = ["www.coto.com.ar", "coto.com.ar"];
 /** Old domains that only 301 to www.coto.com.ar (verified 2026-10): fine to pass through, never trusted. */
 const COTO_REDIRECT_HOSTS: readonly string[] = ["cotodigital.com.ar", "www.cotodigital.com.ar", "cotodigital3.com.ar", "www.cotodigital3.com.ar"];
 
-function hostOf(url: string | undefined, protocol = "https:"): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === protocol && !u.username && !u.password && !u.port ? u.hostname.toLowerCase() : null;
-  } catch {
-    return null;
-  }
-}
-
 /** True for an https page on Coto's own hosts: the only place our scripts run and messages come from. */
 export function isCotoUrl(url: string | undefined): boolean {
   const host = hostOf(url);
@@ -200,132 +191,21 @@ export function isCotoUrl(url: string | undefined): boolean {
 }
 
 /**
- * What the Coto WebView does with a navigation (react-native-webview's
- * onShouldStartLoadWithRequest, plus onOpenWindow as a popup):
- * - "load": let the WebView load it. Coto pages; http(s)/about: iframes such as reCAPTCHA; and the
- *   hosts in COTO_CHECKOUT_HOSTS. Any other host never takes the top frame without a tap: a third-party
- *   script on coto.com.ar (an ad, a tag manager) could otherwise redirect the trusted-looking screen to a
- *   lookalike login. For a popup, "load" means: open it in this same WebView, where the Coto session lives;
- * - "browser": a tapped link off Coto, or a popup off Coto, opened in the in-app browser (the cart page stays put);
- * - "system": tel:, mailto:, WhatsApp, App Store, only when the person tapped it in the page;
- * - "block": everything else (plain http top frames, schemes from iframes or without a tap, data:, javascript:…).
- */
-export type CotoNavDecision = "load" | "browser" | "system" | "block";
-
-const SYSTEM_SCHEMES = /^(tel|mailto|sms|whatsapp|itms-apps|itms-appss|itms):/i;
-
-/**
  * Off-Coto hosts Coto's own checkout may move the top frame to without a tap (payment gateway,
  * 3-D Secure). Empty until a real checkout is watched on a device: add each host seen there.
  */
 export const COTO_CHECKOUT_HOSTS: readonly string[] = [];
 
-export function cotoNavigation(req: { url: string; isTopFrame?: boolean; navigationType?: string; popup?: boolean }): CotoNavDecision {
-  const { url } = req;
-  const click = req.navigationType === "click";
-  const host = hostOf(url);
-  const coto = !!host && (COTO_HOSTS.includes(host) || COTO_REDIRECT_HOSTS.includes(host));
-  // A popup (target=_blank, window.open): Coto's own stay in the WebView (the in-app browser
-  // has its own cookie jar, without the login); anything else goes to the browser.
-  if (req.popup) return coto ? "load" : host ? "browser" : "block";
-  // iOS sends sub-frame loads here too (isTopFrame false): ads, tags, the reCAPTCHA iframe.
-  if (req.isTopFrame === false) return /^(https?:\/\/|about:(blank|srcdoc)$)/i.test(url) ? "load" : "block";
-  if (/^about:blank$/i.test(url)) return "load";
-  if (coto || (host && COTO_CHECKOUT_HOSTS.includes(host))) return "load";
-  if (host) return click ? "browser" : "block";
-  if (SYSTEM_SCHEMES.test(url)) return click ? "system" : "block";
-  return "block";
-}
-
-/** What goes into Coto's cart, from a resolved line. */
-export interface CotoCartItem {
-  skuId: string;
-  productId: string;
-  /** Cart units (packs, or 250 g steps for weighables). */
-  qty: number;
-  name: string;
-  weighable?: boolean;
-  cartUnitSize?: number;
-}
+export const cotoNavigation = (req: SiteNavRequest) => siteNavigation(req, [...COTO_HOSTS, ...COTO_REDIRECT_HOSTS, ...COTO_CHECKOUT_HOSTS]);
 
 /** Compact [skuId, prodId, quantity, name] rows. Weighables travel as kg (0.75), packaged goods as units. */
-function cotoPayload(items: CotoCartItem[]): [string, string, number, string][] {
+function cotoPayload(items: StoreCartItem[]): [string, string, number, string][] {
   return items.map((i) => [
     i.skuId,
     i.productId,
     i.weighable ? Math.round(i.qty * (i.cartUnitSize ?? 1) * 100) / 100 : i.qty,
     i.name.slice(0, 40),
   ]);
-}
-
-/** Messages the injected scripts send back through window.ReactNativeWebView.postMessage. */
-export type CotoMessage =
-  | { qc: string; type: "session"; loggedIn: boolean | null }
-  /** `done` items tried so far in this run: `added` went in, `failed` didn't. */
-  | { qc: string; type: "progress"; done: number; total: number; added: number; failed: string[] }
-  /** Coto asked to log in at item `at` (0-based); items before it were tried (added / failed). */
-  | { qc: string; type: "login"; at: number; added: number; failed: string[] }
-  | { qc: string; type: "wrong-host" }
-  | { qc: string; type: "busy" }
-  | { qc: string; type: "done"; added: number; total: number; failed: string[] };
-
-/** No cart gets near this; a bigger count or list is not one of ours. */
-const MAX_RUN_ITEMS = 500;
-/** cotoPayload cuts names at 40 characters. */
-const MAX_NAME = 80;
-
-const isCount = (n: unknown, max: number): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= max;
-
-function failedList(v: unknown, max: number): string[] | null {
-  if (!Array.isArray(v) || v.length > max) return null;
-  return v.every((s) => typeof s === "string" && s.length <= MAX_NAME) ? (v as string[]) : null;
-}
-
-/**
- * Parse a WebView message; null when it isn't one of ours, is from another
- * run, or doesn't add up. Page scripts on coto.com.ar can see the run id and
- * post too, so every field is checked: counts are integers inside the run's
- * total (`runTotal`, the items we injected), `failed` is a short list of short
- * strings, and only the known fields are copied over.
- */
-export function parseCotoMessage(data: unknown, runId: string, runTotal?: number): CotoMessage | null {
-  let m: unknown;
-  try {
-    m = typeof data === "string" && data.length < 64_000 ? JSON.parse(data) : null;
-  } catch {
-    return null;
-  }
-  if (!isRecord(m) || m.qc !== runId || typeof m.type !== "string") return null;
-  const qc = runId;
-  const limit = runTotal ?? MAX_RUN_ITEMS;
-  switch (m.type) {
-    case "session":
-      return m.loggedIn === true || m.loggedIn === false || m.loggedIn === null ? { qc, type: "session", loggedIn: m.loggedIn } : null;
-    case "wrong-host":
-    case "busy":
-      return { qc, type: m.type };
-    case "progress": {
-      const { done, total, added } = m;
-      if (!isCount(total, limit) || (runTotal !== undefined && total !== runTotal)) return null;
-      if (!isCount(done, total) || done < 1 || !isCount(added, done)) return null;
-      const failed = failedList(m.failed, done - added);
-      return failed ? { qc, type: "progress", done, total, added, failed } : null;
-    }
-    case "done": {
-      const { total, added } = m;
-      if (!isCount(total, limit) || (runTotal !== undefined && total !== runTotal) || !isCount(added, total)) return null;
-      const failed = failedList(m.failed, total - added);
-      return failed ? { qc, type: "done", added, total, failed } : null;
-    }
-    case "login": {
-      const { at, added } = m;
-      if (!isCount(at, limit) || !isCount(added, at)) return null;
-      const failed = failedList(m.failed, at - added);
-      return failed ? { qc, type: "login", at, added, failed } : null;
-    }
-    default:
-      return null;
-  }
 }
 
 // Shared by both scripts: is this ATG answer a "log in first"? Anonymous calls
@@ -348,7 +228,7 @@ const CONF_FN = `async function qcConf(fresh){var re=/(-?\\d{6,})/,m=null;if(!fr
  * (one our watchdog gave up on that kept going) are counted as they went, never sent twice.
  * ⚠️ Unverified with a real account.
  */
-export function buildCotoInjection(items: CotoCartItem[], runId: string): string {
+export function buildCotoInjection(items: StoreCartItem[], runId: string): string {
   const data = JSON.stringify(cotoPayload(items));
   const id = JSON.stringify(runId);
   return `(function(){
@@ -399,3 +279,21 @@ ${CONF_FN}
 qcConf(false).then(function(c){return fetch(qcUrl('/rest/model/atg/actors/cCarritoActor/getCarrito',c),{credentials:'include',headers:{Accept:'application/json'}}).then(function(r){return r.clone().json().catch(function(){return null}).then(function(j){post({type:'session',loggedIn:r.status===409?null:qcAuth(r,j)?false:(r.ok&&j?true:null)})})})}).catch(function(){post({type:'session',loggedIn:null})});
 })();true;`;
 }
+
+const COTO_SHOW_CART = `location.href=${JSON.stringify(COTO_CART_PATH)};true;`;
+
+export const COTO_SITE: StoreSite = {
+  id: "coto",
+  short: "Coto",
+  home: COTO_HOME,
+  host: COTO_HOST,
+  needsLogin: true,
+  repeatAdds: true,
+  isOwn: isCotoUrl,
+  navigation: cotoNavigation,
+  load: buildCotoInjection,
+  probe: buildCotoSessionProbe,
+  // ⚠️ Route unverified.
+  afterLoad: COTO_SHOW_CART,
+  showCart: COTO_SHOW_CART,
+};

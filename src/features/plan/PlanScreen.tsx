@@ -31,6 +31,7 @@ import { RemindersLine } from "@/features/reminders/RemindersOffer";
 import { StartSheet } from "@/features/promos/StartSheet";
 import { offerStart, type StartOffer } from "@/features/promos/start";
 import { type Slot, SwapSheet } from "./SwapSheet";
+import { offersBudgetFix } from "./money";
 import { WeekTotal } from "./WeekTotal";
 
 /** The recipe screen's pop takes ~350 ms on iOS. */
@@ -172,6 +173,8 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   // Per-portion prices at the store in use (its products, as Compras has them), not our estimate.
   const known = cart.known;
   const unitPrice = useCallback((id: string) => unitPriceOf(known(id)), [known]);
+  // "Lo más barato posible" has no cap to be over or under.
+  const budget = profile.cheapest || profile.noCap ? null : planBudget(profile);
   const portionCost = useCallback((r: Recipe) => storeCostPerPortion(r, unitPrice), [unitPrice]);
 
   return (
@@ -192,8 +195,20 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
           </IconButton>
         </View>
 
-        <WeekTotal cart={cart} budget={profile.cheapest || profile.noCap ? null : planBudget(profile)} partial={planBudget(profile) < profile.budgetWeekly} storeName={store.name} />
+        <WeekTotal cart={cart} budget={budget} partial={planBudget(profile) < profile.budgetWeekly} storeName={store.name} />
         {!finished && <ShoppingDayHint app={app} cart={cart} />}
+
+        {!finished && offersBudgetFix(cart, budget) && (
+          <View style={s.note}>
+            <Info size={18} color={c.inkMuted} style={s.marginTop2} />
+            <View style={s.fill}>
+              <T v="bodySm" tone="muted">
+                Esta semana no entra en tu presupuesto. Podés cambiar algún plato por uno más barato o subirlo.
+              </T>
+              <Button label="Ajustar el presupuesto" variant="link" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")} style={s.marginLeftNeg4} />
+            </View>
+          </View>
+        )}
 
         {!finished && distinct < cooked.length && (
           <View style={s.note}>
@@ -289,7 +304,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
         )}
       </Screen>
 
-      <SwapSheet plan={plan} profile={profile} open={swapOpen} slot={swapSlot} known={known} pantry={app.tweaks.pantry} qtyOverride={app.tweaks.qtyOverride} onClose={() => setSwapOpen(false)} />
+      <SwapSheet plan={plan} profile={profile} open={swapOpen} slot={swapSlot} known={known} request={cart.request} pantry={app.tweaks.pantry} qtyOverride={app.tweaks.qtyOverride} productChoice={app.tweaks.productChoice} onClose={() => setSwapOpen(false)} />
       <StartSheet
         suggestion={startOffer?.suggestion ?? null}
         issuers={startOffer?.issuers ?? new Map()}

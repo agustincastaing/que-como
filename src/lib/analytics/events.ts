@@ -31,7 +31,7 @@ export interface ProfileSummary {
 export type OnboardingStepAnswer = Partial<ProfileSummary> & { issuers_count?: number; disliked_count?: number };
 
 export type HandoffOutcome = "proceeded" | "blocked_pending" | "blocked_store_down" | "risk_sheet";
-export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app";
+export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app" | "cencosud_in_app";
 export type FollowUpAnswer = "all" | "missing" | "later" | "dismissed";
 export type PmfAnswer = "muy" | "algo" | "nada" | "no_uso";
 

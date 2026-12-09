@@ -7,7 +7,7 @@ Qué Como is not affiliated with any supermarket, bank or wallet (`NOT_AFFILIATE
 ## Principles
 
 - **The endpoints the websites use.** Prices come from the product search that each store's website calls from a browser (`src/lib/stores/coto.ts`, `src/lib/stores/vtex.ts`). For the VTEX chains the app also calls the public region lookup when there is a postal code.
-- **No checkout and no credentials.** The app never places an order or pays, and it has no login of its own. For Coto, the person signs in on Coto's own page inside a web view (`src/features/cart/coto-cart.tsx`).
+- **No checkout and no credentials.** The app never places an order or pays, and it has no login of its own. For Coto, Jumbo, Disco and Vea, the person signs in on the store's own page inside a web view (`src/features/cart/store-cart.tsx`).
 - **Per-device cache.** Search answers are kept in memory for 6 hours (`cache` in `src/lib/stores/index.ts`), and region ids for 24 hours (`regionCache` in `vtex.ts`). A priced cart line, also saved on the phone, counts as fresh for 8 hours (`FRESH_TTL` in `src/lib/cart-client.ts`). Identical searches in flight share one request (`inflight` in `stores/index.ts`).
 - **Bounded volume.** At most 80 ingredient lines are looked up per cart (`MAX_CART_LINES` in `src/lib/cart.ts`), with up to 3 search terms each. A cart resolves 6 lines at a time (`resolveCart`), or 2 for background comparison carts (`BACKGROUND_CONCURRENCY` in `cart-client.ts`). After 2 consecutive failed calls the request stops asking that store (`MAX_STORE_ERRORS`). Each call times out after 12 seconds (`REQUEST_TIMEOUT_MS` in `src/lib/stores/util.ts`).
 - **User-Agent.** Store searches from the app are the same requests the stores' sites make, with a browser User-Agent (`UA` in `stores/util.ts`); Coto searches also carry `i=que-como`. The promotions pipeline, which runs unattended, identifies itself (`USER_AGENT` in `services/promos/src/lib/http.ts`):
@@ -73,7 +73,7 @@ Store answers are treated as untrusted input. A response with an unexpected shap
 
 ## Cart handoff
 
-### VTEX chains
+### Carrefour, Día and ChangoMás (VTEX)
 
 The app opens a deep link (`buildVtexCartLink`):
 
@@ -83,15 +83,27 @@ https://<host>/checkout/cart/add?sku=A&qty=01&seller=1&sku=B&qty=2&seller=1&sc=<
 
 Carrefour sorts query parameters alphabetically, which can separate each quantity from its product. The app emits items sorted by SKU and pads quantities with leading zeros so that both lists keep their order after sorting. The padding is harmless on the other chains. This relies on the items sharing one seller.
 
+### Jumbo, Disco and Vea (VTEX, Cencosud)
+
+The deep link stopped working for these: they moved their checkout to `checkout.<chain>.com.ar`, and every `www.<chain>.com.ar/checkout/*` URL now redirects to the home page with an empty cart (found 2026-12-09). VTEX's cart API still answers without an account on `www`, and it is the cart the site's own header shows, so the app opens the site in a web view (`store-cart.tsx`) and a native button injects the load (`buildCencosudInjection` in `cencosud.ts`):
+
+1. `GET /api/checkout/pub/orderForm?sc=<sc>` for the cart's id.
+2. `POST /api/checkout/pub/orderForm/<id>/items?sc=<sc>` with the whole list. An item already there is raised to the amount asked (never piled up, never lowered).
+3. `POST …/items/update` brings down or takes out what a previous load put in and the list wants less of, or not at all, while it is still at the amount we put: what the person added on their own is never touched.
+
+Both answer with the cart: what the app reports is what the store says is in it.
+
+The person pays with «Comprar ahora», which asks for their account. **Not yet verified with a real account: that the cart survives that login.** The app offers loading it again.
+
 ### Coto
 
-Coto has no anonymous cart and no add-to-cart link, so the app shows `www.coto.com.ar` in a web view (`coto-cart.tsx`):
+Coto has no anonymous cart and no add-to-cart link, so the app shows `www.coto.com.ar` in a web view (`store-cart.tsx`):
 
 1. The person signs in on Coto's page. The app does not read or store the password.
 2. A native button injects a script that adds each product through the same endpoint the site calls, with the page's own session (`buildCotoInjection`). It stops when Coto asks for a login and resumes without repeating items already tried.
-3. Scripts run and messages are accepted only on Coto's hosts, messages are validated field by field (`isCotoUrl`, `parseCotoMessage`), and navigation away from Coto is restricted (`cotoNavigation`).
+3. Scripts run and messages are accepted only on Coto's hosts, messages are validated field by field (`isCotoUrl`, `parseCartMessage`), and navigation away from Coto is restricted (`siteNavigation`).
 
-The login stays in the web view's own storage. After the person erases their data in the app, Coto opens in a private session (`src/lib/coto-session.ts`).
+The login stays in the web view's own storage. After the person erases their data in the app, it opens in a private session (`src/lib/coto-session.ts`).
 
 **This flow is not yet verified end to end with a real Coto account.** The success response, decimal kilograms for weighables, the login detection and the cart route still need that test.
 

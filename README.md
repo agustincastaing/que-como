@@ -31,7 +31,7 @@ You answer a short onboarding (who eats at home, which days you cook, how much y
 
 - **It plans the week.** One dish per meal, with a photo, cooking time and cost per serving. Don't like one? Swap it with a tap.
 - **It builds the shopping list from real products** at your supermarket, with live prices and quantities, grouped by aisle. Tick what you already have and it leaves the list.
-- **It sends the list to the supermarket's cart.** On VTEX chains that is a link that opens a full cart; on Coto, the app opens the store inside a web view and loads the cart into your own session.
+- **It sends the list to the supermarket's cart.** On Carrefour, Día and ChangoMás that is a link that opens a full cart; on Coto, Jumbo, Disco and Vea the app opens the store inside a web view and loads the cart there.
 - **It compares chains.** The same cart is priced at the other supermarkets so you can see where the week costs less.
 - **It tells you which day to shop.** Bank and wallet promotions (Galicia, MODO, Cuenta DNI and others) are matched against your cart and your payment methods: "tomorrow at Carrefour you save $ 10.915".
 - **It respects restrictions.** Gluten (Sin TACC), lactose, egg, tree nuts, peanuts, fish, shellfish, soy and sesame are filtered in recipes and in products. When the app cannot confirm that a product is gluten-free, it says so.
@@ -47,7 +47,7 @@ There are no accounts and no backend for your data: everything runs on the phone
 | **Coto Digital** | Live (the online branch) | In-app web view; a native button loads the cart into the session you signed in to |
 | **Carrefour** | Live, by postal code | Link that opens a full cart |
 | **Día** | Live, by postal code | Link that opens a full cart |
-| **Jumbo, Disco, Vea** | Live, by postal code | Link that opens a full cart |
+| **Jumbo, Disco, Vea** | Live, by postal code | In-app web view; a native button loads the cart, and the store asks for your account to pay |
 | **ChangoMás** | Live, by postal code | Link that opens a full cart |
 
 If a supermarket doesn't answer, the list falls back to the catalog's estimated prices and says so. Endpoints and how they are used: [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md).

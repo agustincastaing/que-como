@@ -19,9 +19,9 @@ import { listAsText, revalidateCarts, useCart } from "@/lib/cart-client";
 import { cheapestLabel } from "@/lib/cart-compare";
 import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/lib/cart-tweaks";
 import { recipesById } from "@/lib/catalog";
-import { pantrySplit, plural } from "@/lib/derive";
+import { pantrySplit, plural, pantryDay } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
-import { cancelHandoff, startHandoff } from "@/lib/handoff-followup";
+import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
 import { scheduleOneOff } from "@/lib/notifications";
 import { dayRef, reminderFor } from "@/lib/promos/copy";
@@ -38,7 +38,7 @@ import { CartSkeleton, EmptyCart } from "./CartStates";
 import { CartSummary } from "./CartSummary";
 import { completesAisle, useBudgetCrossing } from "./feedback";
 import { FollowUpSheet } from "./FollowUp";
-import { buildHaveLines, buildLines, type DisplayLine, displayName, groupByAisle, handoffReady, needsTaccCheck, packDetail } from "./model";
+import { buildHaveLines, buildLines, type DisplayLine, displayName, groupByAisle, handoffReady, needsTaccCheck, packDetail, sentProducts } from "./model";
 import { tileImage } from "./ProductTile";
 import { HandoffSheet, ProductSheet } from "./sheets";
 import { StorePickerSheet } from "./StorePickerSheet";
@@ -189,7 +189,7 @@ function CartScreen({ app }: { app: AppState }) {
   }, [visit, busy]);
   const setHave = (id: string, have: boolean) => {
     if (have) track("Item Marked At Home", { ingredient_id: id });
-    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have) }));
+    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   };
 
   // A row's checkbox (or «Volver a sumar»): one haptic per tap. The tap that leaves its aisle all ticked is a
@@ -201,9 +201,9 @@ function CartScreen({ app }: { app: AppState }) {
       if (completesAisle(gs, id)) notifyHaptic("success");
       else tapHaptic();
     } else cr.arm({ tap: true });
-    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have) }));
+    setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   }, []);
-  const setAtHome = (id: string, qty: number | null) => setState((st) => ({ tweaks: tweakAtHome(st.tweaks, id, qty) }));
+  const setAtHome = (id: string, qty: number | null) => setState((st) => ({ tweaks: tweakAtHome(st.tweaks, id, qty, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   const setChoice = (id: string, sku: string | null) => {
     crossing.arm({ tap: true });
     if (sku) track("Product Chosen", { ingredient_id: id, store: app.store });
@@ -263,11 +263,13 @@ function CartScreen({ app }: { app: AppState }) {
 
   const handOff = () => {
     const handoff = cart.data!.handoff;
-    if (handoff.kind === "link" && !missing.length) {
+    // With something to say first (not found, or still in the store's cart from last time) the sheet opens.
+    if (handoff.kind === "link" && !missing.length && !leftInCart(app.store, sentProducts(lines)).length) {
       // Coming back, «¿Llegó todo?» (FollowUpSheet).
       startHandoff({ short, missing: [], listText, planId: app.plan?.id });
       Linking.openURL(handoff.url)
         .then(() => {
+          noteSent(app.store, sentProducts(lines));
           markSentToStore({ store: app.store, method: "vtex_link", lines: lines.length, added: lines.length, failed: 0, total: cart.total });
           showToast(`Abrimos ${short} con ${lines.length} productos en el carrito.`);
         })

@@ -5,7 +5,7 @@
 export const SUPPORT_EMAIL: string | null = "agustincastaing@gmail.com";
 /** The same policy on the web: the URL App Store Connect asks for. null until it's hosted. */
 export const PRIVACY_URL: string | null = "https://agustincastaing.github.io/que-como/privacidad.html";
-export const LEGAL_UPDATED = "8 de diciembre de 2026";
+export const LEGAL_UPDATED = "9 de diciembre de 2026";
 
 export const NOT_AFFILIATED =
   "Qué Como no está asociada con los supermercados, bancos ni billeteras que muestra. Sus nombres y logos son de sus dueños, y los precios y promociones salen de sus páginas públicas: pueden cambiar.";
@@ -36,7 +36,7 @@ export const PRIVACY: LegalSection[] = [
     body: [
       "Precios: para armar la lista, tu teléfono le pregunta directo a la página del súper elegido (Coto, Carrefour, Día, Jumbo, Disco, Vea o ChangoMás) por cada ingrediente. El súper recibe esas búsquedas, tu código postal si lo pusiste y tu dirección IP, como cuando entrás a su sitio; en Coto pasan por el buscador que usa su página (Constructor.io). Para comparar precios, la app consulta también, en segundo plano, a otros dos súper.",
       "Promociones: la app baja una lista pública de promociones bancarias de un servidor nuestro. Ese pedido no lleva nada tuyo más que la dirección IP, como cualquier pedido en internet; no la usamos para identificarte.",
-      "Carrito de Coto: si llevás la lista a Coto, se abre la página de Coto dentro de la app y entrás con tu cuenta de Coto. Tu usuario y tu contraseña quedan en Coto: Qué Como no los lee ni los guarda. Solo suma los productos de tu lista al carrito y cuenta cuántos entraron. Con los demás súper se abre su sitio con el carrito ya armado.",
+      "Carrito: si llevás la lista a Coto, Jumbo, Disco o Vea, se abre la página del súper dentro de la app. Si entrás con tu cuenta, tu usuario y tu contraseña quedan en el súper: Qué Como no los lee ni los guarda. Solo carga en el carrito los productos de tu lista (y saca los que había cargado antes y ya no están) y cuenta cuántos entraron. Con los demás súper se abre su sitio con el carrito ya armado.",
       "Actualizaciones: la app consulta al servicio de actualizaciones de Expo si hay una versión nueva. Ese pedido lleva la versión de la app y un identificador anónimo de la instalación, que no está unido a tu identidad.",
       "Datos de uso: si «Compartir datos de uso» está prendido (viene prendido y lo apagás en Vos), la app manda a Mixpanel, el servicio de medición que usamos, eventos anónimos: qué pasos del comienzo se completaron, que se armó una semana, que se cambió un plato o se llevó la lista a un súper, qué recetas se abren, y errores de la app. También va un resumen de tus respuestas que no te identifica (cuántos son en casa, cómo comen, el presupuesto semanal, cuántos días y qué comidas planean, el tiempo para cocinar y el súper elegido) y, cuando abrís una promoción, de qué banco o billetera es. Van con un identificador al azar de esta instalación, que no está unido a tu nombre, tu mail ni tu teléfono, y le pedimos a Mixpanel que no use tu dirección IP para ubicarte. No mandamos tu código postal, lo que escribís, datos de tarjetas ni cuáles son las alergias o la celiaquía de tu casa (solo cuántas marcaste). Con el interruptor apagado no sale nada. Al borrar tus datos, el identificador cambia por uno nuevo.",
       "Avisos: los recordatorios se programan en el teléfono. No usamos notificaciones enviadas desde un servidor.",
@@ -46,7 +46,7 @@ export const PRIVACY: LegalSection[] = [
     title: "Cómo borrar tus datos",
     body: [
       "En Vos › Borrar mis datos se borra todo lo que la app guardó en el teléfono y se cancelan los avisos. Desinstalar la app tiene el mismo efecto. Como no hay cuenta, no queda nada con tu nombre en otro lado: los datos de uso ya enviados son anónimos y no se pueden unir a vos.",
-      "La sesión que hayas iniciado en la página de Coto es de Coto: después de borrar tus datos, la app abre Coto sin esa sesión.",
+      "La sesión que hayas iniciado en la página de un súper (Coto, Jumbo, Disco o Vea) es de ese súper: después de borrar tus datos, la app abre su página sin esa sesión.",
     ],
   },
   {

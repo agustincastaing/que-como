@@ -1,6 +1,6 @@
 // Product and handoff sheets for Compras, built from native pieces: page
 // sheets, a search field with the keyboard's Buscar key, the system Share
-// sheet, haptics and an in-app Coto browser.
+// sheet, haptics and the store's site in the app.
 
 import * as Clipboard from "expo-clipboard";
 import { Check, Copy, ExternalLink, Minus, Plus, Search, Share2, ShoppingCart, TriangleAlert } from "@/components/ui/icons";
@@ -16,16 +16,16 @@ import { ingredientsById } from "@/lib/catalog";
 import { formatArs, formatQty } from "@/lib/format";
 import { coversNeed, pantryStep } from "@/lib/pantry";
 import { shortStoreName, type StoreMeta } from "@/lib/store-meta";
-import { rememberChosenProduct, searchStore } from "@/lib/stores";
+import { rememberChosenProduct, searchStore, siteFor } from "@/lib/stores";
 import type { StoreProduct } from "@/lib/stores/types";
 import { storeUrl } from "@/lib/stores/util";
 import { showToast } from "@/lib/ui-store";
 import { EASE_OUT_EXPO, makeStyles, radius, useColors } from "@/theme";
 import { openInApp, openInSystem } from "@/lib/open-link";
-import { askAfterCoto, browserClosed, cancelHandoff, laterFollowUp, missingNames, startHandoff } from "@/lib/handoff-followup";
-import { CotoCartModal, type CotoResult } from "./coto-cart";
+import { askAfterCoto, browserClosed, cancelHandoff, laterFollowUp, leftInCart, missingNames, noteSent, startHandoff } from "@/lib/handoff-followup";
+import { StoreCartModal, type StoreCartResult } from "./store-cart";
 import { productIngredients, useFollowUp } from "./FollowUp";
-import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel } from "./model";
+import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, sentProducts } from "./model";
 import { saysGluten } from "@/lib/stores/match";
 import { ProductTile } from "./ProductTile";
 
@@ -414,11 +414,14 @@ export interface HandoffProps {
   total?: number | null;
 }
 
-/** Taking the list to the store: deep link (VTEX) or Coto in-app, plus copy/share. */
+/** Taking the list to the store: deep link (VTEX) or its site in-app (Coto, Jumbo, Disco, Vea), plus copy/share. */
 export function HandoffSheet({ open, onClose, store, handoff, added, missing, lines, listText, total = null }: HandoffProps) {
   const s = useStyles();
   const c = useColors();
   const short = shortStoreName(store.name);
+  const site = siteFor(store.id);
+  // A link can't take anything out of the store's cart.
+  const stale = handoff?.kind === "link" ? leftInCart(store.id, sentProducts(lines)) : [];
   const [copied, setCopied] = useState(false);
   const [cotoOpen, setCotoOpen] = useState(false);
   // Carts saved by an older build may lack the item list.
@@ -429,7 +432,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
 
   // Coto's WebView closed after loading something: this sheet asks «¿Llegó todo?» (FollowUp.tsx),
   // or, if the load stopped partway, shows what's left and loads it from there.
-  const [cotoAsk, setCotoAsk] = useState<{ id: number; result: CotoResult; planId?: string } | null>(null);
+  const [cotoAsk, setCotoAsk] = useState<{ id: number; result: StoreCartResult; planId?: string } | null>(null);
   const cotoResult = cotoAsk?.result;
   const cotoHandoff = {
     short,
@@ -451,11 +454,11 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
     onResume: cotoResult?.remaining.length ? () => setCotoOpen(true) : undefined,
     active: !!cotoAsk && !cotoOpen,
   });
-  const closeCoto = (result: CotoResult) => {
+  const closeCoto = (result: StoreCartResult) => {
     setCotoOpen(false);
     // Another visit to load what was left: together with the first.
     const prev = cotoAsk?.result;
-    const all: CotoResult = prev ? { ...result, added: prev.added + result.added, failed: missingNames(prev.failed, result.failed) } : result;
+    const all: StoreCartResult = prev ? { ...result, added: prev.added + result.added, failed: missingNames(prev.failed, result.failed) } : result;
     if (askAfterCoto(all)) setCotoAsk({ id: Date.now(), result: all, planId: cotoAsk?.planId ?? getState().plan?.id });
   };
   // A second visit loads only what the first never tried (Coto would add the rest twice).
@@ -499,6 +502,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
     const planId = getState().plan?.id;
     startHandoff({ short, missing, missingIds, listText, planId });
     const opened = await openInSystem(url, { onFail: () => showToast(`No pudimos abrir ${short}.`) });
+    if (opened) noteSent(store.id, sentProducts(lines));
     if (opened) markSentToStore({ store: store.id, method: opened === "inApp" ? "vtex_in_app" : "vtex_link", lines: lines.length, added, failed: missing.length, total }, { planId, notBought: missingIds });
     else cancelHandoff();
     onClose();
@@ -527,7 +531,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
   return (
     <Sheet open={open} onClose={cotoAsk ? followUp.dismiss : onClose} title={cotoAsk ? followUp.title : `Llevá tu lista a ${short}`} footer={cotoAsk ? followUp.footer : footer}>
       {/* Inside the sheet so iOS presents it over the sheet, not behind it. */}
-      {handoff?.kind === "list" && <CotoCartModal open={cotoOpen} onClose={closeCoto} items={cotoLoad} />}
+      {handoff?.kind === "list" && site && <StoreCartModal site={site} open={cotoOpen} onClose={closeCoto} items={cotoLoad} />}
       {cotoAsk ? (
         <View style={s.marginTop4}>{followUp.body}</View>
       ) : handoff?.kind === "link" ? (
@@ -536,21 +540,27 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
             Abrimos {short} con {added} {added === 1 ? "producto" : "productos"} en el carrito. Ahí elegís envío o retiro y pagás.
           </T>
           {missingNote}
+          {stale.length > 0 && (
+            <Warn>
+              En el carrito de {short} puede seguir lo de la vez anterior: {stale.join(", ")}. Corregilo ahí: desde acá no lo podemos sacar.
+            </Warn>
+          )}
         </>
       ) : handoff?.kind === "list" ? (
         <>
           <T tone="muted" style={s.marginTop4}>
-            Lo cargamos desde la página de {short}, con tu cuenta:
+            Lo cargamos desde la página de {short}{site?.needsLogin ? ", con tu cuenta" : ""}:
           </T>
           {missingNote}
           <View style={s.steps}>
             <StepRow n={1} title={`Abrí ${short} acá en la app`} />
-            <StepRow n={2} title="Iniciá sesión con tu cuenta" detail={`Tu contraseña queda en ${short}: no la vemos ni la guardamos.`} />
+            {site?.needsLogin && <StepRow n={2} title="Iniciá sesión con tu cuenta" detail={`Tu contraseña queda en ${short}: no la vemos ni la guardamos.`} />}
             <StepRow
-              n={3}
+              n={site?.needsLogin ? 3 : 2}
               title={`Tocá «Cargar ${cotoItems.length || added} ${(cotoItems.length || added) === 1 ? "producto" : "productos"}»`}
               detail="Te avisamos si alguno falla."
             />
+            {!site?.needsLogin && <StepRow n={3} title="Pagá ahí mismo" detail={`${short} te pide tu cuenta recién ahí: tu contraseña no la vemos ni la guardamos.`} />}
           </View>
         </>
       ) : (

@@ -3,7 +3,7 @@
 
 import { estimateLineCost, resolveCart, storeHealth, summarizeLines, type ResolvedLine } from "@/lib/cart";
 import { compareStores } from "@/lib/cart-compare";
-import { rememberChosenProduct } from "@/lib/stores";
+import { rememberChosenProduct, siteFor } from "@/lib/stores";
 import type { StoreProduct } from "@/lib/stores/types";
 
 const mockSearch = jest.fn();
@@ -162,6 +162,15 @@ describe("summarizeLines: the handoff", () => {
     ]);
     // The totals still count every line.
     expect(total).toBe(3700);
+  });
+
+  it("Jumbo, Disco and Vea load it from their own site: their cart link opens an empty cart", () => {
+    for (const store of ["jumbo", "disco", "vea"] as const) {
+      const { handoff } = summarizeLines(store, lines);
+      expect(handoff).toMatchObject({ kind: "list", items: [{ skuId: "7", qty: 3, sellerId: lentejas.sellerId }, { skuId: "1", qty: 1 }] });
+      expect(siteFor(store)?.id).toBe(store);
+    }
+    expect(siteFor("carrefour")).toBeNull();
   });
 
   it("and once in the VTEX cart link", () => {

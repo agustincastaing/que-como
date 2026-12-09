@@ -15,6 +15,7 @@ import {
   pantryForPlanner,
   pantryFromIds,
   pantryStep,
+  splitByPantry,
   withHave,
   withQty,
 } from "@/lib/pantry";
@@ -109,6 +110,18 @@ describe("editing the pantry", () => {
     expect(withHave({}, "arroz", true, now)).toEqual({ arroz: { since: "2026-11-04" } });
     expect(withHave({ arroz: { qty: 200, since: "2026-10-01" } }, "arroz", true, now)).toEqual({ arroz: { since: "2026-10-01" } });
     expect(withHave({ arroz: { since: "2026-10-01" }, leche: { since: "2026-11-01" } }, "arroz", false, now)).toEqual({ leche: { since: "2026-11-01" } });
+  });
+
+  // Simulator 2026-12-09: «Ya tengo brócoli», bought on Wednesday, did nothing for the week that starts on Monday.
+  it("a tick always counts for the list it's on, also when the food would be gone off by then", () => {
+    const line = [estimateCart({ meals: [{ day: 0, meal: "cena", recipeId: "wok-de-pollo", portions: 2 }] } as never, catalog).find((l) => l.ingredientId === "brocoli")!];
+    const monday = "2026-11-09";
+    const ticked = withHave({}, "brocoli", true, now, monday);
+    expect(splitByPantry(line, ticked, monday).covered).toEqual(line);
+    // And so does an amount («Ya tenés en casa» +).
+    expect(splitByPantry(line, withQty({}, "brocoli", 100, now, monday), monday).toBuy[0].fromPantry).toBe(100);
+    // Last week's, long gone off: ticked again, it's one bought since.
+    expect(splitByPantry(line, withHave({ brocoli: { since: "2026-10-01" } }, "brocoli", true, now), now).covered).toEqual(line);
   });
 
   it("an amount keeps the date it came home; zero or none takes it out", () => {
