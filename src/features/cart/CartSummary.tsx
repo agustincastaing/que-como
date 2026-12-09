@@ -1,7 +1,7 @@
 // The top of Compras: the week and store, the total against the budget, how it compares with the
 // other stores, and the way to another store.
 
-import { Check, ChevronRight, Share as ShareIcon, TriangleAlert } from "@/components/ui/icons";
+import { Check, ChevronDown, ChevronRight, Share as ShareIcon, TriangleAlert } from "@/components/ui/icons";
 import { View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, ReduceMotion } from "react-native-reanimated";
 import { Doodle, IconButton, RollingNumber, Skeleton, T, Tappable } from "@/components/ui";
@@ -12,6 +12,8 @@ import { DUR, EASE_STANDARD, HIT, makeStyles, radius, useColors } from "@/theme"
 
 // The skeleton hands over to the figure with a short crossfade (the outgoing one stays in place while it fades).
 const SHOW = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
+// The name is a caps label: the touch area reaches the 44pt minimum around it.
+const STORE_SLOP = { top: 14, bottom: 14, left: 10, right: 16 };
 const HIDE = FadeOut.duration(DUR.press).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 
 interface Props {
@@ -27,8 +29,8 @@ interface Props {
   stale: boolean;
   products: number;
   budget: number | null;
-  /** "Cambiar de súper", or what another store saves. */
-  storeLink: string;
+  /** What another store saves, when one does: the one line under the total that also opens the stores. */
+  storeLink: string | null;
   /** The comparison's result when this store is the cheapest, or that it is still running. */
   compareLine: { kind: "cheapest" | "pending"; text: string } | null;
   onShare: () => void;
@@ -52,7 +54,7 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
             Compras
           </T>
           <T v="bodySm" tone="muted" style={s.subtitle}>
-            {weekLabel(startDate)} · {storeName}
+            {weekLabel(startDate)}
           </T>
         </View>
         <IconButton label="Compartir lista" onPress={onShare}>
@@ -64,10 +66,23 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
         <View style={s.doodle} pointerEvents="none">
           <Doodle name="changuito" size={84} />
         </View>
-        <T v="caps" tone="muted">
-          Total en {short}
-          {!loading && !isLive && " · estimado"}
-        </T>
+        <View style={s.labelRow}>
+          <T v="caps" tone="muted">
+            Total en
+          </T>
+          {/* The store's name is the way to another store: underlined, with the chevron of a picker. */}
+          <Tappable accessibilityRole="button" accessibilityLabel={`Súper: ${storeName}`} accessibilityHint="Elegí otro supermercado" onPress={onStores} style={s.store} hitSlop={STORE_SLOP}>
+            <T v="caps" tone="ink" style={s.underline}>
+              {short}
+            </T>
+            <ChevronDown size={14} strokeWidth={2.5} color={c.ink} />
+          </Tappable>
+          {!loading && !isLive && (
+            <T v="caps" tone="muted">
+              · estimado
+            </T>
+          )}
+        </View>
         <View style={s.totalBox} accessibilityLiveRegion="polite">
           {/* Whatever is there when Compras opens just shows; only a later swap crossfades. */}
           <LayoutAnimationConfig skipEntering skipExiting>
@@ -131,12 +146,16 @@ export function CartSummary({ startDate, storeName, short, total, isLive, loadin
             {compareLine.text}
           </T>
         )}
-        <Tappable accessibilityRole="button" accessibilityHint="Elegí otro supermercado" onPress={onStores} style={s.storeLink} hitSlop={4}>
-          <T v="bodySm" tone="accent" weight="semibold">
-            {storeLink}
-          </T>
-          <ChevronRight size={16} color={c.accent} />
-        </Tappable>
+        {storeLink ? (
+          <Tappable accessibilityRole="button" accessibilityHint="Elegí otro supermercado" onPress={onStores} style={s.storeLink} hitSlop={4}>
+            <T v="bodySm" tone="accent" weight="semibold">
+              {storeLink}
+            </T>
+            <ChevronRight size={16} color={c.accent} />
+          </Tappable>
+        ) : (
+          <View style={s.cardEnd} />
+        )}
       </View>
     </>
   );
@@ -148,6 +167,11 @@ const useStyles = makeStyles((c) => ({
   subtitle: { marginTop: 4 },
   card: { marginTop: 20, borderRadius: radius.lg, backgroundColor: c.enamelSunken, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6, overflow: "hidden" },
   doodle: { position: "absolute", top: 8, right: 12 },
+  labelRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 5 },
+  store: { flexDirection: "row", alignItems: "center", gap: 2 },
+  underline: { textDecorationLine: "underline" },
+  // Without the link row (it brings its own touch height), the card closes with its top padding.
+  cardEnd: { height: 10 },
   totalBox: { marginTop: 8, minHeight: HIT, justifyContent: "center" },
   total: { fontSize: 44, lineHeight: 46, letterSpacing: -1.76 },
   budgetRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 },

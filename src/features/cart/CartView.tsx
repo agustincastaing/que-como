@@ -308,7 +308,7 @@ function CartScreen({ app }: { app: AppState }) {
   // With the best-day card leading at another store, its figure is the saving on screen: this link doesn't add a second one.
   const verdict = sa.pending ? null : headlineOption(sa.advice);
   const verdictElsewhere = !!verdict?.cheaperThan;
-  const storeLink = summary?.kind === "saving" && !verdictElsewhere ? summary.text : "Cambiar de súper";
+  const storeLink = summary?.kind === "saving" && !verdictElsewhere ? summary.text : null;
   // Nor «El más barato» (true of the shelf prices) right above a card that says another store comes out cheaper with the promo.
   const compareLine = summary && summary.kind !== "saving" && !(verdictElsewhere && summary.kind === "cheapest") ? { kind: summary.kind, text: summary.text } : null;
 
