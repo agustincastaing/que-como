@@ -154,6 +154,12 @@ describe("Jumbo, Disco and Vea", () => {
     await act(async () => mockWeb.props.onNavigationStateChange({ url: site.home, canGoBack: false, loading: false }));
     await press(root, "Cargar 5 productos");
     await report({ type: "done", added: 5, total: 5, failed: [] });
+    // Not while the page reloads with the cart: the tap would be lost on the page that is leaving.
+    const see = () => root.container.queryAll((n) => n.props.accessibilityLabel === "Ver el carrito" && n.props.accessibilityRole === "button")[0];
+    await act(async () => mockWeb.props.onLoadStart({ nativeEvent: {} }));
+    expect(see().props.accessibilityState.disabled).toBe(true);
+    await act(async () => mockWeb.props.onLoadEnd({ nativeEvent: { url: site.home } }));
+    expect(see().props.accessibilityState.disabled).toBe(false);
     await press(root, "Ver el carrito");
     expect(mockWeb.scripts.at(-1)).not.toContain("minicart");
     await act(async () => {
@@ -161,6 +167,9 @@ describe("Jumbo, Disco and Vea", () => {
     });
     expect(mockWeb.scripts.at(-1)).toContain("minicart");
     expect(JSON.stringify(root.container.toJSON())).not.toContain("Agregamos 5 de 5");
+    // And there is a way back to the rest of it.
+    await press(root, "Más opciones");
+    expect(JSON.stringify(root.container.toJSON())).toContain("Agregamos 5 de 5");
     await press(root, "Listo");
     expect(closed).toEqual([{ added: 5, failed: [], pending: [], remaining: [] }]);
     act(() => root.unmount());

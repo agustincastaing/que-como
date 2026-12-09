@@ -408,14 +408,14 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
         {!compact && <DockNote site={site} closingEmpties={privateStore === true} extra={extra} phase={phase} loggedIn={loggedIn} added={added} failed={failed} total={total} loadedBefore={loadedBefore} />}
         {compact ? (
           <View style={s.row}>
-            <Button variant="link" label="Cargar de nuevo" onPress={again} />
+            <Button variant="link" label="Más opciones" onPress={() => setBrowsing(false)} />
             <View style={s.fill} />
             <Button variant="secondary" label="Listo" onPress={onClose} />
           </View>
         ) : phase.kind === "done" ? (
           <>
             <View style={s.row}>
-              <Button label="Ver el carrito" variant={site.needsLogin ? "secondary" : undefined} style={s.done} onPress={showCart} />
+              <Button label="Ver el carrito" variant={site.needsLogin ? "secondary" : undefined} style={s.done} disabled={nav.loading} onPress={showCart} />
               <Button label="Listo" variant={site.needsLogin ? undefined : "secondary"} style={s.done} onPress={onClose} />
             </View>
             {!site.repeatAdds && <Button variant="link" label="Cargar de nuevo" onPress={again} style={s.again} />}

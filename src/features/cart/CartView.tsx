@@ -203,7 +203,7 @@ function CartScreen({ app }: { app: AppState }) {
     } else cr.arm({ tap: true });
     setState((st) => ({ tweaks: tweakHave(st.tweaks, id, have, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   }, []);
-  const setAtHome = (id: string, qty: number | null) => setState((st) => ({ tweaks: tweakAtHome(st.tweaks, id, qty) }));
+  const setAtHome = (id: string, qty: number | null) => setState((st) => ({ tweaks: tweakAtHome(st.tweaks, id, qty, new Date(), st.plan ? pantryDay(st.plan) : undefined) }));
   const setChoice = (id: string, sku: string | null) => {
     crossing.arm({ tap: true });
     if (sku) track("Product Chosen", { ingredient_id: id, store: app.store });

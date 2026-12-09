@@ -118,6 +118,8 @@ describe("editing the pantry", () => {
     const monday = "2026-11-09";
     const ticked = withHave({}, "brocoli", true, now, monday);
     expect(splitByPantry(line, ticked, monday).covered).toEqual(line);
+    // And so does an amount («Ya tenés en casa» +).
+    expect(splitByPantry(line, withQty({}, "brocoli", 100, now, monday), monday).toBuy[0].fromPantry).toBe(100);
     // Last week's, long gone off: ticked again, it's one bought since.
     expect(splitByPantry(line, withHave({ brocoli: { since: "2026-10-01" } }, "brocoli", true, now), now).covered).toEqual(line);
   });
