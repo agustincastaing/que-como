@@ -5,7 +5,7 @@ import { ChevronRight, TriangleAlert } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { clear, RollingNumber, T, Tappable } from "@/components/ui";
+import { clear, Joined, JOIN_GAP, RollingNumber, T, Tappable } from "@/components/ui";
 import type { CartView } from "@/lib/cart-client";
 import { formatArs } from "@/lib/format";
 import { makeStyles, useColors } from "@/theme";
@@ -62,53 +62,55 @@ export function WeekTotal({ cart, budget, storeName, partial }: { cart: CartView
           <>
             {amount.startsWith(figure) ? (
               <View style={s.inlineRow}>
-                <RollingNumber text={figure} v="bodySm" weight="medium" />
+                {/* The figure leads the line (it is the one thing here that isn't a caption); where it is from follows, quieter. */}
+                <RollingNumber text={figure} weight="semibold" />
                 {!!where && (
-                  <T v="bodySm" weight="medium" style={s.shrink}>
+                  <T v="bodySm" tone="muted" style={s.shrink}>
                     {where.trim()}
                   </T>
                 )}
               </View>
             ) : (
-              <T v="bodySm" weight="medium" tabular>
+              <T weight="semibold" tabular>
                 {amount}
               </T>
             )}
             {!!note && (
-              <T v="bodySm" tone="faint">
-                · {note}
-              </T>
-            )}
-            {versus === null ? null : (
-              <T v="bodySm" tone="faint">
-                ·
-              </T>
-            )}
-            {gap === null ? null : over ? (
-              <View style={s.inlineRow}>
-                <TriangleAlert size={15} color={c.tomateInk} />
-                <T v="bodySm" tone="tomate" weight="medium">
-                  te pasás
+              <Joined>
+                <T v="bodySm" tone="faint">
+                  {note}
                 </T>
-                <RollingNumber text={gap} v="bodySm" tone="tomate" weight="medium" />
-                {of ? (
-                  <T v="bodySm" tone="faint">
-                    {of.trim()}
-                  </T>
-                ) : null}
-              </View>
-            ) : (
-              <View style={s.inlineRow}>
-                <T v="bodySm" tone="muted" weight="medium">
-                  te sobran
-                </T>
-                <RollingNumber text={gap} v="bodySm" tone="muted" weight="medium" />
-                {of ? (
-                  <T v="bodySm" tone="faint">
-                    {of.trim()}
-                  </T>
-                ) : null}
-              </View>
+              </Joined>
+            )}
+            {gap === null ? null : (
+              <Joined>
+                {over ? (
+                  <View style={s.inlineRow}>
+                    <TriangleAlert size={15} color={c.tomateInk} />
+                    <T v="bodySm" tone="tomate" weight="medium">
+                      te pasás
+                    </T>
+                    <RollingNumber text={gap} v="bodySm" tone="tomate" weight="medium" />
+                    {of ? (
+                      <T v="bodySm" tone="faint">
+                        {of.trim()}
+                      </T>
+                    ) : null}
+                  </View>
+                ) : (
+                  <View style={s.inlineRow}>
+                    <T v="bodySm" tone="muted" weight="medium">
+                      te sobran
+                    </T>
+                    <RollingNumber text={gap} v="bodySm" tone="muted" weight="medium" />
+                    {of ? (
+                      <T v="bodySm" tone="faint">
+                        {of.trim()}
+                      </T>
+                    ) : null}
+                  </View>
+                )}
+              </Joined>
             )}
           </>
         )}
@@ -132,8 +134,8 @@ function useAfter(on: boolean, ms: number) {
 }
 
 const useStyles = makeStyles(() => ({
-  total: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, marginTop: 8, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 },
-  totalText: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 },
+  total: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, marginTop: 10, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 },
+  totalText: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: JOIN_GAP },
   inlineRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   shrink: { flexShrink: 1 },
 }));

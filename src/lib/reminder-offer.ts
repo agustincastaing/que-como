@@ -36,14 +36,17 @@ export function canOfferReminders({ enabled, chosen, permission, answered }: Off
  * (notifications.ts), for the meals this week cooks. Lunches cooked that day get
  * theirs at 10:30; leftovers don't.
  */
-export function pitchText(meals: readonly Pick<PlannedMeal, "meal" | "fromLeftovers">[]): string {
+export type PitchKind = "cook" | "freezer" | "plan" | "promo";
+export function pitchRows(meals: readonly Pick<PlannedMeal, "meal" | "fromLeftovers">[]): { kind: PitchKind; text: string }[] {
   const cooks = (m: PlannedMeal["meal"]) => meals.some((x) => x.meal === m && !x.fromLeftovers);
   const lunch = cooks("almuerzo");
   const dinner = cooks("cena") || !lunch;
-  const next = "El día antes de que termine la semana, te recordamos planear la que viene. Y si tu banco tiene un descuento en tu súper, te avisamos el día anterior.";
-  if (lunch && dinner) return `A las 10:30 te decimos qué toca almorzar y a las 18, qué cocinar a la noche; si hay que sacar algo del freezer, te avisamos a la mañana. ${next}`;
-  if (lunch) return `A las 10:30 te decimos qué toca almorzar. ${next}`;
-  return `A las 18 te decimos qué toca cocinar, y a la mañana, si hay que sacar algo del freezer. ${next}`;
+  return [
+    { kind: "cook", text: lunch && dinner ? "Qué cocinar, a las 10:30 y a las 18" : lunch ? "Qué toca almorzar, a las 10:30" : "Qué cocinar, a las 18" },
+    ...(dinner ? [{ kind: "freezer" as const, text: "Qué sacar del freezer, a la mañana" }] : []),
+    { kind: "plan", text: "Cuándo armar la semana que viene" },
+    { kind: "promo", text: "Cuándo hay descuento en tu súper" },
+  ];
 }
 
 // ---------------------------------------------------------------------------

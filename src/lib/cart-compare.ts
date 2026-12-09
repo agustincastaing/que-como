@@ -68,7 +68,7 @@ export function pairGap(a: readonly ResolvedLine[], b: readonly ResolvedLine[]):
 export function cheapestLabel(compared: number, listed: number, beforePromos = false): string {
   // With a bank promo making another store come out cheaper, this is about shelf prices, and says so.
   if (beforePromos) return "El más barato sin promos";
-  return compared < listed ? `El más barato de los ${compared} que comparamos` : "El más barato hoy";
+  return compared < listed ? `El más barato de ${compared}` : "El más barato hoy";
 }
 
 // --- What the screens show ------------------------------------------------------------------
@@ -201,7 +201,7 @@ export function compareSummary<Id extends string>({
     const saving = Math.round(pairGap(lines.get(best)!, mine));
     return saving > 0 ? { kind: "saving", id: best, saving, text: `Con ${name(best)} te ahorrás ${formatArs(saving)}`, tied: lowest.length > 1 } : null;
   }
-  const lead = `El más barato de los ${totals.size} que comparamos`;
+  const lead = `El más barato de ${totals.size}`;
   // A tie is said as one: neither store is "the cheapest" on its own.
   const tiedWith = lowest.find((id) => id !== current);
   if (tiedWith) return { kind: "cheapest", text: `${lead}, igual que ${name(tiedWith)}`, tied: true };
@@ -226,4 +226,14 @@ function agreesWithRows<Id extends string>(priced: { id: Id; total?: number }[],
   if (priced.some((c) => c.total === undefined)) return true;
   const top = Math.max(...lowest.map((id) => Math.round(shown(id)!)));
   return priced.every((c) => lowest.includes(c.id) || Math.round(c.total!) > top);
+}
+
+/**
+ * A store already priced beats sending the list to `target` with its promo: it has at least as much of the
+ * list and comes to no more than `target.net`. Measured on the picker's own totals (not the like-for-like
+ * summary, which goes quiet when the stores compared share too little of the list), so comparing more
+ * stores never switches it off. `own` and the target itself don't count.
+ */
+export function beatenByPriced<Id extends string>(rows: readonly { id: Id; state: CompareState; notFound: number }[], own: Id, target: { store: Id; net: number; missing: number }): boolean {
+  return rows.some((r) => r.id !== own && r.id !== target.store && r.state.kind === "priced" && !r.state.estimated && r.notFound <= target.missing && r.state.total <= target.net);
 }

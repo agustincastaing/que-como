@@ -2,7 +2,7 @@
 // «Cambiar de súper» says and the line in the Compras total card.
 
 import type { ResolvedLine } from "@/lib/cart";
-import { type ComparableCart, cheapestLabel, comparable, compareState, compareSummary, comparisonStores, listNames, mainSettled } from "@/lib/cart-compare";
+import { beatenByPriced, type ComparableCart, cheapestLabel, comparable, compareState, compareSummary, comparisonStores, listNames, mainSettled } from "@/lib/cart-compare";
 import { formatArs } from "@/lib/format";
 import type { StoreId } from "@/lib/types";
 
@@ -117,7 +117,7 @@ describe("compareSummary: the line in the total card", () => {
 
   it("on the cheapest store, celebrates it in money against the next cheapest", () => {
     const out = compareSummary({ current: "coto", carts: [priced("coto", 100), priced("dia", 180), priced("carrefour", 140)], pending: [], name });
-    expect(out).toEqual({ kind: "cheapest", text: `El más barato de los 3 que comparamos · ${formatArs(200)} menos que Carrefour`, tied: false });
+    expect(out).toEqual({ kind: "cheapest", text: `El más barato de 3 · ${formatArs(200)} menos que Carrefour`, tied: false });
   });
 
   it("on a pricier store, the saving at the cheapest one", () => {
@@ -127,16 +127,16 @@ describe("compareSummary: the line in the total card", () => {
 
   it("counts only the stores priced: a failed default store drops out, an on-demand one joins", () => {
     const two = compareSummary({ current: "coto", carts: [priced("coto", 100), { id: "dia", lines: null }, priced("carrefour", 140)], pending: [], name });
-    expect(two?.text).toBe(`El más barato de los 2 que comparamos · ${formatArs(200)} menos que Carrefour`);
+    expect(two?.text).toBe(`El más barato de 2 · ${formatArs(200)} menos que Carrefour`);
     const four = compareSummary({ current: "coto", carts: [priced("coto", 100), priced("dia", 180), priced("carrefour", 140), priced("jumbo", 110)], pending: [], name });
-    expect(four?.text).toBe(`El más barato de los 4 que comparamos · ${formatArs(50)} menos que Jumbo`);
+    expect(four?.text).toBe(`El más barato de 4 · ${formatArs(50)} menos que Jumbo`);
   });
 
   it("compares like for like: a store missing products can't look cheaper with our estimate", () => {
     // Día found 4 of 5 (the missing one estimated at $1): over the 4 common ones Coto is still cheaper.
     const dia = { id: "dia" as const, lines: [...IDS.slice(0, 4).map((i) => ok(i, 120)), { ingredientId: "e", needed: 1, status: "not-found", estCost: 1 } as ResolvedLine] };
     const out = compareSummary({ current: "coto", carts: [priced("coto", 100), dia], pending: [], name });
-    expect(out).toEqual({ kind: "cheapest", text: `El más barato de los 2 que comparamos · ${formatArs(80)} menos que Día`, tied: false });
+    expect(out).toEqual({ kind: "cheapest", text: `El más barato de 2 · ${formatArs(80)} menos que Día`, tied: false });
   });
 
   it("says nothing when the row totals on screen disagree with the like-for-like order", () => {
@@ -153,7 +153,7 @@ describe("compareSummary: the line in the total card", () => {
   it("a tie at the minimum is said as one, never «El más barato» alone", () => {
     // Coto and Día cost the same on everything; Carrefour is dearer.
     const asCoto = compareSummary({ current: "coto", carts: [priced("coto", 100), priced("dia", 100), priced("carrefour", 140)], pending: [], name });
-    expect(asCoto).toEqual({ kind: "cheapest", text: "El más barato de los 3 que comparamos, igual que Día", tied: true });
+    expect(asCoto).toEqual({ kind: "cheapest", text: "El más barato de 3, igual que Día", tied: true });
     // From Carrefour: the saving at either of them is the same, and the sheet marks neither (tied).
     const asCarrefour = compareSummary({ current: "carrefour", carts: [priced("carrefour", 140), priced("coto", 100), priced("dia", 100)], pending: [], name });
     expect(asCarrefour).toEqual({ kind: "saving", id: "coto", saving: 200, text: `Con Coto te ahorrás ${formatArs(200)}`, tied: true });
@@ -165,7 +165,7 @@ describe("compareSummary: the line in the total card", () => {
     // Jumbo didn't find "a": the products all five found are b–e, where Carrefour is only $ 120 dearer.
     const jumbo = { id: "jumbo" as const, lines: [{ ingredientId: "a", needed: 1, status: "not-found", estCost: 1 } as ResolvedLine, ...IDS.slice(1).map((i) => ok(i, 200))] };
     const asCoto = compareSummary({ current: "coto", carts: [priced("coto", 100), priced("dia", 180), carrefour], pending: [], name });
-    expect(asCoto?.text).toBe(`El más barato de los 3 que comparamos · ${formatArs(160)} menos que Carrefour`);
+    expect(asCoto?.text).toBe(`El más barato de 3 · ${formatArs(160)} menos que Carrefour`);
     const asCarrefour = compareSummary({ current: "carrefour", carts: [carrefour, priced("coto", 100), priced("dia", 180), jumbo, priced("disco", 200)], pending: [], name });
     expect(asCarrefour).toEqual({ kind: "saving", id: "coto", saving: 160, text: `Con Coto te ahorrás ${formatArs(160)}`, tied: false });
   });
@@ -175,7 +175,7 @@ describe("compareSummary: the line in the total card", () => {
     expect(compareSummary({ current: "coto", carts: [priced("coto", 100), { id: "dia", lines: null }], pending: [], name })).toBeNull();
     expect(compareSummary({ current: "dia", carts: [priced("dia", 100), priced("coto", 100)], pending: [], name })).toEqual({
       kind: "cheapest",
-      text: "El más barato de los 2 que comparamos, igual que Coto",
+      text: "El más barato de 2, igual que Coto",
       tied: true,
     });
   });
@@ -183,7 +183,7 @@ describe("compareSummary: the line in the total card", () => {
 
 describe("labels", () => {
   it("says how many chains were compared", () => {
-    expect(cheapestLabel(3, 7)).toBe("El más barato de los 3 que comparamos");
+    expect(cheapestLabel(3, 7)).toBe("El más barato de 3");
     expect(cheapestLabel(7, 7)).toBe("El más barato hoy");
   });
 
@@ -196,8 +196,25 @@ describe("labels", () => {
 
 describe("the cheapest store's badge", () => {
   it("says it is about shelf prices when a bank promo makes another store come out cheaper", () => {
-    expect(cheapestLabel(3, 6)).toBe("El más barato de los 3 que comparamos");
+    expect(cheapestLabel(3, 6)).toBe("El más barato de 3");
     expect(cheapestLabel(6, 6)).toBe("El más barato hoy");
     expect(cheapestLabel(3, 6, true)).toBe("El más barato sin promos");
+  });
+});
+
+describe("beatenByPriced: the best-day card never sends the list somewhere dearer than a store already priced", () => {
+  const row = (id: string, total: number, notFound = 0, estimated = false) => ({ id, state: { kind: "priced" as const, total, estimated }, notFound });
+  // At ChangoMás, the card would say «Comprá hoy en Día»: $ 65.073 with the promo, 2 products missing.
+  const dia = { store: "dia", net: 65_073, missing: 2 };
+  it("a store with the whole list for less beats it, however many stores are compared", () => {
+    expect(beatenByPriced([row("changomas", 88_599, 1), row("dia", 72_303, 2), row("coto", 53_987)], "changomas", dia)).toBe(true);
+    expect(beatenByPriced([row("changomas", 88_599, 1), row("dia", 72_303, 2), row("coto", 53_987), row("carrefour", 79_000, 2), row("jumbo", 81_000, 1)], "changomas", dia)).toBe(true);
+  });
+  it("not a dearer store, one missing more of the list, an estimated total, the person's own store or the target itself", () => {
+    expect(beatenByPriced([row("coto", 66_000)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([row("coto", 53_987, 5)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([row("coto", 53_987, 0, true)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([row("changomas", 50_000), row("dia", 60_000, 2)], "changomas", dia)).toBe(false);
+    expect(beatenByPriced([{ id: "coto", state: { kind: "idle" as const }, notFound: 0 }], "changomas", dia)).toBe(false);
   });
 });

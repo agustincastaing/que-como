@@ -5,7 +5,7 @@ import { Linking, RefreshControl, ScrollView, Share, View } from "react-native";
 import Animated, { Easing, LinearTransition, ReduceMotion } from "react-native-reanimated";
 import { Button, notifyHaptic, Screen, softHaptic, T, tapHaptic } from "@/components/ui";
 import { afterSheet } from "@/features/plan/actions";
-import { BestDayCard, storeBestLine } from "@/features/promos/BestDayCard";
+import { BestDayCard, cardHeadline, storeBestLine } from "@/features/promos/BestDayCard";
 import { PromoSheet } from "@/features/promos/PromoSheet";
 import { RiskSheet } from "@/features/promos/RiskSheet";
 import { useShoppingAdvice } from "@/features/promos/useAdvice";
@@ -16,7 +16,7 @@ import { planBudget } from "@/lib/planner";
 import { mondayOf, MONTH_SHORT, pad2, promoDay } from "@/lib/calendar";
 import { storeHealth } from "@/lib/cart";
 import { listAsText, revalidateCarts, useCart } from "@/lib/cart-client";
-import { cheapestLabel } from "@/lib/cart-compare";
+import { beatenByPriced, cheapestLabel } from "@/lib/cart-compare";
 import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/lib/cart-tweaks";
 import { recipesById } from "@/lib/catalog";
 import { pantrySplit, plural, pantryDay } from "@/lib/derive";
@@ -25,7 +25,7 @@ import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff
 import { warnInDev } from "@/lib/log";
 import { scheduleOneOff } from "@/lib/notifications";
 import { dayRef, reminderFor } from "@/lib/promos/copy";
-import { headlineOption, type Option, pickBest, riskOf } from "@/lib/promos/engine";
+import { bestDays, cheaperThanOwn, type Option, pickBest, riskOf } from "@/lib/promos/engine";
 import { getPromoLocal, markRiskShown, setPromoReminder } from "@/lib/promos/local";
 import { shortStoreName, storeMeta } from "@/lib/store-meta";
 import type { StoreId } from "@/lib/types";
@@ -271,7 +271,7 @@ function CartScreen({ app }: { app: AppState }) {
         .then(() => {
           noteSent(app.store, sentProducts(lines));
           markSentToStore({ store: app.store, method: "vtex_link", lines: lines.length, added: lines.length, failed: 0, total: cart.total });
-          showToast(`Abrimos ${short} con ${lines.length} productos en el carrito.`);
+          showToast(`Abrimos ${short} con ${lines.length} productos.`);
         })
         .catch(() => {
           cancelHandoff();
@@ -306,19 +306,36 @@ function CartScreen({ app }: { app: AppState }) {
   // Never next to a total marked «estimado» (part of the list still at our estimate, or failed).
   const summary = priced && !cart.estimated ? cmp.summary : null;
   // With the best-day card leading at another store, its figure is the saving on screen: this link doesn't add a second one.
-  const verdict = sa.pending ? null : headlineOption(sa.advice);
-  const verdictElsewhere = !!verdict?.cheaperThan;
-  const storeLink = summary?.kind === "saving" && !verdictElsewhere ? summary.text : "Cambiar de súper";
+  // How much of the list each compared store doesn't have: a verdict that sends the list to one says so, or isn't given.
+  const missingAt = (id: StoreId) => cmp.rows.find((r) => r.meta.id === id)?.notFound ?? 0;
+  const verdict = sa.pending ? null : cardHeadline(sa, app.store, missingAt, lines.length);
+  // One saving on screen, the bigger one, both measured from this store's total: what another store saves at shelf prices
+  // (the link in the total card) against what the card's promo comes to. A store that is cheap without a promo never
+  // competes in the promo engine, so the card alone could send the list somewhere dearer than a store already priced.
+  const shelf = summary?.kind === "saving" ? summary : null;
+  // The same holds against any store already priced in the picker: one with at least as much of the list that comes
+  // to no more than the card's store with its promo (the like-for-like summary goes quiet when the stores compared share
+  // too little of the list, and comparing more stores must not switch this off).
+  const elsewhere = verdict?.cheaperThan ? verdict.option : null;
+  const dearer = !!elsewhere && beatenByPriced(cmp.rows.map((r) => ({ id: r.meta.id, state: r.state, notFound: r.notFound })), app.store, { store: elsewhere.store, net: elsewhere.net, missing: missingAt(elsewhere.store) });
+  // A promo for the next purchase doesn't compete with what another store saves on this one: both show.
+  const outdone = dearer || (!!shelf && !!verdict && !verdict.later && shelf.saving >= (sa.advice.own?.total ?? 0) - verdict.option.net);
+  const verdictElsewhere = !!verdict?.cheaperThan && !outdone;
+  // (So the link shows when there is no card, or when it beats the card; never next to a card worth more.)
+  const storeLink = shelf && (!verdict || verdict.later || outdone) ? shelf.text : null;
   // Nor «El más barato» (true of the shelf prices) right above a card that says another store comes out cheaper with the promo.
-  const compareLine = summary && summary.kind !== "saving" && !(verdictElsewhere && summary.kind === "cheapest") ? { kind: summary.kind, text: summary.text } : null;
+  // (While the others are still being compared, nothing: a line that comes and goes says little.)
+  const compareLine = summary?.kind === "cheapest" && !verdictElsewhere ? summary.text : null;
 
   const sections = groups.map((g) => ({ key: g.id, title: g.label, count: g.lines.filter((l) => !l.have).length, data: g.lines }));
   // In the store picker: each compared store's best promo day this week.
+  // The day the card would name (a tie goes to today, as there): a store's row never says «mañana» where its card says «hoy».
+  const earliest = (o: Option | null) => (o ? bestDays(sa.advice.days, promoWindow, o, sa.win.today)[0] : null);
   const promoLine = (id: StoreId) =>
     verdictElsewhere && verdict && id === verdict.option.store
-      ? storeBestLine(verdict.option, sa.issuers, true)
+      ? storeBestLine(earliest(verdict.option), sa.issuers, sa.win.today, true)
       : sa.advice.status === "ok"
-        ? storeBestLine(pickBest(sa.advice.days, promoWindow, { store: id }), sa.issuers)
+        ? storeBestLine(earliest(pickBest(sa.advice.days, promoWindow, { store: id })), sa.issuers, sa.win.today)
         : null;
   const dimmedFor = (id: string) => !!focusSet && !focusSet.has(id);
 
@@ -333,6 +350,7 @@ function CartScreen({ app }: { app: AppState }) {
         loading={loading}
         stale={cart.stale}
         products={lines.length}
+        estimated={health.down ? 0 : health.notFound + health.errored}
         budget={budget}
         storeLink={storeLink}
         compareLine={compareLine}
@@ -345,7 +363,8 @@ function CartScreen({ app }: { app: AppState }) {
       <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />
 
       <Animated.View layout={GLIDE}>
-        <BestDayCard sa={sa} stores={[app.store, cmpA, cmpB]} onOpen={(day, option) => setDetail({ day, option: option ?? null })} />
+        {/* With the link above already saying another store saves as much or more, the card isn't shown against it. */}
+        {!outdone && <BestDayCard sa={sa} stores={[app.store, cmpA, cmpB]} missingAt={missingAt} lines={lines.length} onOpen={(day, option) => setDetail({ day, option: option ?? null })} />}
 
         <WeekStrip plan={app.plan!} focus={focusRecipe} onFocus={setFocusRecipe} />
       </Animated.View>
@@ -354,8 +373,8 @@ function CartScreen({ app }: { app: AppState }) {
 
   const footer = (
     <T v="meta" tone="faint" style={s.footer}>
-      {cart.data ? `Precios de ${store.name} del ${stamp(cart.data.fetchedAt)}. ` : ""}
-      Pueden cambiar en el súper. Sal, aceite y especias no están en la lista.
+      {cart.data ? `Precios de ${short} del ${stamp(cart.data.fetchedAt)}. ` : ""}
+      Sal, aceite y especias no están en la lista.
     </T>
   );
 
@@ -431,7 +450,7 @@ function CartScreen({ app }: { app: AppState }) {
         onCompare={cmp.compare}
         onRetry={cmp.retry}
       />
-      <PromoSheet plan={detail ? (sa.advice.days.find((d) => d.day === detail.day) ?? null) : null} option={detail?.option ?? null} issuers={sa.issuers} ownStore={app.store} onClose={() => setDetail(null)} />
+      <PromoSheet plan={detail ? (sa.advice.days.find((d) => d.day === detail.day) ?? null) : null} option={detail?.option ?? null} versus={detail?.option ? (cheaperThanOwn(sa.advice, detail.option) ?? null) : null} issuers={sa.issuers} ownStore={app.store} onClose={() => setDetail(null)} />
       <RiskSheet
         risk={riskOpen ? risk : null}
         issuers={sa.issuers}

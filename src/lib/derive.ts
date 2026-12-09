@@ -99,7 +99,8 @@ export function planPhrase(profile: Profile) {
 }
 
 export function restrictionPhrase(profile: Pick<Profile, "avoidAllergens">) {
-  return profile.avoidAllergens.map((a) => ALLERGEN_LABEL[a].replace(/^Sin /, "sin "));
+  // Non-breaking: «sin TACC» never splits across two lines.
+  return profile.avoidAllergens.map((a) => ALLERGEN_LABEL[a].replace(/^Sin /, "sin ").replace(/ /g, "\u00a0"));
 }
 
 export function householdPhrase(profile: Pick<Profile, "adults" | "kids">) {

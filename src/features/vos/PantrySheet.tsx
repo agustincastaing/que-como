@@ -49,9 +49,9 @@ export function PantrySheet({ open, onClose, pantry, onAdd }: Props) {
   const rows = pantryRows(pantry);
   const setQty = (id: string, qty: number | null) => setState((st) => ({ tweaks: { ...st.tweaks, pantry: withQty(st.tweaks.pantry, id, qty) } }));
   return (
-    <Sheet open={open} onClose={onClose} title="Despensa" footer={<Button variant="secondary" label="Sumar cosas" onPress={onAdd} />}>
+    <Sheet fit open={open} onClose={onClose} title="Despensa" footer={<Button variant="secondary" label="Sumar cosas" onPress={onAdd} />}>
       <T v="bodySm" tone="muted" style={s.marginTop4}>
-        Lo descontamos de la lista y lo usamos antes de que venza. Lo que sobra de cada semana se suma solo.
+        Lo descontamos de tu lista. Lo que sobra de cada semana se suma solo.
       </T>
       {rows.length ? (
         <View style={s.marginTop12}>
@@ -61,7 +61,7 @@ export function PantrySheet({ open, onClose, pantry, onAdd }: Props) {
         </View>
       ) : (
         <T tone="muted" style={s.marginTop24}>
-          Todavía no hay nada. Tildá «Ya lo tengo» en Compras o sumá lo básico.
+          Vacía. Lo que tildes en Compras aparece acá.
         </T>
       )}
     </Sheet>
@@ -87,10 +87,11 @@ function PantryRow({ id, item, name, first, onQty }: { id: string; item: PantryI
         <T weight="semibold" numberOfLines={1}>
           {name}
         </T>
+        {/* Without an amount («tenés suficiente») the line is just when it runs out. */}
         <T v="meta" tone="muted" style={s.marginTop2}>
-          {amount} ·{" "}
+          {item.qty !== undefined && `${amount} · `}
           <T v="meta" tone={left <= SOON_DAYS ? "tomate" : "muted"} weight={left <= SOON_DAYS ? "semibold" : undefined}>
-            {expiry.toLowerCase()}
+            {item.qty !== undefined ? expiry.toLowerCase() : expiry}
           </T>
         </T>
       </View>

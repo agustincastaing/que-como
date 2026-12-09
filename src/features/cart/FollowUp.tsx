@@ -109,7 +109,7 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
   const copyButton = (variant?: "secondary") => (
     <Button
       variant={variant}
-      fullWidth={!!variant}
+      fullWidth
       label={missing.length ? "Copiar lo que falta" : "Copiar la lista"}
       icon={<Copy size={18} color={variant ? c.ink : c.onCobalt} />}
       onPress={copy}
@@ -151,7 +151,7 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
       body: (
         <View style={s.gap8}>
           <T tone="muted">
-            La carga se cortó antes de terminar. {left.length === 1 ? "Este no llegó" : "Estos no llegaron"} al carrito de {short}:
+            La carga se cortó. {left.length === 1 ? "No llegó" : "No llegaron"} al carrito de {short}:
           </T>
           {names(left)}
           {others.length > 0 && (
@@ -180,8 +180,8 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
         <View style={s.gap8}>
           <T tone="muted">
             {missing.length === 1
-              ? `Este no entró al carrito de ${short}. Buscalo a mano o compralo en otro lado.`
-              : `Estos no entraron al carrito de ${short}. Buscalos a mano o compralos en otro lado.`}
+              ? `No entró al carrito de ${short}:`
+              : `No entraron al carrito de ${short}:`}
           </T>
           {names(missing)}
         </View>
@@ -200,7 +200,8 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
 
   return {
     title: `¿Llegó todo al carrito de ${short}?`,
-    body: <T tone="muted">Fijate en el carrito de {short}. Si faltó algo, te decimos qué buscar a mano.</T>,
+    // The title is the whole question; the answers say what comes next.
+    body: null,
     footer: (
       <View style={s.gap8}>
         <Button label="Sí, ya está" onPress={yes} />
@@ -246,7 +247,7 @@ export function FollowUpSheet() {
   const fu = useFollowUp({ id: h?.at ?? 0, handoff: h ?? EMPTY, onDone: endFollowUp, onLater: later, active: open });
   if (!h) return null;
   return (
-    <Sheet open={open} onClose={fu.dismiss} title={fu.title} footer={fu.footer}>
+    <Sheet fit open={open} onClose={fu.dismiss} title={fu.title} footer={fu.footer}>
       {fu.body}
     </Sheet>
   );

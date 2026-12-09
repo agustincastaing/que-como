@@ -65,7 +65,7 @@ export function methodPhrase(match: Match, issuers: ReadonlyMap<string, Issuer>)
     return via === bank ? `con ${via}` : `con ${via} desde ${bank}`;
   }
   if (issuers.get(m.issuer)?.kind === "tarjeta-de-tienda") return `con la ${issuerName(m.issuer, issuers)}`;
-  if (m.kind === "no-se") return `con tu tarjeta de ${bank}`;
+  if (m.kind === "no-se") return `con ${bank}`;
   return `con tu ${cardWord(m)} de ${bank}`;
 }
 
@@ -120,13 +120,13 @@ export function storeLine(promo: Promo, match: Match, issuers: ReadonlyMap<strin
 
 /**
  * The payment step's counter, over the same set the store step shows:
- * "Hay 3 promos para vos esta semana en Carrefour y ChangoMás", "… en 4 súper".
+ * "3 promos esta semana en Carrefour y ChangoMás", "… en 4 súper".
  */
 export function promoCountLine(summary: PromoSummary, stale = false) {
   const { total, stores } = summary;
   if (total === 0) return "Todavía ninguna promo online para lo que marcaste";
   const where = stores.length <= 2 ? and(stores.map((x) => storeShort(x.store))) : `${stores.length} súper`;
-  return `${total === 1 ? "Hay 1 promo" : `Hay ${total} promos`} para vos esta semana en ${where}${stale ? ", a confirmar" : ""}`;
+  return `${total === 1 ? "1 promo" : `${total} promos`} esta semana en ${where}${stale ? ", a confirmar" : ""}`;
 }
 
 /**
@@ -158,7 +158,10 @@ export function quietLine(pick: QuietPick, issuers: ReadonlyMap<string, Issuer>,
   const medios = (text: string) => ({ text, link: "Mis medios" as const });
   switch (pick.kind) {
     case "minimo":
-      return medios(`${promoAt(pick.store, pick.promo, pick.match, issuers)} · te faltan ${formatArs(pick.shortBy)}.`);
+      // One sentence, no «·» to hang when it wraps; the minimum itself is implied by what's missing to reach it.
+      return medios(
+        `En ${storeShort(pick.store)}, ${lower1(storeLine(pick.promo, pick.match, issuers).split(" · ")[0])}${pick.match.conditional ? `, ${pick.match.conditional}` : ""}: te faltan ${formatArs(pick.shortBy)} para el mínimo.`,
+      );
     case "sin-precio":
       return medios(`${promoAt(pick.store, pick.promo, pick.match, issuers)}.`);
     case "proxima":
@@ -182,25 +185,36 @@ export function quietLine(pick: QuietPick, issuers: ReadonlyMap<string, Issuer>,
 }
 
 /**
- * The card's big figure and the line under it. At another store the figure is the one that compares
- * with the person's own total ("$ 3.754 menos que en Coto") and the promo is a part of it; at their
- * own store it is the promo itself ("Ahorrás hasta $ 2.161"). One saving per card, never two.
+ * When to buy, from the days that are worth the same (bestDays): "hoy", "mañana", "el domingo",
+ * "hoy o mañana", "el sábado o el domingo". Three or more: today when it is one of them, else the first.
  */
-export function verdictLines({ option: o, cheaperThan }: Pick<Headline, "option" | "cheaperThan">) {
-  const later = o.settlement === "reintegro" ? "te lo devuelven después" : null;
-  if (cheaperThan) {
-    return {
-      figure: `${formatArs(cheaperThan.amount)} menos que en ${storeShort(cheaperThan.store)}`,
-      sub: [`Te sale ${formatArs(o.net)}`, `${o.upTo ? "hasta " : ""}${formatArs(o.savings)} de promo`, o.conditional, later].filter(Boolean).join(" · "),
-    };
-  }
-  return { figure: savingsLine(o), sub: [`Te sale ${formatArs(o.net)}`, o.conditional, later ?? "se descuenta al pagar"].filter(Boolean).join(" · ") };
+export function daysPhrase(days: readonly string[], today: string) {
+  if (days.length === 2) return `${dayRef(days[0], today)} o ${dayRef(days[1], today)}`;
+  return dayRef(days.includes(today) ? today : days[0], today);
 }
 
-/** A verdict after the shopping window: before the week starts it says so; with the week running, it's for the next purchase. */
-export function laterNote(win: { today: string; start: string | null; window: readonly string[] }) {
-  if (win.start) return `Cae después de que arranca tu semana (${dayRef(win.start, win.today)}).`;
-  return `Para esta compra, ${win.window.length > 1 ? "hoy y mañana" : "hoy"} no hay; te sirve para la próxima.`;
+/**
+ * The verdict's first line. Only today is an order («Comprá hoy»); another day is a comparison («Conviene
+ * más mañana»), so nobody reads it as "don't buy today" with tonight's dinner still to cook.
+ */
+export function whenTitle(days: readonly string[], today: string, where = "") {
+  return `${days.includes(today) ? "Comprá" : "Conviene más"} ${daysPhrase(days, today)}${where}`;
+}
+
+/**
+ * The card's figure and the line under it. At another store the figure is the one that compares with the
+ * person's own total ("$ 3.754 menos que en Coto"); at their own store it is the promo itself ("Ahorrás
+ * hasta $ 2.161"). One saving per card, never two, and "hasta" whenever a cap makes it an upper bound.
+ * The line under it: what to pay with and its condition.
+ */
+export function verdictLines({ option: o, cheaperThan }: Pick<Headline, "option" | "cheaperThan">, issuers: ReadonlyMap<string, Issuer>) {
+  const how = `${cap1(methodPhrase(o.match, issuers))}${o.conditional ? `, ${o.conditional}` : ""}`;
+  // «Te devuelven $ X» already says it comes back later; against another store's total it has to be said.
+  if (!cheaperThan) return { figure: savingsLine(o), sub: how };
+  return {
+    figure: `${o.upTo ? "Hasta " : ""}${formatArs(cheaperThan.amount)} menos que en ${storeShort(cheaperThan.store)}`,
+    sub: o.settlement === "reintegro" ? `${how} · te lo devuelven después` : how,
+  };
 }
 
 /** "Te devuelven $ 21.840" / "Ahorrás hasta $ 9.000". */

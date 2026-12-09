@@ -63,7 +63,7 @@ it("shakes and warns instead of going on, and keeps the step", async () => {
   expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
   expect(Haptics.notificationAsync).toHaveBeenCalledWith("warning");
   expect(Haptics.selectionAsync).not.toHaveBeenCalled();
-  expect(text()).toContain("Revisá el código postal");
+  expect(text()).toContain("Son 4 números");
   expect(saveEditedStep).not.toHaveBeenCalled();
   expect(mockRouter.back).not.toHaveBeenCalled();
 

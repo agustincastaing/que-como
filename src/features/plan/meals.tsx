@@ -4,8 +4,8 @@ import { type Href, Link, router, useIsFocused } from "expo-router";
 import { BookOpen, ChefHat, Clock, RefreshCw, Wallet } from "@/components/ui/icons";
 import { createContext, useContext, useEffect, useRef } from "react";
 import { Dimensions, type HostInstance, useWindowDimensions, View } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, Keyframe, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { Button, DishPhoto, IconButton, T, Tag, Tappable } from "@/components/ui";
+import Animated, { Easing, FadeIn, Keyframe, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Button, DishPhoto, IconButton, T, Tappable } from "@/components/ui";
 import { shareRecipe } from "@/features/recipe/share";
 import { recipesById } from "@/lib/catalog";
 import { costPerPortion, MEAL_LABEL, slotKey } from "@/lib/derive";
@@ -27,7 +27,7 @@ export const PortionCost = createContext<(recipe: Recipe) => number>(costPerPort
 /** At the largest text sizes a row stacks: the dish name gets the whole width and every line it needs. */
 const BIG_TEXT = 1.5;
 
-/** "Recién cambiada" stays until the row has been on screen for 2.5 s. */
+/** The fresh mark (the rim around a dish just swapped in) stays until the row has been on screen for 2.5 s. */
 function useClearWhenSeen(key: string, isFresh: boolean, ref: React.RefObject<HostInstance | null>) {
   const { tick, paused } = useContext(Viewport);
   const focused = useIsFocused();
@@ -79,23 +79,6 @@ function Rim({ on, radius: r }: { on: boolean; radius: number }) {
   return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: 2, borderColor: c.ink, borderRadius: r }, style]} />;
 }
 
-/** "Recién cambiada" on a compact row: its line opens and closes instead of popping the text around. */
-function FreshTag({ show }: { show: boolean }) {
-  const s = useStyles();
-  const p = useSharedValue(show ? 1 : 0);
-  useEffect(() => {
-    p.set(withTiming(show ? 1 : 0, { duration: 200, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }));
-  }, [show, p]);
-  const style = useAnimatedStyle(() => ({ height: p.get() * TAG_LINE, opacity: p.get() }));
-  return (
-    <Animated.View style={[{ overflow: "hidden" }, style]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={s.paddingVertical2}>
-        <Tag label="Recién cambiada" tone="new" />
-      </View>
-    </Animated.View>
-  );
-}
-const TAG_LINE = 26;
 
 /**
  * "Cambiar" answers the tap: its arrows take half a turn while the sheet comes up.
@@ -202,12 +185,6 @@ export function FeaturedMeal({ meal, showMeal, isToday, onSwap }: MealProps) {
               <Animated.View key={recipe.id} entering={isFresh ? SET_DOWN : SWAPPED_IN}>
                 <DishPhoto recipe={recipe} decorative style={s.hero} transition={200} />
                 <Rim on={isFresh} radius={radius.lg} />
-                {isFresh && (
-                  // Over the photo's corner so the card doesn't grow and shrink under the finger.
-                  <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)} style={s.freshBadge}>
-                    <Tag label="Recién cambiada" tone="new" />
-                  </Animated.View>
-                )}
               </Animated.View>
             </View>
           </Link.AppleZoom>
@@ -314,7 +291,6 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
           </Link.AppleZoom>
           <View style={s.fillShrink}>
             {showMeal && <T v="caps">{mealLabel}</T>}
-            <FreshTag show={isFresh} />
             <T v="title" tone={past ? "muted" : "ink"} numberOfLines={big ? undefined : 2} style={{ marginTop: showMeal ? 4 : 0 }}>
               {recipe.name}
             </T>
@@ -347,7 +323,6 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
 const useStyles = makeStyles((c) => ({
   featured: { paddingTop: 4, paddingBottom: 16 },
   hero: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.lg },
-  freshBadge: { position: "absolute", top: 10, left: 10 },
   tagsRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 4 },
   actions: { flexDirection: "row", gap: 8, marginTop: 14 },
   action: { flex: 1, alignSelf: "auto" },
@@ -359,7 +334,6 @@ const useStyles = makeStyles((c) => ({
   pastPhoto: { opacity: 0.6 },
   stacked: { flexDirection: "column", alignItems: "stretch" },
   swapColStacked: { alignSelf: "flex-start", marginLeft: 98 },
-  paddingVertical2: { paddingVertical: 2 },
   marginTop8: { marginTop: 8 },
   meta: { flexDirection: "row", alignItems: "center", gap: 5 },
   fillShrink: { flex: 1, minWidth: 0 },

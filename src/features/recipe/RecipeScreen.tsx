@@ -26,7 +26,6 @@ import { formatArs, formatMinutes } from "@/lib/format";
 import { holdMidTask } from "@/lib/mid-task";
 import { householdPortions } from "@/lib/planner";
 import type { Recipe } from "@/lib/types";
-import { showToast } from "@/lib/ui-store";
 import { EASE_OUT_EXPO, HIT, makeStyles, radius, useColors, useScheme } from "@/theme";
 import { openInApp } from "@/lib/open-link";
 import { warnInDev } from "@/lib/log";
@@ -263,7 +262,7 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
           )}
           {avoided.length > 0 && conflict.length === 0 && (
             <T v="meta" tone="muted" style={s.labelNote}>
-              Eso es lo que lleva la receta. En los envasados (embutidos, panes, caldos), revisá la etiqueta.
+              En los envasados, revisá la etiqueta.
             </T>
           )}
           {conflict.length > 0 && (
@@ -279,14 +278,11 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
             <Switch
               checked={cooking}
               onChange={(v) => {
-                // Switch already taps the haptic. Turning it on changes nothing on
-                // screen, so say what it does or it reads as a dead control.
                 setCooking(v);
                 if (v) track("Cooking Mode Started", { recipe_id: id });
-                if (v) showToast("Listo: la pantalla no se va a bloquear mientras tengas esta receta abierta.");
               }}
               label="Modo cocina"
-              description="La pantalla no se bloquea mientras cocinás."
+              description="La pantalla no se apaga."
             />
           </View>
 
@@ -412,7 +408,7 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
               >
                 {recipe.imageCredit.author}
               </T>{" "}
-              · {recipe.imageCredit.license}. Foto de referencia: el plato puede verse distinto.
+              · {recipe.imageCredit.license}
             </T>
           )}
         </View>
