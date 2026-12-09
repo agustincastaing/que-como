@@ -7,7 +7,7 @@ import { boughtByCart } from "@/lib/cart-client";
 import { catalog, recipesById } from "@/lib/catalog";
 import { planDate, slotKey, startOfToday, todayIndex, weekdayName } from "@/lib/derive";
 import { pantryForPlanner } from "@/lib/pantry";
-import { fullWeekDays, replan, replaceMeal } from "@/lib/planner";
+import { fullWeekDays, isEligible, replan, replaceMeal } from "@/lib/planner";
 import { overridesAfter } from "@/lib/swap-cost";
 import type { MealType, Plan, Profile, Recipe } from "@/lib/types";
 import { clearHistory, markFresh, pushHistory, serveWeek, showToast } from "@/lib/ui-store";
@@ -79,6 +79,17 @@ function undoTo(plan: Plan, patch: Partial<AppState>, tweaksBefore: CartTweaks, 
 export function mealsToRebuild(plan: Plan, now = new Date()) {
   const today = todayIndex(plan, now);
   return plan.meals.filter((m) => !m.fromLeftovers && m.day >= today).length;
+}
+
+/**
+ * What "Rearmar toda la semana" asks before it does it. With few dishes that suit the household it can't promise
+ * others: the same ones may come back on other days.
+ */
+export function rebuildQuestion(plan: Plan, profile: Profile): string {
+  const cooked = mealsToRebuild(plan);
+  const suits = catalog.recipes.filter((r) => isEligible(r, profile)).length;
+  if (suits < cooked * 2) return `Con lo que comen en casa tenemos ${suits} ${suits === 1 ? "receta" : "recetas"}: algunas pueden repetirse. ¿Rearmamos la semana?`;
+  return cooked === 1 ? "Cambiamos la comida que queda por otra. ¿Seguimos?" : `Cambiamos las ${cooked} comidas por otras. ¿Seguimos?`;
 }
 
 /**

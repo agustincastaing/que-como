@@ -21,7 +21,7 @@ import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/l
 import { recipesById } from "@/lib/catalog";
 import { pantrySplit, plural } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
-import { cancelHandoff, startHandoff } from "@/lib/handoff-followup";
+import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
 import { scheduleOneOff } from "@/lib/notifications";
 import { dayRef, reminderFor } from "@/lib/promos/copy";
@@ -40,7 +40,7 @@ import { completesAisle, useBudgetCrossing } from "./feedback";
 import { FollowUpSheet } from "./FollowUp";
 import { buildHaveLines, buildLines, type DisplayLine, displayName, groupByAisle, handoffReady, needsTaccCheck, packDetail } from "./model";
 import { tileImage } from "./ProductTile";
-import { HandoffSheet, ProductSheet } from "./sheets";
+import { HandoffSheet, ProductSheet, sentProducts } from "./sheets";
 import { StorePickerSheet } from "./StorePickerSheet";
 import { useComparison } from "./useComparison";
 import { WeekStrip } from "./WeekStrip";
@@ -263,11 +263,13 @@ function CartScreen({ app }: { app: AppState }) {
 
   const handOff = () => {
     const handoff = cart.data!.handoff;
-    if (handoff.kind === "link" && !missing.length) {
+    // With something to say first (not found, or still in the store's cart from last time) the sheet opens.
+    if (handoff.kind === "link" && !missing.length && !leftInCart(app.store, sentProducts(lines)).length) {
       // Coming back, «¿Llegó todo?» (FollowUpSheet).
       startHandoff({ short, missing: [], listText, planId: app.plan?.id });
       Linking.openURL(handoff.url)
         .then(() => {
+          noteSent(app.store, sentProducts(lines));
           markSentToStore({ store: app.store, method: "vtex_link", lines: lines.length, added: lines.length, failed: 0, total: cart.total });
           showToast(`Abrimos ${short} con ${lines.length} productos en el carrito.`);
         })

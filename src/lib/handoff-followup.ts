@@ -22,6 +22,7 @@ import { useEffect } from "react";
 import { AppState as RNAppState, type AppStateStatus } from "react-native";
 import { holdMidTask } from "./mid-task";
 import { createStore, useStore } from "./store";
+import type { StoreId } from "./types";
 
 export interface Handoff {
   /** Short store name ("Carrefour"). */
@@ -49,8 +50,8 @@ export interface Pending extends Handoff {
 
 /** Past this, coming back isn't "after loading the cart" any more. */
 export const FOLLOW_UP_MAX_MS = 3 * 60 * 60 * 1000;
-/** Back sooner than this, the person is probably mid-purchase (checking the list, a code): ask on the next return. */
-export const MIN_AWAY_MS = 2 * 60 * 1000;
+/** Back sooner than this, the person is only checking something (the list, a code): ask on the next return. Long enough to have seen the store's cart, so an empty one gets asked about. */
+export const MIN_AWAY_MS = 30 * 1000;
 
 /**
  * One app-state change for a pending handoff: going to the background marks it
@@ -149,8 +150,39 @@ export function currentFollowUp(): Handoff | null {
   return asking.get();
 }
 
+// ---------------------------------------------------------------------------
+// What a cart link already put in each store's cart. The link can only add: a product that left the list since is
+// still in there, and the person has to take it out. In memory, like the question: it covers sending the list again
+// while shopping, not a cart left for days.
+
+const sent = new Map<StoreId, Map<string, string>>();
+
+interface SentProduct {
+  sku: string;
+  name: string;
+}
+
+/** The list was sent to the store's cart. */
+export function noteSent(store: StoreId, products: readonly SentProduct[]) {
+  const all = sent.get(store) ?? new Map<string, string>();
+  for (const p of products) all.set(p.sku, p.name);
+  sent.set(store, all);
+}
+
+/** Names of the products sent before that the list no longer has. */
+export function leftInCart(store: StoreId, products: readonly SentProduct[]): string[] {
+  const now = new Set(products.map((p) => p.sku));
+  return [...(sent.get(store) ?? [])].filter(([sku]) => !now.has(sku)).map(([, name]) => name);
+}
+
+/** The person bought it: the next cart starts empty. */
+export function clearSent(store: StoreId) {
+  sent.delete(store);
+}
+
 /** «Borrar mis datos» (and tests): nothing pending, nothing on screen, nothing held. */
 export function resetFollowUp() {
+  sent.clear();
   clearTimeout(soon);
   pending = null;
   asking.set(null);

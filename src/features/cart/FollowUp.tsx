@@ -14,7 +14,7 @@ import { Button, notifyHaptic, Sheet, T } from "@/components/ui";
 import { OFFER_TITLE, OfferButtons, ReminderPitch, useOfferAnswers } from "@/features/reminders/RemindersOffer";
 import { type FollowUpAnswer, track } from "@/lib/analytics";
 import { getState, markShopped } from "@/lib/app-state";
-import { endFollowUp, FOLLOW_UP_MAX_MS, type Handoff, laterFollowUp, useHandoffFollowUp } from "@/lib/handoff-followup";
+import { clearSent, endFollowUp, FOLLOW_UP_MAX_MS, type Handoff, laterFollowUp, useHandoffFollowUp } from "@/lib/handoff-followup";
 import { showToast } from "@/lib/ui-store";
 import { makeStyles, useColors } from "@/theme";
 import type { DisplayLine } from "./model";
@@ -76,6 +76,7 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
 
   const yes = () => {
     answered("all");
+    clearSent(getState().store);
     const ok = note();
     setNoted(ok);
     notifyHaptic("success");

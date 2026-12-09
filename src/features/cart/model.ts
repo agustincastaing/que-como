@@ -4,7 +4,7 @@
 import { ingredientsById, recipesById } from "@/lib/catalog";
 import type { CartResponse, CartView, ResolvedLine } from "@/lib/cart-client";
 import { formatQty } from "@/lib/format";
-import { saysGluten, saysGlutenFree } from "@/lib/stores/match";
+import { isPrepared, saysGluten, saysGlutenFree } from "@/lib/stores/match";
 import type { StoreProduct } from "@/lib/stores/types";
 import { AISLES, shortIngredientName } from "@/lib/derive";
 import type { CartLineEstimate, IngredientCategory } from "@/lib/types";
@@ -161,7 +161,8 @@ export function discountNote(p: { promo: string | null; price: number; listPrice
   return "";
 }
 
-// Processed food can carry gluten even when the dish doesn't; fresh produce, meat, fish and eggs can't.
+// Processed food can carry gluten even when the dish doesn't; fresh produce, meat, fish and eggs can't (their
+// aisles also sell it breaded, marinated or frozen: isPrepared).
 const FRESH: IngredientCategory[] = ["verduleria", "carniceria", "pescaderia"];
 // Sold at the butcher's counter but made, not cut: embutidos often carry gluten unless certified.
 const PROCESSED_MEAT = new Set(["chorizo-colorado"]);
@@ -169,7 +170,7 @@ export function needsTaccCheck(line: DisplayLine, product?: StoreProduct) {
   // A product picked by hand whose name says gluten ("Pechuga rebozada") is flagged whatever its aisle.
   if (product && saysGluten(product.name)) return true;
   const fresh = FRESH.includes(line.category) && !PROCESSED_MEAT.has(line.ingredientId);
-  return !!product && !fresh && line.ingredientId !== "huevos" && !saysGlutenFree(product.name);
+  return !!product && (!fresh || isPrepared(product)) && line.ingredientId !== "huevos" && !saysGlutenFree(product.name);
 }
 
 /** Stores sometimes send "." or "-" as the brand. */

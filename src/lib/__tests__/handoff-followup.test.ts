@@ -16,6 +16,9 @@ import {
   resetFollowUp,
   startHandoff,
   SETTLE_MS,
+  clearSent,
+  leftInCart,
+  noteSent,
 } from "@/lib/handoff-followup";
 import { isMidTask } from "@/lib/mid-task";
 
@@ -48,7 +51,7 @@ describe("followUpStep", () => {
     expect(followUpStep(pending(true), "inactive", T0 + 500)).toEqual({ pending: pending(true), ask: null });
   });
 
-  it("back in under 2 minutes (mid-purchase), it waits for the next return", () => {
+  it("back in seconds (checking something), it waits for the next return", () => {
     const soon = followUpStep(pending(true), "active", T0 + MIN_AWAY_MS - 1);
     expect(soon).toEqual({ pending: pending(false), ask: null });
     const away = followUpStep(soon.pending, "background", T0 + MIN_AWAY_MS + 1000).pending;
@@ -209,5 +212,28 @@ describe("Coto", () => {
     expect(missingNames(["Polenta", "Merluza"], ["Merluza", "Queso"])).toEqual(["Polenta", "Merluza", "Queso"]);
     expect(missingNames(["Polenta"], ["Queso"], ["Arroz", "Polenta"])).toEqual(["Polenta", "Queso", "Arroz"]);
     expect(missingNames([], [])).toEqual([]);
+  });
+});
+
+describe("what a cart link already put in the store's cart", () => {
+  const limon = { sku: "1", name: "Limón" };
+  const papa = { sku: "2", name: "Papa" };
+
+  it("names what left the list since, until it's bought", () => {
+    noteSent("carrefour", [limon, papa]);
+    expect(leftInCart("carrefour", [limon, papa])).toEqual([]);
+    expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
+    expect(leftInCart("dia", [papa])).toEqual([]);
+    // Sent again without it: it's still in there.
+    noteSent("carrefour", [papa]);
+    expect(leftInCart("carrefour", [papa])).toEqual(["Limón"]);
+    clearSent("carrefour");
+    expect(leftInCart("carrefour", [papa])).toEqual([]);
+  });
+
+  it("«Borrar mis datos» forgets it", () => {
+    noteSent("dia", [limon]);
+    resetFollowUp();
+    expect(leftInCart("dia", [])).toEqual([]);
   });
 });

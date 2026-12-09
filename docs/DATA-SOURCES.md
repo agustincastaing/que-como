@@ -73,7 +73,7 @@ Store answers are treated as untrusted input. A response with an unexpected shap
 
 ## Cart handoff
 
-### VTEX chains
+### Carrefour, Día and ChangoMás (VTEX)
 
 The app opens a deep link (`buildVtexCartLink`):
 
@@ -83,15 +83,27 @@ https://<host>/checkout/cart/add?sku=A&qty=01&seller=1&sku=B&qty=2&seller=1&sc=<
 
 Carrefour sorts query parameters alphabetically, which can separate each quantity from its product. The app emits items sorted by SKU and pads quantities with leading zeros so that both lists keep their order after sorting. The padding is harmless on the other chains. This relies on the items sharing one seller.
 
+### Jumbo, Disco and Vea (VTEX, Cencosud)
+
+The deep link stopped working for these: they moved their checkout to `checkout.<chain>.com.ar`, and every `www.<chain>.com.ar/checkout/*` URL now redirects to the home page with an empty cart (found 2026-12-09). VTEX's cart API still answers without an account on `www`, and it is the cart the site's own header shows, so the app opens the site in a web view (`store-cart.tsx`) and a native button injects the load (`buildCencosudInjection` in `cencosud.ts`):
+
+1. `GET /api/checkout/pub/orderForm?sc=<sc>` for the cart's id.
+2. `POST /api/checkout/pub/orderForm/<id>/items?sc=<sc>` with the whole list. An item already there is raised to the amount asked (never piled up, never lowered).
+3. `POST …/items/update` brings down what is over that amount and takes out what a previous load put in and the list no longer has (the page's `localStorage` remembers which ones were ours).
+
+Both answer with the cart: what the app reports is what the store says is in it.
+
+The person pays with «Comprar ahora», which asks for their account. **Not yet verified with a real account: that the cart survives that login.** The app offers loading it again.
+
 ### Coto
 
-Coto has no anonymous cart and no add-to-cart link, so the app shows `www.coto.com.ar` in a web view (`coto-cart.tsx`):
+Coto has no anonymous cart and no add-to-cart link, so the app shows `www.coto.com.ar` in a web view (`store-cart.tsx`):
 
 1. The person signs in on Coto's page. The app does not read or store the password.
 2. A native button injects a script that adds each product through the same endpoint the site calls, with the page's own session (`buildCotoInjection`). It stops when Coto asks for a login and resumes without repeating items already tried.
-3. Scripts run and messages are accepted only on Coto's hosts, messages are validated field by field (`isCotoUrl`, `parseCotoMessage`), and navigation away from Coto is restricted (`cotoNavigation`).
+3. Scripts run and messages are accepted only on Coto's hosts, messages are validated field by field (`isCotoUrl`, `parseCartMessage`), and navigation away from Coto is restricted (`siteNavigation`).
 
-The login stays in the web view's own storage. After the person erases their data in the app, Coto opens in a private session (`src/lib/coto-session.ts`).
+The login stays in the web view's own storage. After the person erases their data in the app, it opens in a private session (`src/lib/coto-session.ts`).
 
 **This flow is not yet verified end to end with a real Coto account.** The success response, decimal kilograms for weighables, the login detection and the cart route still need that test.
 

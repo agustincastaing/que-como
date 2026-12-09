@@ -24,6 +24,8 @@ const TRAPS = [
   "penne", "fideo", "tortilla", "con vegetales", "quiche", "pan de", "galleta", "tostada",
   // "Dce. batata" is dulce de batata; "Batatas fritas" are not batatas.
   "dulce de", "dce ", "frit",
+  // Coated or seasoned ("Filet de merluza croc. hierbas"), and what only tastes of it.
+  "croc", "crujient", "finas hierbas", "pimienta", "ahumad", "bombon",
 ];
 
 // Aisles that are never food.
@@ -43,6 +45,12 @@ const AISLE_HINTS: Record<IngredientCategory, string[]> = {
 
 // Other animals a cut must not come from (nalga de cerdo is not nalga).
 const ANIMALS = ["cerdo", "pollo", "pavo", "cordero", "soja", "vegetal", "vegan", "merluza", "salmon", "atun"];
+
+// Meat in something that isn't the meat ("Ravioles de jamón y ricota"): the dish doesn't call for it, and a vegetarian home may be eating it.
+const MEATS = ["carne", "jamon", "pollo", "cerdo", "pavo", "panceta", "bacon", "salmon", "atun"];
+
+// Aisles fresh produce is never in: the dried, the seasoning, the snack ("Cebolla ahumada" in Condimentos).
+const NOT_PRODUCE_AISLES = ["condiment", "especia", "snack", "galletit", "golosina", "caldo", "aderezo", "bebida"];
 
 // Top-level aisles too broad to say anything ("Frescos").
 const GENERIC_AISLES = new Set(["frescos", "almacen", "alimentos"]);
@@ -71,9 +79,10 @@ export function relevance(ing: Ingredient, product: StoreProduct, term: string):
   if (ing.avoid?.some((w) => name.includes(norm(w)))) return 0;
   if (ing.category === "carniceria" || ing.category === "pescaderia") {
     if (ANIMALS.some((a) => name.includes(a) && !ingText.includes(a))) return 0;
-  }
+  } else if (MEATS.some((a) => new RegExp(`\\b${a}(es|s)?\\b`).test(name) && !ingText.includes(a))) return 0;
   // Fresh produce is never the canned one ("tomate" is not "tomate perita en lata" nor "tomate triturado").
   if (ing.category === "verduleria" && (/\b(lata|conserva|triturad\w*)\b/.test(name) || aisle.includes("conserva"))) return 0;
+  if (ing.category === "verduleria" && NOT_PRODUCE_AISLES.some((w) => aisle.includes(w))) return 0;
 
   const termCore = coreTokens(term).map(stem);
   const nameCore = coreTokens(ing.name.replace(/\(.*?\)/g, "")).map(stem);
@@ -119,7 +128,8 @@ export function unitsFor(product: StoreProduct, ing: Ingredient, needed: number)
     return { qty, covers: unit === "g" ? qty * step : qty * step / (GRAMS_PER_UNIT[ing.id] ?? 200) };
   }
   const c = product.content;
-  if (c && c.unit === unit) {
+  // Stores write a solid's weight in ml and the other way round ("Muzzarella 500 Ml."): close enough to count packs with.
+  if (c && (c.unit === unit || (c.unit !== "u" && unit !== "u"))) {
     const qty = Math.max(1, Math.ceil(needed / c.amount - 0.05));
     return { qty, covers: qty * c.amount };
   }
@@ -127,6 +137,15 @@ export function unitsFor(product: StoreProduct, ing: Ingredient, needed: number)
   const qty = Math.max(1, Math.ceil(needed / ing.pack.size - 0.05));
   return { qty, covers: qty * ing.pack.size };
 }
+
+/**
+ * A pick that costs this many times our estimate isn't the ingredient ("Cebolla ahumada", 33 jars, for 2 kg of
+ * onions). Wide on purpose: estimates age, and the real thing has come out at up to 5 times one.
+ */
+const MAX_OVER_ESTIMATE = 6;
+
+/** Our estimate for this much of it, or for one pack when that's more (the store may only sell the whole kilo). */
+const estimateOf = (ing: Ingredient, needed: number) => Math.max(1, Math.ceil(needed / ing.pack.size - 0.05)) * ing.estPriceArs;
 
 export interface Pick {
   product: StoreProduct;
@@ -139,7 +158,7 @@ export interface Pick {
 }
 
 // Words that say a product has gluten, for celiac households.
-const GLUTEN_WORDS = /\b(trigo|rebozad\w*|empanad[oa]s?|apanad\w*|pan rallado|semola|cebada|centeno|avena|malta|con gluten)\b/;
+const GLUTEN_WORDS = /\b(trigo|rebozad\w*|empanad[oa]s?|apanad\w*|pan rallado|semola|cebada|centeno|avena|malta|multicereal\w*|croc\w*|crujiente\w*|con gluten)\b/;
 const GLUTEN_FREE = /\b(sin tacc|sin gluten|libre de gluten)\b/;
 
 /** True when the product name says it's certified gluten-free ("Sin TACC"). */
@@ -170,6 +189,13 @@ export function namesAvoided(name: string, avoid: Allergen[]) {
   });
 }
 
+/** Meat, fish or produce that was prepared, not just cut ("Filet de merluza a la romana", anything frozen): it may carry gluten. */
+const PREPARED = /\b(hierbas|pimienta|marinad\w*|adobad\w*|condimentad\w*|sazonad\w*|saborizad\w*|rellen\w*|hamburgues\w*|medallon\w*|milanesa\w*|albondiga\w*|bastoncito\w*|salchicha\w*|chorizo\w*|morcilla\w*|congelad\w*|salsa|romana|provenzal)\b/;
+
+export function isPrepared(p: { name: string; aisle: string | null }) {
+  return PREPARED.test(norm(p.name)) || /congelad/.test(norm(p.aisle ?? ""));
+}
+
 /** True when the product's own name says it has gluten ("con harina de trigo") and doesn't claim Sin TACC. */
 export function saysGluten(name: string) {
   return GLUTEN_WORDS.test(norm(name)) && !saysGlutenFree(name);
@@ -188,6 +214,7 @@ export function rankProducts(ing: Ingredient, needed: number, products: StorePro
     const u = unitsFor(product, ing, needed);
     if (!u) return;
     const cost = u.qty * product.price;
+    if (cost > estimateOf(ing, needed) * MAX_OVER_ESTIMATE) return;
     // Waste is bought-but-unused amount relative to the need.
     const waste = Math.max(0, u.covers - needed) / Math.max(needed, 1);
     picks.push({ product, qty: u.qty, cost, covers: u.covers, score: rel * 2 - rank * 0.04 - Math.min(waste, 3) * 0.15 });

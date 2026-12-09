@@ -42,7 +42,7 @@ export interface SearchOptions {
 export interface StoreInfo {
   id: StoreId;
   name: string;
-  /** "link" = we can fill the cart with a deep link; "list" = shopping list + helper. */
+  /** "link" = we can fill the cart with a deep link; "list" = filled from inside the store's site (siteFor). */
   handoff: "link" | "list";
   host: string;
   color: string;

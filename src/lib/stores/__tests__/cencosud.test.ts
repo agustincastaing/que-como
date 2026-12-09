@@ -1,0 +1,84 @@
+// Jumbo, Disco and Vea: the script injected into their site, actually run (in a vm, against a faked VTEX cart
+// that, like the real one, only raises an item that is already there to the amount asked), and where the WebView may go.
+
+import vm from "node:vm";
+import { buildCencosudInjection, cencosudSite } from "../cencosud";
+import type { StoreCartItem } from "../site";
+
+type Row = { id: string; quantity: number; availability: string };
+
+/** The site: a cart, the most of each sku it lets in (default: any amount) and the page's storage. */
+function page(cart: Row[] = [], { max = {}, fail = false, storage = {} }: { max?: Record<string, number>; fail?: boolean; storage?: Record<string, string> } = {}) {
+  const calls: string[] = [];
+  const fetch = async (url: string, init?: { method: string; body?: string }) => {
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    if (fail) return { ok: false, status: 500 };
+    const { orderItems = [] } = init?.body ? JSON.parse(init.body) : {};
+    if (url.includes("/items/update")) {
+      for (const { index, quantity } of orderItems) cart[index].quantity = quantity;
+      cart = cart.filter((r) => r.quantity > 0);
+    } else
+      for (const { id, quantity } of orderItems) {
+        const n = Math.min(quantity, max[id] ?? Infinity);
+        const row = cart.find((r) => r.id === id);
+        if (row) row.quantity = Math.max(row.quantity, n);
+        else if (n) cart.push({ id, quantity: n, availability: "available" });
+      }
+    return { ok: true, status: 200, json: async () => ({ orderFormId: "of1", items: cart.map((r) => ({ ...r })) }) };
+  };
+  const localStorage = { getItem: (k: string) => storage[k] ?? null, setItem: (k: string, v: string) => void (storage[k] = v) };
+  return {
+    calls,
+    cart: () => cart.map((r) => [r.id, r.quantity]),
+    async load(items: StoreCartItem[], hostname = "www.jumbo.com.ar") {
+      const posted: Record<string, unknown>[] = [];
+      const window = { ReactNativeWebView: { postMessage: (m: string) => posted.push(JSON.parse(m)) } };
+      vm.runInNewContext(buildCencosudInjection("jumbo", items, "r1"), { window, location: { hostname }, fetch, localStorage, JSON, Array, String, Error });
+      await new Promise((r) => setTimeout(r, 10));
+      return posted;
+    },
+  };
+}
+
+const item = (skuId: string, qty = 1, name = `Producto ${skuId}`): StoreCartItem => ({ skuId, productId: skuId, sellerId: "1", qty, name });
+
+it("puts the list in the site's cart and reports what is in it", async () => {
+  const p = page();
+  expect(await p.load([item("1", 2), item("2")])).toEqual([{ qc: "r1", type: "done", added: 2, total: 2, failed: [] }]);
+  expect(p.cart()).toEqual([["1", 2], ["2", 1]]);
+  expect(p.calls.every((c) => c.endsWith("?sc=32"))).toBe(true);
+});
+
+it("loading again sets the amounts and takes out what left the list, never what the person added", async () => {
+  const p = page([{ id: "own", quantity: 1, availability: "available" }]);
+  await p.load([item("1", 2), item("limon")]);
+  await p.load([item("1", 3)]);
+  expect(p.cart()).toEqual([["own", 1], ["1", 3]]);
+  await p.load([item("1", 1)]);
+  expect(p.cart()).toEqual([["own", 1], ["1", 1]]);
+});
+
+it("says what the store didn't take, and what it took less of", async () => {
+  const p = page([], { max: { gone: 0, few: 10 } });
+  const [done] = await p.load([item("1"), item("gone", 1, "Leche de coco"), item("few", 33, "Cebolla")]);
+  expect(done).toMatchObject({ added: 1, total: 3, failed: ["Leche de coco", "Cebolla (entraron 10 de 33)"] });
+});
+
+it("a cart that doesn't answer is an error, not a loaded cart", async () => {
+  expect(await page([], { fail: true }).load([item("1")])).toEqual([{ qc: "r1", type: "error" }]);
+});
+
+it("never runs off the chain's own page", async () => {
+  const p = page();
+  expect(await p.load([item("1")], "www.jumbo.com.ar.evil.example")).toEqual([{ qc: "r1", type: "wrong-host" }]);
+  expect(p.calls).toEqual([]);
+});
+
+it("the WebView stays on the chain and its checkout; nothing else takes the screen without a tap", () => {
+  const site = cencosudSite("vea");
+  expect(site.navigation({ url: "https://checkout.vea.com.ar/" })).toBe("load");
+  expect(site.isOwn("https://www.vea.com.ar/")).toBe(true);
+  expect(site.isOwn("https://www.jumbo.com.ar/")).toBe(false);
+  expect(site.navigation({ url: "https://evil.example/login" })).toBe("block");
+  expect(site.navigation({ url: "https://evil.example/", navigationType: "click" })).toBe("browser");
+});

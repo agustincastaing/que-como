@@ -8,7 +8,7 @@ import { useColors } from "@/theme";
 import { getState } from "@/lib/app-state";
 import { featuredMeal, weekSummary } from "@/lib/derive";
 import type { Plan, Profile } from "@/lib/types";
-import { afterSheet, mealsToRebuild, planNextWeek, regenerateWeek } from "./actions";
+import { afterSheet, planNextWeek, rebuildQuestion, regenerateWeek } from "./actions";
 
 interface Props {
   open: boolean;
@@ -27,7 +27,6 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
     { ...week.comidas, Icon: CookingPot },
     { ...week.super, Icon: Store },
   ];
-  const cooked = mealsToRebuild(plan);
 
   // The sheet is still sliding away for a moment: one action per opening, and screens
   // pushed or weeks rebuilt wait for it so neither animation plays behind the other.
@@ -40,9 +39,9 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
   };
 
   const confirmRebuild = () => {
+    const current = getState().plan ?? plan;
     // Nothing left to cook: "rearmar" plans the week that comes.
-    const title = !featuredMeal(getState().plan ?? plan) ? "Armamos una semana nueva. ¿Seguimos?" : cooked === 1 ? "Cambiamos la comida que queda por otra. ¿Seguimos?" : `Cambiamos las ${cooked} comidas por otras. ¿Seguimos?`;
-    Alert.alert(title, "Respetamos lo mismo: presupuesto, restricciones y lo que no comen.", [
+    Alert.alert(!featuredMeal(current) ? "Armamos una semana nueva. ¿Seguimos?" : rebuildQuestion(current, profile), "Respetamos lo mismo: presupuesto, restricciones y lo que no comen.", [
       { text: "No, dejarla", style: "cancel" },
       {
         text: "Sí, rearmar",
@@ -50,7 +49,6 @@ export function AdjustSheet({ open, onClose, profile, plan, storeName }: Props) 
         onPress: () => {
           if (!take()) return;
           onClose();
-          const current = getState().plan ?? plan;
           // Rebuilding a week that's over starts a new one.
           afterSheet(() => (featuredMeal(current) ? regenerateWeek(profile, current) : planNextWeek(profile)));
         },

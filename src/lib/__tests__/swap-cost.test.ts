@@ -13,7 +13,7 @@ import { formatArs } from "@/lib/format";
 import { generatePlan, replaceMeal, swapCandidates } from "@/lib/planner";
 import type { Pantry } from "@/lib/pantry";
 import type { StoreProduct } from "@/lib/stores/types";
-import { lineCost, overridesAfter, swapCost } from "@/lib/swap-cost";
+import { lineCost, overridesAfter, swapCost, unpricedLines } from "@/lib/swap-cost";
 import type { Plan, Profile } from "@/lib/types";
 
 // Bought today: a fixed date expires (fresh fish lasts days) and the pantry stops covering it.
@@ -114,3 +114,22 @@ describe("swapCost: the cart after the swap minus the cart now", () => {
     expect(swapCost({ plan, day: m.day, meal: m.meal, known: () => undefined }, m.recipeId)).toEqual({ week: 0, estimated: false });
   });
 });
+
+it("once the store answers unpricedLines, the swap's figure is exact: nothing of it is our estimate", () => {
+  const plan = generatePlan(profile, catalog, { seed: 41, startDate: START });
+  const every = storeKnowing(1);
+  // The store has answered for this week's list only, as when «Cambiar» opens.
+  const inWeek = new Set(estimateIds(plan));
+  const known = (id: string) => (inWeek.has(id) ? every(id) : undefined);
+  const slot = { plan, day: 0, meal: "cena" as const };
+  const dishes = swapCandidates(plan, 0, "cena", profile, catalog, 4).map((r) => r.id);
+  const asked = unpricedLines({ ...slot, known }, dishes);
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.some((l) => inWeek.has(l.ingredientId))).toBe(false);
+  const answered = new Set(asked.map((l) => l.ingredientId));
+  const after = (id: string) => (answered.has(id) ? every(id) : known(id));
+  for (const d of dishes) expect(swapCost({ ...slot, known: after }, d).estimated).toBe(false);
+  expect(unpricedLines({ ...slot, known: after }, dishes)).toEqual([]);
+});
+
+const estimateIds = (plan: Plan) => buildRequest({ profile, plan, store: "coto", history: [], wallet: null, capUsage: [], tweaks: { pantry: {}, productChoice: {}, qtyOverride: {} } } as unknown as AppState)!.lines.map((l) => l.ingredientId);

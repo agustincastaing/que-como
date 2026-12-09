@@ -4,6 +4,7 @@ describe("parseContent", () => {
   it.each([
     ["Leche entera La Serenísima 1 L", { amount: 1000, unit: "ml" }],
     ["Arroz largo fino Gallo 500 g", { amount: 500, unit: "g" }],
+    ["Huevo Color Grande 6 Ud.", { amount: 6, unit: "u" }],
     ["Jugo Cepita x 200 cc.", { amount: 200, unit: "ml" }],
     ["Agua mineral Pack 6 x 1,5 Lts", { amount: 9000, unit: "ml" }],
     ["Galletitas 3 x 100 g", { amount: 300, unit: "g" }],

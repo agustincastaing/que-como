@@ -1,7 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { forget, persist, STORAGE_KEYS } from "../storage";
 import type { StoreId } from "../types";
-import { searchCoto } from "./coto";
+import { cencosudSite, isCencosud } from "./cencosud";
+import { COTO_SITE, searchCoto } from "./coto";
+import type { StoreSite } from "./site";
 import type { SearchOptions, StoreInfo, StoreProduct } from "./types";
 import { TtlCache } from "./util";
 import { isVtexStore, searchVtex, VTEX_STORES } from "./vtex";
@@ -10,14 +12,17 @@ export const STORES: StoreInfo[] = [
   { id: "coto", name: "Coto Digital", handoff: "list", host: "www.coto.com.ar", color: "#e30613" },
   { id: "carrefour", name: "Carrefour", handoff: "link", host: VTEX_STORES.carrefour.host, color: "#1e4b9b" },
   { id: "dia", name: "Día", handoff: "link", host: VTEX_STORES.dia.host, color: "#e2001a" },
-  { id: "jumbo", name: "Jumbo", handoff: "link", host: VTEX_STORES.jumbo.host, color: "#0a7d3b" },
-  { id: "disco", name: "Disco", handoff: "link", host: VTEX_STORES.disco.host, color: "#d52b1e" },
-  { id: "vea", name: "Vea", handoff: "link", host: VTEX_STORES.vea.host, color: "#e4002b" },
+  { id: "jumbo", name: "Jumbo", handoff: "list", host: VTEX_STORES.jumbo.host, color: "#0a7d3b" },
+  { id: "disco", name: "Disco", handoff: "list", host: VTEX_STORES.disco.host, color: "#d52b1e" },
+  { id: "vea", name: "Vea", handoff: "list", host: VTEX_STORES.vea.host, color: "#e4002b" },
   { id: "changomas", name: "ChangoMás", handoff: "link", host: VTEX_STORES.changomas.host, color: "#00843d" },
 ];
 
 export const storeInfo = (id: StoreId) => STORES.find((s) => s.id === id)!;
 export const isStoreId = (id: unknown): id is StoreId => STORES.some((s) => s.id === id);
+
+/** The site to load the cart in, for stores that have no cart link (`handoff: "list"`). */
+export const siteFor = (id: StoreId): StoreSite | null => (id === "coto" ? COTO_SITE : isCencosud(id) ? cencosudSite(id) : null);
 
 // Per-device, in-memory (see TtlCache): search answers and every product shown
 // this session, so a choice made from a manual search can be honored later.

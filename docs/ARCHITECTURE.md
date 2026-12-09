@@ -20,7 +20,7 @@ The person answers a short onboarding (who eats, budget, allergies, diet, dislik
 │ Cart: lines, alternatives, total vs. budget          6 h TtlCache per device│           │
 │ Last cart kept (readable offline)                    ├─ Coto: Constructor.io            │
 │ Local reminders (expo-notifications)                 └─ VTEX: Intelligent Search        │
-│ Handoff: VTEX link (Linking) · Coto inside the app (WebView + injection)               │
+│ Handoff: VTEX link (Linking) · Coto, Cencosud in the app (WebView + injection)         │
 │ Promos engine ◄─ promos feed (downloaded, else the bundled snapshot)                   │
 └────────────────────────────────────────────────────────────────────────────────────────┘
      Static catalog: src/data/recipes.json (50) · ingredients.json (77) · image-credits.json
@@ -79,7 +79,8 @@ Endpoints, fields and quirks: [`DATA-SOURCES.md`](DATA-SOURCES.md).
 | Supermarket | Search and price | Cart handoff |
 |---|---|---|
 | **Coto Digital** | Constructor.io (`ac.cnstrc.com`), price per branch (default 200 = online). `listPrice` is the shelf price; `formatPrice` is per kg or litre. Weighed items in 250 g steps. | The cart requires a login. The app opens **coto.com.ar inside a WebView**; the person signs in on Coto's page and a native button injects the add-to-cart calls into that session, with progress and a retry for whatever is missing. Not yet verified end to end with a real account. Also: copy or share the list. |
-| **Carrefour, Día, Jumbo, Disco, Vea, ChangoMás** (VTEX) | Intelligent Search from the phone; `sc` per chain (Jumbo 32, Disco 33, Vea 34); `regionId` from the postal code. | **Deep link** `/checkout/cart/add?sku&qty&seller&sc`, verified anonymously. `buildVtexCartLink` works around Carrefour's parameter-order quirk. |
+| **Carrefour, Día, ChangoMás** (VTEX) | Intelligent Search from the phone; `regionId` from the postal code. | **Deep link** `/checkout/cart/add?sku&qty&seller&sc`, verified anonymously. `buildVtexCartLink` works around Carrefour's parameter-order quirk. |
+| **Jumbo, Disco, Vea** (VTEX, Cencosud) | The same, with `sc` per chain (Jumbo 32, Disco 33, Vea 34). | Their deep link opens an empty cart since they moved their checkout. The app opens **their site inside a WebView** and loads the anonymous cart through VTEX's cart API; the account is only asked for to pay. |
 
 **Ingredient → product matching** (`match.ts`):
 1. Search with up to 3 of the ingredient's `searchTerms`.

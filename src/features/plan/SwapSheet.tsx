@@ -1,17 +1,18 @@
 // "Cambiar la cena del miércoles": alternatives for one slot, one tap swaps and
 // closes (undo toast from applySwap). Web: components/plan/SwapSheet.tsx.
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Button, DishPhoto, Sheet, T, tapHaptic, Tappable, useOncePerOpen } from "@/components/ui";
 import { getState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
 import type { ResolvedLine } from "@/lib/cart";
+import { type CartRequestBody, fetchCart } from "@/lib/cart-client";
 import { planDate, slotKey, weekdayName } from "@/lib/derive";
 import type { Pantry } from "@/lib/pantry";
 import { isEligible, swapCandidates } from "@/lib/planner";
-import { swapCost } from "@/lib/swap-cost";
+import { swapCost, unpricedLines } from "@/lib/swap-cost";
 import type { MealType, Plan, Profile, Recipe } from "@/lib/types";
 import { useSwapHistory } from "@/lib/ui-store";
 import { HIT, makeStyles, radius } from "@/theme";
@@ -30,6 +31,8 @@ interface Props {
   slot: Slot | null;
   /** The store's last answer per ingredient (the cart's `known`): what each changed line costs there. */
   known: (ingredientId: string) => ResolvedLine | undefined;
+  /** The week's cart, as asked to the store: where and how the prices still missing are asked. */
+  request: CartRequestBody | null;
   /** What's at home and amounts set by hand: the cart leaves them out or uses them, so the swap does too. */
   pantry: Pantry;
   qtyOverride: Record<string, number>;
@@ -40,7 +43,7 @@ const FIRST = 4;
 // "Mostrame otras" rows ease in; the first four arrive with the sheet.
 const MORE_IN = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
 
-export function SwapSheet({ plan, profile, open, slot, known, pantry, qtyOverride, onClose }: Props) {
+export function SwapSheet({ plan, profile, open, slot, known, request, pantry, qtyOverride, onClose }: Props) {
   const s = useStyles();
   const [shown, setShown] = useState(FIRST);
   const history = useSwapHistory();
@@ -56,6 +59,19 @@ export function SwapSheet({ plan, profile, open, slot, known, pantry, qtyOverrid
     setShown(FIRST);
   }
   const candidates = cached.slot === slot ? cached.list : [];
+
+  // The store's price for what the dishes on show would add, so the figure here is the one the total lands on.
+  // Once per set of dishes: what the store can't price stays at our estimate («unos»).
+  const dishes = candidates.slice(0, shown).map((r) => r.id);
+  const onShow = open && slot ? `${slotKey(slot)}:${dishes.join(",")}` : null;
+  const askPrices = useEffectEvent(() => {
+    if (!request || !slot) return;
+    const lines = unpricedLines({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride, known }, dishes);
+    if (lines.length) fetchCart({ ...request, lines }).catch(() => {});
+  });
+  useEffect(() => {
+    if (onShow) askPrices();
+  }, [onShow]);
 
   if (!slot) {
     return (

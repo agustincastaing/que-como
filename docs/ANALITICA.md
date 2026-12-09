@@ -91,7 +91,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Item Marked At Home` | Tildan «ya tengo» | `ingredient_id` | `cart/CartView.tsx` |
 | `List Shared` | Comparten o copian la lista | `method` (share, copy, copy_missing), `store` | `cart/CartView.tsx`, `cart/sheets.tsx`, `cart/FollowUp.tsx` |
 | `Handoff Tapped` | «Llevar al carrito de …» | `store`, `outcome` (proceeded, blocked_pending, blocked_store_down, risk_sheet) | `cart/CartView.tsx` |
-| `Cart Sent To Store` | La lista sale hacia el carrito del súper (qué significa en cada método, abajo) | `store`, `method` (vtex_link, vtex_in_app, coto_in_app), `lines`, `added`, `failed`, `total`, `first_for_plan` (el primer carrito de esa semana; copiar o compartir la lista no cuenta) | `lib/analytics/props.ts` (`markSentToStore`), llamado desde `cart/CartView.tsx`, `cart/sheets.tsx` y `cart/coto-cart.tsx` |
+| `Cart Sent To Store` | La lista sale hacia el carrito del súper (qué significa en cada método, abajo) | `store`, `method` (vtex_link, vtex_in_app, coto_in_app, cencosud_in_app), `lines`, `added`, `failed`, `total`, `first_for_plan` (el primer carrito de esa semana; copiar o compartir la lista no cuenta) | `lib/analytics/props.ts` (`markSentToStore`), llamado desde `cart/CartView.tsx`, `cart/sheets.tsx` y `cart/coto-cart.tsx` |
 | `Handoff Follow-Up Answered` | «¿Llegó todo al carrito?» | `store`, `answer` (all, missing, later, dismissed) | `cart/FollowUp.tsx` |
 | `Store Fetch Failed` | Un pedido de precios a un súper vence o pierde líneas (uno por pedido, no por línea; a lo sumo uno por súper, tipo y `background` cada 10 minutos) | `store`, `kind` (timeout, lines_failed, down), `failed_lines`, `lines` (las del pedido), `background` (comparación de fondo) | `lib/cart-client.ts` |
 
@@ -118,9 +118,11 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 
 La compra en sí no se ve: pasa en el sitio del súper. Lo más cerca es `Handoff Follow-Up Answered` con `answer` = all («Sí, ya está»).
 
-- **`vtex_link`** (Carrefour, Día, Jumbo, Disco, Vea, Changomas): se abrió en Safari o en la app del súper un link `https://<súper>/checkout/cart/add?sku=…&qty=…&seller=…` (`buildVtexCartLink`, `lib/stores/vtex.ts`). Al cargar, VTEX suma esos productos al carrito anónimo. Lo que sabemos es que el sistema abrió el link; que VTEX los haya agregado no lo vemos. `added` = productos en el link, `failed` = los que no encontramos en ese súper.
+- **`vtex_link`** (Carrefour, Día, Changomas; hasta el 9/12/2026 también Jumbo, Disco y Vea, donde el carrito llegaba vacío): se abrió en Safari o en la app del súper un link `https://<súper>/checkout/cart/add?sku=…&qty=…&seller=…` (`buildVtexCartLink`, `lib/stores/vtex.ts`). Al cargar, VTEX suma esos productos al carrito anónimo. Lo que sabemos es que el sistema abrió el link; que VTEX los haya agregado no lo vemos. `added` = productos en el link, `failed` = los que no encontramos en ese súper.
 - **`vtex_in_app`**: lo mismo, pero el sistema no tomó el link y se abrió en el navegador dentro de la app.
 - **`coto_in_app`**: en el WebView de Coto, la app agrega cada producto con un POST al carrito y cuenta como agregado solo el que Coto confirma (respuesta OK sin `codigoError`, `buildCotoInjection` en `lib/stores/coto.ts`). Sale cuando termina una carga con al menos uno agregado; `added` y `failed` son los que Coto confirmó y rechazó.
+
+- **`cencosud_in_app`** (Jumbo, Disco, Vea): en el WebView del súper, la app manda la lista al carrito anónimo (`buildCencosudInjection` en `lib/stores/cencosud.ts`) y cuenta como agregado lo que el súper responde que quedó en el carrito, con la cantidad pedida.
 
 ## La pregunta de PMF
 

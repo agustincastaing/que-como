@@ -95,6 +95,11 @@ describe("needsTaccCheck: what a celiac household is told to confirm", () => {
 
   it("fresh cuts need no check, an embutido from the same counter does", () => {
     expect(needsTaccCheck(line("nalga", "carniceria"), prod("Nalga x kg"))).toBe(false);
+    // Fresh counters also sell it prepared or frozen.
+    expect(needsTaccCheck(line("merluza-filet", "pescaderia"), prod("Filet de merluza despinado x kg"))).toBe(false);
+    expect(needsTaccCheck(line("merluza-filet", "pescaderia"), prod("Filet Merluza Croc. Hierbas X 1 Kg"))).toBe(true);
+    expect(needsTaccCheck(line("merluza-filet", "pescaderia"), prod("Filet de merluza a la romana"))).toBe(true);
+    expect(needsTaccCheck(line("merluza-filet", "pescaderia"), Object.assign(prod("Filet de merluza x 500 g") as object, { aisle: "Congelados › Pescados" }))).toBe(true);
     expect(needsTaccCheck(line("chorizo-colorado", "carniceria"), prod("Chorizo colorado x 2 u"))).toBe(true);
     expect(needsTaccCheck(line("chorizo-colorado", "carniceria"), prod("Chorizo colorado sin TACC"))).toBe(false);
   });
