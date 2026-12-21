@@ -275,26 +275,6 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
     if (!editing && blockedReason) track("Onboarding Blocked", { step: step.id, reason: step.id === "dias" ? "no_meal" : "no_recipes" });
   }, [editing, blockedReason, step.id]);
 
-  const next = () => {
-    if (disabled || leaving) return;
-    if (validation) {
-      // "No": the button shakes its head and the hand feels a warning; the reason shows under the field.
-      shake();
-      notifyHaptic("warning");
-      setTried(true);
-      setAttempt((a) => a + 1);
-      if (!editing) track("Onboarding Blocked", { step: step.id, reason: "invalid" });
-      return;
-    }
-    tapHaptic();
-    if (editing) return save();
-    track("Onboarding Step Completed", { step: step.id, index, skipped: none !== null, duration_ms: Date.now() - shownAt.current, ...stepAnswer(step.id, draft) });
-    if (isLast) return finish();
-    go(index + 1);
-  };
-
-  const questionRef = useQuestionFocus(index);
-
   const scrollRef = useRef<ScrollViewInstance>(null);
   // What's visible and how tall the step is: a scroll never goes past the end (a blank screen).
   const sizes = useRef({ view: 0, content: 0 });
@@ -313,6 +293,30 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
       );
     }, 120);
   }, []);
+
+  const next = () => {
+    if (disabled || leaving) return;
+    if (validation) {
+      // "No": the button shakes its head and the hand feels a warning; the reason shows under the field.
+      shake();
+      notifyHaptic("warning");
+      setTried(true);
+      setAttempt((a) => a + 1);
+      // The step focuses its field; with no keyboard coming up (a hardware one, or it was already up) nothing else
+      // would scroll it, and with eight stores the reason under it sat behind the button.
+      reveal();
+      if (!editing) track("Onboarding Blocked", { step: step.id, reason: "invalid" });
+      return;
+    }
+    tapHaptic();
+    if (editing) return save();
+    track("Onboarding Step Completed", { step: step.id, index, skipped: none !== null, duration_ms: Date.now() - shownAt.current, ...stepAnswer(step.id, draft) });
+    if (isLast) return finish();
+    go(index + 1);
+  };
+
+  const questionRef = useQuestionFocus(index);
+
   // KeyboardAvoidingView shrinks the scroll area only once the keyboard is up, so the focused field may be
   // covered until we scroll again against the new height.
   useEffect(() => {
