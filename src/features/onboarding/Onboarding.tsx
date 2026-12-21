@@ -278,10 +278,13 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
   const scrollRef = useRef<ScrollViewInstance>(null);
   // What's visible and how tall the step is: a scroll never goes past the end (a blank screen).
   const sizes = useRef({ view: 0, content: 0 });
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(revealTimer.current), []);
   /** Brings the focused field (search, postal code) to the top of what's visible, with its first results under it. */
   const reveal = useCallback(() => {
-    // After the results and the scroll area's new height (the keyboard's) have been laid out.
-    setTimeout(() => {
+    // After the results and the scroll area's new height (the keyboard's) have been laid out. Never after the screen is gone.
+    clearTimeout(revealTimer.current);
+    revealTimer.current = setTimeout(() => {
       const scroll = scrollRef.current;
       const content = scroll?.getInnerViewRef();
       const field = TextInput.State.currentlyFocusedInput();
