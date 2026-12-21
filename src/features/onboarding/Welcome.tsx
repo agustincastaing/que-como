@@ -2,10 +2,10 @@
 // comes to the front says its name and what a portion costs.
 
 import { Redirect, router, useIsFocused } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import { useAnimatedReaction } from "react-native-reanimated";
+import Animated, { ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { Button, Scribble, softHaptic, T } from "@/components/ui";
@@ -16,7 +16,7 @@ import { hasRecoveredProfile, useAppState } from "@/lib/app-state";
 import { recipesById } from "@/lib/catalog";
 import { costPerPortion } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
-import { makeStyles } from "@/theme";
+import { DUR, makeStyles } from "@/theme";
 import { trackOnboardingStarted } from "./analytics";
 import { primeDraft } from "./draft";
 import { WELCOME_DISHES } from "./welcome-dishes";
@@ -37,6 +37,7 @@ const COUNT = WELCOME_DISHES.length;
 const STEP = (2 * Math.PI) / COUNT;
 /** How hard a flick can send it (radians per second). */
 const MAX_PUSH = 12;
+const WORDS_OUT_MS = 130;
 
 /** The place that's at the front (the bottom of the screen) when the table is at `rot`. */
 export function nearestPlate(rot: number) {
@@ -66,8 +67,29 @@ function WelcomeScreen() {
     primeDraft();
   }, []);
 
+  // The words go before the next screen's come: the two would read as one on top of the other. Back again, they return.
+  const words = useSharedValue(1);
+  const wordsStyle = useAnimatedStyle(() => ({ opacity: words.get() }));
+  const going = useRef(false);
+
   // While it's covered by the questions it holds no plates: seven full-size photos less in memory.
   const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) return;
+    going.current = false;
+    words.set(withTiming(1, { duration: DUR.state, reduceMotion: ReduceMotion.System }));
+  }, [focused, words]);
+  const start = () => {
+    if (going.current) return;
+    going.current = true;
+    trackOnboardingStarted();
+    words.set(withTiming(0, { duration: WORDS_OUT_MS, reduceMotion: ReduceMotion.System }));
+    setTimeout(() => {
+      // The next screen picks the table up where it is, with a push that carries the plates away.
+      handTable(camera, 5);
+      router.navigate("/empezar");
+    }, WORDS_OUT_MS);
+  };
   const pan = useSpin(camera, r);
 
   return (
@@ -76,34 +98,31 @@ function WelcomeScreen() {
       {copyTop > 0 && <Table camera={camera} r={r} welcome dishes={focused ? WELCOME_DISHES : null} middleKey={recipe?.id} middle={recipe && <MiddleFigure figure={recipe.name} caption={price} />} middleLabel={recipe && `${recipe.name}, ${price}`} />}
       {/* Scrolls only when Dynamic Type makes the copy taller than the room under the table. */}
       <ScrollView style={s.fill} contentContainerStyle={[s.column, s.grow]} showsVerticalScrollIndicator={false} bounces={false}>
-        <T v="titleLg" weight="heavy" accessibilityRole="header" style={[s.wordmark, { marginTop: Math.max(insets.top, 20) + 4 }]}>
-          Qué Como
-        </T>
+        <Animated.View style={[{ marginTop: Math.max(insets.top, 20) + 4 }, wordsStyle]}>
+          <T v="titleLg" weight="heavy" accessibilityRole="header" style={s.wordmark}>
+            Qué Como
+          </T>
+        </Animated.View>
         <GestureDetector gesture={pan}>
           <View style={s.stage} collapsable={false} />
         </GestureDetector>
-        <View style={s.copy} onLayout={(e) => setCopyTop(e.nativeEvent.layout.y)}>
-          <T v="display" accessibilityRole="header">
-            {/* On the narrowest phones the last word takes a line: its full stop goes with it. */}
-            La semana <Scribble>{width < 380 ? "resuelta." : "resuelta"}</Scribble>
-            {width < 380 ? "" : "."}
-          </T>
+        <Animated.View style={[s.copy, wordsStyle]} onLayout={(e) => setCopyTop(e.nativeEvent.layout.y)}>
+          <View style={s.headline} accessible accessibilityRole="header" accessibilityLabel="La semana resuelta.">
+            <T v="display">La semana </T>
+            {/* The word and its full stop go together to the next line when it doesn't fit. */}
+            <View style={s.word}>
+              <Scribble>resuelta</Scribble>
+              <T v="display">.</T>
+            </View>
+          </View>
           <T v="bodyLg" tone="muted" style={s.lede}>
             Qué cocinar, cuánto sale y en qué súper te sale menos.
           </T>
-        </View>
+        </Animated.View>
       </ScrollView>
 
       <View style={[s.column, s.dock, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <Button
-          label="Empezar"
-          onPress={() => {
-            trackOnboardingStarted();
-            // The next screen picks the table up where it is, with a push that carries the plates away.
-            handTable(camera, 5);
-            router.navigate("/empezar");
-          }}
-        />
+        <Button label="Empezar" onPress={start} />
       </View>
     </View>
   );
@@ -165,6 +184,8 @@ const useStyles = makeStyles((c) => ({
   stage: { flexGrow: 1, minHeight: 260, marginHorizontal: -20 },
   // Its own ground: with large text it scrolls up over the table.
   copy: { flexShrink: 0, paddingBottom: 20, backgroundColor: c.enamel, marginHorizontal: -20, paddingHorizontal: 20 },
+  headline: { flexDirection: "row", flexWrap: "wrap" },
+  word: { flexDirection: "row" },
   lede: { marginTop: 12, maxWidth: 340 },
   dock: { paddingTop: 12, backgroundColor: c.enamel },
   fill: { flex: 1 },

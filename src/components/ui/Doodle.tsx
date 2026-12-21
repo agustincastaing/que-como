@@ -24,7 +24,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, G, Path } from "react-native-svg";
-import { EASE_IN_OUT, EASE_STANDARD, makeStyles, type Palette, type, type TypeRole, useColors } from "@/theme";
+import { EASE_IN_OUT, EASE_STANDARD, type Palette, type, type TypeRole, useColors } from "@/theme";
 import { T } from "./Text";
 
 export type DoodleName = "olla" | "sarten" | "changuito" | "ticket" | "plato" | "espiga" | "reloj" | "mate" | "verduras" | "cuchara";
@@ -515,58 +515,33 @@ function scribblePath(w: number, h: number) {
 }
 
 /**
- * A hand-drawn accent underline under one word of a headline. Use it INSIDE a
- * <T> (it returns inline text plus an inline marker view):
+ * A word with a hand-drawn accent underline. It's a view, not inline text (iOS clips what an inline view draws
+ * outside its line), so the headline around it is a wrapping row:
  *
- *   <T v="display">La semana <Scribble>resuelta</Scribble>.</T>
- *
- * How: the word stays plain nested text (so it inherits the headline's font,
- * wraps and sits on the baseline exactly), followed by a zero-size inline
- * View. RN puts an inline view's bottom edge on the text baseline, so that
- * marker pins the baseline at the end of the word; the underline hangs from it
- * and reaches back over the word, whose width is measured with an invisible
- * copy set in `v`/`weight`.
- *
- * Limitations: `v`/`weight` must match the surrounding <T> (default "display",
- * the welcome headline) or the width is off; the word should not contain a
- * line break; and the inline-view baseline placement should be checked on
- * device on both platforms.
+ *   <View style={{ flexDirection: "row", flexWrap: "wrap" }} accessible accessibilityRole="header" accessibilityLabel="…">
+ *     <T v="display">La semana </T>
+ *     <Scribble>resuelta</Scribble>
+ *     <T v="display">.</T>
+ *   </View>
  */
-export function Scribble({ children, v = "display", weight }: { children: ReactNode; v?: TypeRole; weight?: "regular" | "medium" | "semibold" | "bold" | "heavy" }) {
-  const s = useStyles();
+export function Scribble({ children, v = "display", weight }: { children: string; v?: TypeRole; weight?: "regular" | "medium" | "semibold" | "bold" | "heavy" }) {
   const c = useColors();
   const reduced = useReducedMotion();
-  const [wordWidth, setWordWidth] = useState(0);
-  const em = type[v].fontSize;
-  const w = wordWidth * 1.04;
-  const h = em * 0.28;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const h = type[v].fontSize * 0.28;
+  const w = box.w * 1.04;
   return (
-    <>
-      {children}
-      <View
-        accessible={false}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={s.collapsed}
-      >
-        {/* Invisible copy of the word, unconstrained, to measure it. */}
-        <View style={s.measure}>
-          <T v={v} weight={weight} numberOfLines={1} onLayout={(e) => setWordWidth(e.nativeEvent.layout.width)}>
-            {children}
-          </T>
-        </View>
-        {wordWidth > 0 && (
-          <Svg width={w + PAD * 2} height={h + PAD * 2} style={{ position: "absolute", left: -wordWidth * 1.02 - PAD, top: em * 0.04 - PAD }}>
+    <View onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <T v={v} weight={weight}>
+        {children}
+      </T>
+      {box.w > 0 && (
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: -box.w * 0.02 - PAD, top: box.h * 0.84 - PAD }}>
+          <Svg width={w + PAD * 2} height={h + PAD * 2}>
             <Stroke d={scribblePath(w, h)} color={c.doodleAccent} width={3.4} delay={reduced ? null : 120} />
           </Svg>
-        )}
-      </View>
-    </>
+        </View>
+      )}
+    </View>
   );
 }
-
-const useStyles = makeStyles(() => ({
-  collapsed: { width: 0, height: 0 },
-  measure: { position: "absolute", right: 0, bottom: 0, width: 4000, flexDirection: "row", justifyContent: "flex-end", opacity: 0 },
-}));

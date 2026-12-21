@@ -174,6 +174,6 @@ it("the photos never stay hidden: a flight that nobody ends, ends", async () => 
   startFlight([{ slot: "0-cena", recipeId: "locro", x: 0, y: 0, size: 60 }]);
   await act(async () => root.render(<Watch />));
   expect(up.at(-1)).toBe(true);
-  await act(async () => jest.advanceTimersByTime(3000));
+  await act(async () => jest.advanceTimersByTime(3500));
   expect(up.at(-1)).toBe(false);
 });

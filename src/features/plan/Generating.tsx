@@ -40,7 +40,9 @@ const STAGE_MS = 800;
  * Once the prices are in, the line fills to 100% and holds a beat before the week opens: the
  * finish is seen (and felt: the success haptic lands here), not cut off by the screen change.
  */
-export const FINISH_HOLD_MS = 400;
+export const FINISH_HOLD_MS = 300;
+/** From the plates leaving the table to Semana. */
+export const LIFT_MS = 200;
 /** The table's speed while the prices come in (radians per second). */
 const SPIN = 1.4;
 /** The total takes this long to add up, whatever the store takes. */
@@ -116,11 +118,11 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
     // Semana sets the days down as it opens, without a thud of its own: the success haptic just said it.
     serveWeek(plan.id, { quiet: true });
     setState({ plan });
-    if (!reduced && !failed) {
-      takeOff();
-      setServed(true);
-    }
-    router.replace("/semana");
+    if (reduced || failed) return router.replace("/semana");
+    // The plates stay up in the air while the table and its words go: Semana comes up under them.
+    takeOff();
+    setServed(true);
+    setTimeout(() => router.replace("/semana"), LIFT_MS);
   };
   // The sequence below runs once per plan and attempt; leaving is not one of its dependencies.
   const leave = useEffectEvent(goToPlan);

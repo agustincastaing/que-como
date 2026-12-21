@@ -36,7 +36,7 @@ const flight = createStore<FlightState | null>(null);
 export const useFlight = () => useStore(flight);
 
 /** A photo that never says where it is (off screen, a slow start) can't keep Semana's hidden: past this they all show. */
-export const FLIGHT_MAX_MS = 2600;
+export const FLIGHT_MAX_MS = 3200;
 let guard: ReturnType<typeof setTimeout> | undefined;
 
 export function startFlight(plates: FlyingPlate[]) {

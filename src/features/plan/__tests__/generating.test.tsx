@@ -12,7 +12,7 @@ import { getState, hydrateAppState, setState } from "@/lib/app-state";
 import type { ResolvedLine } from "@/lib/cart";
 import { answeredSince, fetchCart } from "@/lib/cart-client";
 import { notifyHaptic, softHaptic } from "@/components/ui/haptics";
-import { FINISH_HOLD_MS } from "@/features/plan/Generating";
+import { FINISH_HOLD_MS, LIFT_MS } from "@/features/plan/Generating";
 import { catalog, recipesById } from "@/lib/catalog";
 import { generatePlan, isEligible } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
@@ -88,7 +88,7 @@ it("opens the plan after at most ~3.5 s of waiting for prices, and never fails o
     // Never faster than the 2.5 s minimum, never more than the 3.5 s price wait (+ one 50 ms step),
     // plus the beat the full line holds before the week opens.
     expect(results[ms].opened).toBeGreaterThanOrEqual(2500 + FINISH_HOLD_MS);
-    expect(results[ms].opened).toBeLessThanOrEqual(Math.max(2500, Math.min(ms, 3500)) + FINISH_HOLD_MS + 100);
+    expect(results[ms].opened).toBeLessThanOrEqual(Math.max(2500, Math.min(ms, 3500)) + FINISH_HOLD_MS + LIFT_MS + 100);
   }
 });
 

@@ -11,6 +11,8 @@ import { makeStyles } from "@/theme";
 import { endFlight, type FlyingPlate, land, type Landing, useFlight } from "./flight";
 
 const EACH_MS = 130;
+/** After this many they go together: the rest of a full week is below the fold. */
+const LAST = 6;
 /** By now a plate is on its photo: the photo takes over. */
 const LAND_MS = 620;
 /** Wait for the first photo to say where it is; the rest of the visible ones come with it. */
@@ -43,16 +45,16 @@ export function FlightLayer() {
   return (
     <View pointerEvents="none" style={s.fill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {f.plates.map((p, i) => {
-        const at = f.landings[p.slot];
-        // A photo below the fold (or under the tab bar) is nobody's to see: its plate just fades.
-        const to = at && at.y + at.height * 0.6 < floor ? at : null;
-        return <Flying key={p.slot} plate={p} to={to} go={go} delay={i * EACH_MS} />;
+        const to = f.landings[p.slot] ?? null;
+        // A photo below the fold (or under the tab bar) isn't seen: its plate heads there and fades on the way.
+        const unseen = !!to && to.y + to.height * 0.6 >= floor;
+        return <Flying key={p.slot} plate={p} to={to} unseen={unseen} go={go} delay={Math.min(i, LAST) * EACH_MS} />;
       })}
     </View>
   );
 }
 
-function Flying({ plate, to, go, delay }: { plate: FlyingPlate; to: Landing | null; go: boolean; delay: number }) {
+function Flying({ plate, to, unseen, go, delay }: { plate: FlyingPlate; to: Landing | null; unseen: boolean; go: boolean; delay: number }) {
   const s = useStyles();
   const t = useSharedValue(0);
   const seen = useSharedValue(1);
@@ -60,10 +62,12 @@ function Flying({ plate, to, go, delay }: { plate: FlyingPlate; to: Landing | nu
   const { slot } = plate;
   // The landing it left for: a later measure doesn't bend its way.
   const [target, setTarget] = useState<Landing | null>(null);
+  const [fades, setFades] = useState(false);
   const [left, setLeft] = useState(false);
   if (go && !left) {
     setLeft(true);
     setTarget(to);
+    setFades(unseen);
   }
   useEffect(() => {
     if (!left) return;
@@ -75,10 +79,10 @@ function Flying({ plate, to, go, delay }: { plate: FlyingPlate; to: Landing | nu
     t.set(withDelay(delay, withSpring(1, { mass: 1, stiffness: 105, damping: 17.5, reduceMotion: ReduceMotion.System }), ReduceMotion.System));
     const h = setTimeout(() => {
       land(slot);
-      landHaptic();
+      if (!fades) landHaptic();
     }, delay + LAND_MS);
     return () => clearTimeout(h);
-  }, [left, target, delay, slot, t, seen]);
+  }, [left, target, fades, delay, slot, t, seen]);
 
   const box = useAnimatedStyle(() => {
     const p = t.get();
@@ -88,7 +92,7 @@ function Flying({ plate, to, go, delay }: { plate: FlyingPlate; to: Landing | nu
     const x = target ? plate.x + (target.x + target.width / 2 - plate.x) * p : plate.x;
     const y = target ? plate.y + (target.y + target.height / 2 - plate.y) * p : plate.y;
     return {
-      opacity: seen.get(),
+      opacity: seen.get() * (fades ? Math.max(0, 1 - m * 1.8) : 1),
       width: w,
       height: h,
       borderRadius: target ? (Math.min(w, h) / 2) * (1 - m) + target.radius * m : plate.size / 2,
