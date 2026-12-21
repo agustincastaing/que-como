@@ -26,6 +26,7 @@ import { commitOnboarding, saveEditedStep } from "./commit";
 import { budgetMovedTo, type Draft, draftFromProfile, draftStart, finalProfile, loadDraft, perWeek, planFor, saveDraft, savedWalletPicks, withWeek } from "./draft";
 import { fieldOffset } from "./reveal";
 import { ALIASES, STEP_COMPONENTS, STEPS } from "./step-defs";
+import { useLaAnonimaReach } from "@/lib/use-la-anonima";
 
 type Params = { paso?: string; editar?: string };
 
@@ -258,7 +259,9 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
   };
 
   const blockedReason = step.blocked?.(draft, editing) ?? null;
-  const validation = step.validate?.(draft) ?? null;
+  // Asked here, as state, so a «no» that arrives after the postal code was typed holds «Continuar» back too.
+  const laAnonima = useLaAnonimaReach(draft.postalCode, step.id === "super" && draft.store === "laanonima");
+  const validation = step.validate?.(draft, { laAnonima }) ?? null;
   const none = step.noneLabel?.(draft) ?? null;
   const isLast = index === steps.length - 1;
 

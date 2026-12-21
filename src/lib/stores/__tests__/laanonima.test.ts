@@ -134,13 +134,18 @@ describe("searchLaAnonima", () => {
     expect(calls.some((c) => c.url.startsWith("https://evil.example"))).toBe(false);
   });
 
-  it("without a branch there, or without a postal code, the site's default prices", async () => {
-    expect(await laAnonimaBranch("1425")).toBeNull();
-    await searchLaAnonima("tomate", { postalCode: "1425" });
+  it("without a postal code, the site's default prices; with one it has no supermarket for, no prices at all", async () => {
     await searchLaAnonima("tomate");
-    const searches = calls.filter((c) => c.url.includes("/buscar/"));
-    expect(searches).toHaveLength(2);
-    for (const s of searches) expect(cookieOf(s)).toBeUndefined();
+    const [search] = calls.filter((c) => c.url.includes("/buscar/"));
+    expect(cookieOf(search)).toBeUndefined();
+    expect(await laAnonimaBranch("1425")).toBeNull();
+    await expect(searchLaAnonima("tomate", { postalCode: "1425" })).rejects.toThrow("no online supermarket");
+    expect(calls.filter((c) => c.url.includes("/buscar/"))).toHaveLength(1);
+  });
+
+  it("asks for a postal code's branch once, however many searches ask at the same time", async () => {
+    await Promise.all(["tomate", "cebolla", "papa", "arroz"].map((q) => searchLaAnonima(q, { postalCode: "8300" })).map((p) => p.catch(() => null)));
+    expect(calls.filter((c) => c.url.includes("/sucursal/8300"))).toHaveLength(1);
   });
 
   it("a branch lookup that fails fails the search (not cached at default prices), and isn't asked again for a while", async () => {
@@ -357,24 +362,12 @@ describe("the cart, from inside the site", () => {
     expect(s.calls).toEqual([]);
   });
 
-  it("opens the site on the branch of the postal code, the site's own way, only where it has a supermarket", async () => {
-    const realFetch = global.fetch;
-    global.fetch = jest.fn(async (url: string) => {
-      const supermarket = url.endsWith("/sucursal/9410");
-      return { ok: true, status: 200, json: async () => ({ super: { haySucursalSuper: supermarket, sucursales: supermarket ? [{ idSucursal: "75" }] : [] } }) } as Response;
-    }) as unknown as typeof fetch;
-    try {
-      // Not asked yet: the plain home, and the script chooses the branch.
-      expect(laAnonimaSite("9410").home).toBe("https://www.laanonima.com.ar/");
-      await laAnonimaBranch("9410");
-      await laAnonimaBranch("7600");
-      expect(laAnonimaSite("9410").home).toBe("https://www.laanonima.com.ar/?cp=9410");
-      expect(laAnonimaSite("7600").home).toBe("https://www.laanonima.com.ar/");
-      expect(laAnonimaSite().home).toBe("https://www.laanonima.com.ar/");
-      expect(laAnonimaSite("84; x").home).toBe("https://www.laanonima.com.ar/");
-    } finally {
-      global.fetch = realFetch;
-    }
+  it("opens the site on the branch of the postal code, the site's own way, only where it has a supermarket", () => {
+    expect(laAnonimaSite("9410", true).home).toBe("https://www.laanonima.com.ar/?cp=9410");
+    // Not known yet, or no supermarket there: the plain home, and the script chooses the branch.
+    expect(laAnonimaSite("9410").home).toBe("https://www.laanonima.com.ar/");
+    expect(laAnonimaSite().home).toBe("https://www.laanonima.com.ar/");
+    expect(laAnonimaSite("84; x", true).home).toBe("https://www.laanonima.com.ar/");
   });
 
   it("the WebView stays on the store and its account pages; nothing else takes the screen without a tap", () => {

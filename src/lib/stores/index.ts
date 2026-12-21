@@ -24,13 +24,13 @@ export const storeInfo = (id: StoreId) => STORES.find((s) => s.id === id)!;
 export const isStoreId = (id: unknown): id is StoreId => STORES.some((s) => s.id === id);
 
 /**
- * The site to load the cart in, for stores that have no cart link (`handoff: "list"`). `postalCode`: La Anónima's
- * prices are per branch, and its site is set to the one for it when the person hasn't chosen one there.
+ * The site to load the cart in, for stores that have no cart link (`handoff: "list"`). `where`: La Anónima's prices
+ * are per branch, and its site is set to the one of the person's postal code (laAnonimaSite).
  */
-export function siteFor(id: StoreId, postalCode?: string): StoreSite | null {
+export function siteFor(id: StoreId, where: { postalCode?: string; laAnonimaSells?: boolean } = {}): StoreSite | null {
   if (id === "coto") return COTO_SITE;
   if (isCencosud(id)) return cencosudSite(id);
-  if (id === "laanonima") return laAnonimaSite(postalCode);
+  if (id === "laanonima") return laAnonimaSite(where.postalCode, where.laAnonimaSells);
   return null;
 }
 

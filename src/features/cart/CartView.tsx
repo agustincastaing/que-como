@@ -455,7 +455,7 @@ function CartScreen({ app }: { app: AppState }) {
         onCompare={cmp.compare}
         onRetry={cmp.retry}
         unavailable={(id) => (id === "laanonima" ? laAnonimaBlocked : null)}
-        onUnavailable={() => router.push(editStepHref("super"))}
+        onUnavailable={() => afterSheet(() => router.push(editStepHref("super")))}
       />
       <PromoSheet plan={detail ? (sa.advice.days.find((d) => d.day === detail.day) ?? null) : null} option={detail?.option ?? null} versus={detail?.option ? (cheaperThanOwn(sa.advice, detail.option) ?? null) : null} issuers={sa.issuers} ownStore={app.store} onClose={() => setDetail(null)} />
       <RiskSheet
@@ -476,6 +476,7 @@ function CartScreen({ app }: { app: AppState }) {
         onClose={() => setRiskOpen(false)}
       />
       <HandoffSheet
+        postalCode={app.profile!.postalCode}
         open={handoffOpen}
         onClose={() => setHandoffOpen(false)}
         store={store}

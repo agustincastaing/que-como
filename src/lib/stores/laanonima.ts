@@ -35,6 +35,7 @@ export interface LaAnonimaBranch {
 const branchCache = new TtlCache<LaAnonimaBranch | null>(24 * 3600_000);
 /** A failed lookup is asked again after a few minutes; until then every search for that postal code fails fast. */
 const branchFailed = new TtlCache<Error>(5 * 60_000);
+const branchInflight = new Map<string, Promise<LaAnonimaBranch | null>>();
 
 /** The branch the site picks for a postal code: its first that isn't electronics-only. Null when the answer has none. */
 export function parseBranch(json: unknown): LaAnonimaBranch | null {
@@ -44,11 +45,6 @@ export function parseBranch(json: unknown): LaAnonimaBranch | null {
   const id = idOf(pick?.idSucursal);
   if (!id || !/^\d{1,6}$/.test(id)) return null;
   return { id, name: textOf(pick?.descLocalidad) ?? "" };
-}
-
-/** What the lookup already answered for a postal code, without asking: undefined when it hasn't (or it failed). */
-export function knownLaAnonimaBranch(postalCode: string | undefined): LaAnonimaBranch | null | undefined {
-  return postalCode ? branchCache.get(postalCode) : undefined;
 }
 
 /**
@@ -61,22 +57,37 @@ export async function laAnonimaBranch(postalCode: string): Promise<LaAnonimaBran
   if (cached !== undefined) return cached;
   const failed = branchFailed.get(postalCode);
   if (failed) throw failed;
-  try {
-    const branch = parseBranch(await getJson(`https://${API_HOST}/sucursal/${encodeURIComponent(postalCode)}`));
-    branchCache.set(postalCode, branch);
-    return branch;
-  } catch (err) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    branchFailed.set(postalCode, error);
-    throw error;
-  }
+  // A cart's first searches (6 at a time) and the screens ask at once: one request for all of them.
+  const pending = branchInflight.get(postalCode);
+  if (pending) return pending;
+  const lookup = (async () => {
+    try {
+      const branch = parseBranch(await getJson(`https://${API_HOST}/sucursal/${encodeURIComponent(postalCode)}`));
+      branchCache.set(postalCode, branch);
+      return branch;
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      branchFailed.set(postalCode, error);
+      throw error;
+    } finally {
+      branchInflight.delete(postalCode);
+    }
+  })();
+  branchInflight.set(postalCode, lookup);
+  return lookup;
 }
 
 // ---------------------------------------------------------------------------
 // Search
 
+/**
+ * Without a postal code, the site's default prices (what anyone sees before choosing a branch). With one La Anónima
+ * has no supermarket for, it fails: another city's prices must not pass for the person's (the onboarding and
+ * «Cambiar de súper» keep people from getting here; an older profile still could).
+ */
 export async function searchLaAnonima(query: string, opts: SearchOptions = {}): Promise<StoreProduct[]> {
   const branch = opts.postalCode ? await laAnonimaBranch(opts.postalCode) : null;
+  if (opts.postalCode && !branch) throw new Error(`laanonima: no online supermarket for ${opts.postalCode}`);
   // Our own cookies only (credentials "omit"): the phone's cookie jar is never read or written, so a branch the
   // person picked for another postal code, or the site's own default, can't leak into these prices.
   const headers: Record<string, string> = { Accept: "text/html" };
@@ -375,14 +386,15 @@ true;`;
 }
 
 /**
- * `postalCode`: when La Anónima has a supermarket there, the site opens at `/?cp=<cp>`, its own link for a branch (cabecera_externa.js,
+ * `postalCode` and `sellsThere` (useLaAnonimaReach): when La Anónima has a supermarket there, the site opens at
+ * `/?cp=<cp>`, its own link for a branch (cabecera_externa.js,
  * aplicarCodigoPostalDesdeUrl): it sets the branch of that postal code before anything else, so the cart is
  * priced where the app priced it, and a first visit skips the postal-code popup and the default branch it would
  * otherwise set (and reload for) under a load in progress.
  */
-export function laAnonimaSite(postalCode?: string): StoreSite {
+export function laAnonimaSite(postalCode?: string, sellsThere = false): StoreSite {
   // Only a postal code with a supermarket there: for one without, the site would clear its branch.
-  const link = postalCode && /^\d{4}$/.test(postalCode) && knownLaAnonimaBranch(postalCode) ? postalCode : null;
+  const link = sellsThere && postalCode && /^\d{4}$/.test(postalCode) ? postalCode : null;
   // micuenta: the login and the account. super: the person's orders.
   const hosts = [LA_ANONIMA_HOST, "laanonima.com.ar", "micuenta.laanonima.com.ar", "super.laanonima.com.ar"];
   return {

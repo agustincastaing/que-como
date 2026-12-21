@@ -28,6 +28,7 @@ import { productIngredients, useFollowUp } from "./FollowUp";
 import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, sentProducts, usedByPhrase } from "./model";
 import { saysGluten } from "@/lib/stores/match";
 import { ProductTile } from "./ProductTile";
+import { useLaAnonimaReach } from "@/lib/use-la-anonima";
 
 // ---------------------------------------------------------------------------
 // Cambiar producto
@@ -418,14 +419,18 @@ export interface HandoffProps {
   listText: string;
   /** The cart's total at this store (analytics). */
   total?: number | null;
+  /** The person's postal code: La Anónima's site is set to its branch. */
+  postalCode?: string;
 }
 
 /** Taking the list to the store: deep link (VTEX) or its site in-app (Coto, Jumbo, Disco, Vea), plus copy/share. */
-export function HandoffSheet({ open, onClose, store, handoff, added, missing, lines, listText, total = null }: HandoffProps) {
+export function HandoffSheet({ open, onClose, store, postalCode, handoff, added, missing, lines, listText, total = null }: HandoffProps) {
   const s = useStyles();
   const c = useColors();
   const short = shortStoreName(store.name);
-  const site = siteFor(store.id, getState()?.profile?.postalCode);
+  // Asked as state, so the site follows a postal code changed in Vos and opens on its branch once that is known.
+  const laAnonimaSells = useLaAnonimaReach(postalCode, store.id === "laanonima") === "sells";
+  const site = siteFor(store.id, { postalCode, laAnonimaSells });
   // A link can't take anything out of the store's cart.
   const stale = handoff?.kind === "link" ? leftInCart(store.id, sentProducts(lines)) : [];
   const [copied, setCopied] = useState(false);

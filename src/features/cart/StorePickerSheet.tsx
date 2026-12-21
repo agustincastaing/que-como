@@ -5,7 +5,7 @@
 import { Check } from "@/components/ui/icons";
 import { View } from "react-native";
 import Animated, { FadeIn, interpolateColor, LayoutAnimationConfig, ReduceMotion, useAnimatedStyle } from "react-native-reanimated";
-import { clear, Sheet, T, Tappable, tapHaptic, useSelect } from "@/components/ui";
+import { clear, Sheet, T, Tappable, tapHaptic, useOncePerOpen, useSelect } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { setState } from "@/lib/app-state";
 import { formatArs } from "@/lib/format";
@@ -63,6 +63,8 @@ const ARRIVE = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(Red
 
 export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry, unavailable, onUnavailable }: Props) {
   const s = useStyles();
+  // A second tap while the sheet slides away must not open the Súper step twice.
+  const once = useOncePerOpen(open);
   return (
     <Sheet fit open={open} onClose={onClose} title="Elegí el súper">
       {/* What is already compared when the sheet opens just shows. */}
@@ -86,6 +88,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                   accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", blocked ?? stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
                   onPress={() => {
                     if (blocked) {
+                      if (!once()) return;
                       tapHaptic();
                       onClose();
                       onUnavailable?.(meta.id);
