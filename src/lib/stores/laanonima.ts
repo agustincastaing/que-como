@@ -96,6 +96,7 @@ function attrs(tag: string): Map<string, string> {
   return out;
 }
 
+/** A plain decimal number ("0.5", "216"); NaN otherwise. */
 const num = (s: string | undefined) => (s && /^\d+(\.\d+)?$/.test(s.trim()) ? Number(s) : NaN);
 /** A price: "2804" or "2804.5". "1.500" is not one: in the cart page the same figure is written with a thousands dot. */
 const priceNum = (s: string | undefined) => (s && /^\d+(\.\d{1,2})?$/.test(s.trim()) ? Number(s) : NaN);
@@ -137,6 +138,12 @@ export function parseLaAnonimaSearch(html: string): StoreProduct[] {
   return out;
 }
 
+/** "Lácteos y Frescos  > Lácteos  > Leches" → "Lácteos y Frescos › Lácteos › Leches". */
+function aisleOf(path: string | undefined): string | null {
+  const parts = (path ?? "").split(">").map((s) => s.trim()).filter(Boolean);
+  return parts.length ? parts.join(" › ") : null;
+}
+
 function productFrom(block: string): StoreProduct | null {
   // Quoted values may hold a ">" ("Lácteos y Frescos  > Lácteos"): the tag ends at the first one outside quotes.
   const button = block.match(/<button\b(?:[^>"]|"[^"]*")*>/g)?.find((t) => /\bdata-cod-anonima\s*=/.test(t));
@@ -149,7 +156,8 @@ function productFrom(block: string): StoreProduct | null {
   const name = textOf(a.get("data-nombre"));
   const offer = priceNum(a.get("data-precio"));
   const step = num(a.get("data-step"));
-  if (!skuId || !/^\d+$/.test(skuId) || !productId || !name || !isPrice(offer) || !isPrice(step) || step > 50) return null;
+  // Both ids are digits on this site; the product id also goes into a RegExp below.
+  if (!skuId || !/^\d+$/.test(skuId) || !productId || !/^\d+$/.test(productId) || !name || !isPrice(offer) || !isPrice(step) || step > 50) return null;
   const was = priceNum(a.get("data-precio_anterior"));
   // «Llevando 3, pagás c/u $ 2.033»: on a multi-buy the price is what each costs taking them all. One costs the
   // price before it, and the promo is said apart, like Coto's (coto.ts).
@@ -165,7 +173,6 @@ function productFrom(block: string): StoreProduct | null {
   const stock = num(block.match(/\bdata-stock\s*=\s*"([^"]*)"/)?.[1]);
   const href = block.match(/<a\s+href="([^"]+\/art_\d+\/?)"/)?.[1];
   const image = block.match(/\bdata-src="(https:\/\/[^"]+\.(?:jpe?g|png|webp))"/i)?.[1] ?? null;
-  const aisle = a.get("data-rutacategorias");
   const brand = textOf(a.get("data-marca"));
   return {
     store: "laanonima",
@@ -186,13 +193,7 @@ function productFrom(block: string): StoreProduct | null {
     available: Number.isFinite(stock) ? stock > 0 : true,
     image,
     url: storeUrl(href, LA_ANONIMA_HOST) ?? HOME,
-    aisle: aisle
-      ? aisle
-          .split(">")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .join(" › ") || null
-      : null,
+    aisle: aisleOf(a.get("data-rutacategorias")),
   };
 }
 
@@ -218,39 +219,122 @@ function productFrom(block: string): StoreProduct | null {
  * call again works. Every call is retried on a 5xx.
  */
 export function buildLaAnonimaInjection(items: StoreCartItem[], runId: string, before: Record<string, number> = {}, postalCode?: string): string {
-  // [codAnonima, cart units, kg (or 1) per cart unit, name, idArticulo]
+  // One row per product: [codAnonima, cart units, kg per cart unit (1 when not weighed), name, idArticulo].
   const rows = items.map((i) => [i.skuId, Math.max(1, Math.round(i.qty)), i.weighable && isPrice(i.cartUnitSize) ? i.cartUnitSize : 1, i.name.slice(0, MAX_NAME), i.productId]);
   const cp = postalCode && /^\d{4}$/.test(postalCode) ? postalCode : "";
-  return `(function(){
-var ID=${JSON.stringify(runId)};
-function post(m){m.qc=ID;try{window.ReactNativeWebView.postMessage(JSON.stringify(m))}catch(e){}}
-if(location.hostname!==${JSON.stringify(LA_ANONIMA_HOST)}){post({type:'wrong-host'});return}
-if(window.__qcRunning){post({type:'busy'});return}
-window.__qcRunning=true;
-var it=${JSON.stringify(rows)},before=${JSON.stringify(before)},CP=${JSON.stringify(cp)},bySku={},byPid={};
-it.forEach(function(r){bySku[r[0]]=r;byPid[r[4]]=r[0]});
-function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-function cookie(n){var m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
-async function call(path,method,body){for(var t=0;;t++){var r=await fetch(path,{method:method,credentials:'include',headers:{'Content-Type':'application/json',Accept:'application/json','X-Requested-With':'XMLHttpRequest'},body:body?JSON.stringify(body):undefined});if(r.status>=500&&t<3){await wait(700*(t+1));continue}if(!r.ok)return null;try{return await r.json()}catch(e){return null}}}
-async function cart(){for(var t=0;;t++){var r=await fetch('/carritoPreviewSuper',{credentials:'include'});if(r.status>=500&&t<2){await wait(700*(t+1));continue}if(!r.ok)throw new Error(String(r.status));var h=await r.text();if(h.indexOf('contenedor-carrito')<0)throw new Error('cart');var out={},parts=h.split('class="carrito-producto-b" id="producto_');for(var i=1;i<parts.length;i++){var p=parts[i],pid=p.slice(0,p.indexOf('"')),img=p.match(/[/]productos[/][a-z][/][0-9]+[/]([0-9]+)[.](?:jpe?g|png|webp)"/i),inp=p.match(/<input class="input-group-field"[^>]*>/),q=inp&&inp[0].match(/value="([0-9.]+)"/),st=inp&&inp[0].match(/step=" *([0-9.]+) *"/),line=p.match(/data-accion="minus" data-codigo="([0-9a-zA-Z]+)"/),sku=img?img[1]:byPid[pid];if(!sku)continue;var step=st?parseFloat(st[1]):1;if(!(step>0))step=1;var qty=q?parseFloat(q[1]):0;out[sku]={units:Math.round(qty/step),line:line?line[1]:''}}return out}}
-function put(sku,units,step){return call('/carrito/super/articulo/'+encodeURIComponent(sku),'PUT',{cantidad:Math.round(units*step*1000)/1000,disponibleYa:0})}
-async function branch(){if(!CP||cookie('seleccionocp')==='1')return;try{var r=await fetch('https://api.laanonima.com.ar/sucursal/'+CP,{credentials:'include',headers:{Accept:'application/json'}});var d=await r.json();if(typeof persistirRespuestaCodigoPostal==='function'&&persistirRespuestaCodigoPostal(CP,d)){if(typeof setCookie==='function')setCookie('seleccionocp','1',30);else document.cookie='seleccionocp=1; path=/; domain=.laanonima.com.ar; max-age=2592000; secure; SameSite=None';try{actualizarUbicacionCabezal()}catch(e){}}}catch(e){}}
-(async function(){
-try{
-await branch();
-var had=await cart(),added=0,missed=[];
-for(var k=0;k<it.length;k++){var r=it[k],h=had[r[0]]?had[r[0]].units:0,good=h>=r[1];
-if(h<r[1]||(h>r[1]&&h===before[r[0]])){var j=await put(r[0],r[1],r[2]);good=!!(j&&j.success&&j.data&&(j.data.statusCode===200||j.data.statusCode===201))||h>=r[1]}
-if(good)added++;else missed.push(r[3]);
-post({type:'progress',done:k+1,total:it.length,added:added,failed:missed})}
-for(var s in before){if(!Object.prototype.hasOwnProperty.call(before,s)||bySku[s]||!had[s]||had[s].units!==before[s]||!had[s].line)continue;await call('/carrito/eliminarArticuloSuper/'+encodeURIComponent(had[s].line),'DELETE')}
-var now=await cart(),ok=0,failed=[],loaded={},extra=0;
-for(var x in now)if(Object.prototype.hasOwnProperty.call(now,x)&&!bySku[x])extra++;
-it.forEach(function(r){var q=now[r[0]]?now[r[0]].units:0,h0=had[r[0]]?had[r[0]].units:0;if(q>h0||(q&&h0===before[r[0]]))loaded[r[0]]=q;if(q>=r[1])ok++;else failed.push(q?r[3].slice(0,50)+' (entraron '+q+' de '+r[1]+')':r[3])});
-post({type:'done',added:ok,total:it.length,failed:failed,loaded:loaded,extra:extra});
-}catch(e){post({type:'error'})}finally{window.__qcRunning=false}
+  // Plain ES2017 in the store's page. No backslashes: this is a template literal (they would need doubling).
+  return `(function () {
+  var ID = ${JSON.stringify(runId)};
+  function post(m) { m.qc = ID; try { window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {} }
+  if (location.hostname !== ${JSON.stringify(LA_ANONIMA_HOST)}) { post({ type: 'wrong-host' }); return; }
+  if (window.__qcRunning) { post({ type: 'busy' }); return; }
+  window.__qcRunning = true;
+
+  var list = ${JSON.stringify(rows)};
+  var before = ${JSON.stringify(before)};
+  var CP = ${JSON.stringify(cp)};
+  var listed = {}, skuOfProduct = {};
+  list.forEach(function (r) { listed[r[0]] = r; skuOfProduct[r[4]] = r[0]; });
+  var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function cookie(name) {
+    var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  // A site call, retried on a 5xx (the first add to a new cart answers 503). Null when it fails.
+  async function call(path, method, body) {
+    for (var attempt = 0; ; attempt++) {
+      var r = await fetch(path, {
+        method: method,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (r.status >= 500 && attempt < 3) { await wait(700 * (attempt + 1)); continue; }
+      if (!r.ok) return null;
+      try { return await r.json(); } catch (e) { return null; }
+    }
+  }
+
+  // What the cart holds, by codAnonima: { units, line } (units of the row's own step).
+  async function readCart() {
+    for (var attempt = 0; ; attempt++) {
+      var r = await fetch('/carritoPreviewSuper', { credentials: 'include' });
+      if (r.status >= 500 && attempt < 2) { await wait(700 * (attempt + 1)); continue; }
+      if (!r.ok) throw new Error(String(r.status));
+      var html = await r.text();
+      if (html.indexOf('contenedor-carrito') < 0) throw new Error('not a cart');
+      var cart = {}, parts = html.split('class="carrito-producto-b" id="producto_');
+      for (var i = 1; i < parts.length; i++) {
+        var p = parts[i];
+        var product = p.slice(0, p.indexOf('"'));
+        var image = p.match(/[/]productos[/][a-z][/][0-9]+[/]([0-9]+)[.](?:jpe?g|png|webp)"/i);
+        var sku = image ? image[1] : skuOfProduct[product];
+        if (!sku) continue;
+        var input = p.match(/<input class="input-group-field"[^>]*>/);
+        var amount = input && input[0].match(/value="([0-9.]+)"/);
+        var step = input && input[0].match(/step=" *([0-9.]+) *"/);
+        var line = p.match(/data-accion="minus" data-codigo="([0-9a-zA-Z]+)"/);
+        var perUnit = step ? parseFloat(step[1]) : 1;
+        if (!(perUnit > 0)) perUnit = 1;
+        cart[sku] = { units: Math.round((amount ? parseFloat(amount[1]) : 0) / perUnit), line: line ? line[1] : '' };
+      }
+      return cart;
+    }
+  }
+
+  function setAmount(r, units) {
+    return call('/carrito/super/articulo/' + encodeURIComponent(r[0]), 'PUT', { cantidad: Math.round(units * r[2] * 1000) / 1000, disponibleYa: 0 });
+  }
+  function accepted(j) { return !!(j && j.success && j.data && (j.data.statusCode === 200 || j.data.statusCode === 201)); }
+
+  // The branch of the person's postal code, chosen the way the site does it, unless they chose one there.
+  async function chooseBranch() {
+    if (!CP || cookie('seleccionocp') === '1' || typeof persistirRespuestaCodigoPostal !== 'function') return;
+    try {
+      var r = await fetch('https://api.laanonima.com.ar/sucursal/' + CP, { credentials: 'include', headers: { Accept: 'application/json' } });
+      if (!persistirRespuestaCodigoPostal(CP, await r.json())) return;
+      if (typeof setCookie === 'function') setCookie('seleccionocp', '1', 30);
+      else document.cookie = 'seleccionocp=1; path=/; domain=.laanonima.com.ar; max-age=2592000; secure; SameSite=None';
+      try { actualizarUbicacionCabezal(); } catch (e) {}
+    } catch (e) {}
+  }
+
+  (async function () {
+    try {
+      await chooseBranch();
+      var had = await readCart(), added = 0, missed = [];
+      for (var k = 0; k < list.length; k++) {
+        var r = list[k], have = had[r[0]] ? had[r[0]].units : 0, ok = have >= r[1];
+        // Raise what's short; bring down only what is still at the amount we put last time.
+        if (have < r[1] || (have > r[1] && have === before[r[0]])) ok = accepted(await setAmount(r, r[1])) || ok;
+        if (ok) added++; else missed.push(r[3]);
+        post({ type: 'progress', done: k + 1, total: list.length, added: added, failed: missed });
+      }
+      // What we put last time and the list no longer has, still at our amount: out.
+      for (var sku in before) {
+        if (!own(before, sku) || listed[sku] || !had[sku] || had[sku].units !== before[sku] || !had[sku].line) continue;
+        await call('/carrito/eliminarArticuloSuper/' + encodeURIComponent(had[sku].line), 'DELETE');
+      }
+      var now = await readCart(), done = 0, failed = [], loaded = {}, extra = 0;
+      for (var other in now) if (own(now, other) && !listed[other]) extra++;
+      list.forEach(function (r) {
+        var q = now[r[0]] ? now[r[0]].units : 0, h = had[r[0]] ? had[r[0]].units : 0;
+        if (q > h || (q && h === before[r[0]])) loaded[r[0]] = q;
+        if (q >= r[1]) done++;
+        else failed.push(q ? r[3].slice(0, 50) + ' (entraron ' + q + ' de ' + r[1] + ')' : r[3]);
+      });
+      post({ type: 'done', added: done, total: list.length, failed: failed, loaded: loaded, extra: extra });
+    } catch (e) {
+      post({ type: 'error' });
+    } finally {
+      window.__qcRunning = false;
+    }
+  })();
 })();
-})();true;`;
+true;`;
 }
 
 export function laAnonimaSite(postalCode?: string): StoreSite {
