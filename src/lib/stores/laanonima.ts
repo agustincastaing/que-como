@@ -391,6 +391,7 @@ export function laAnonimaSite(postalCode?: string): StoreSite {
     home: link ? `${HOME}?cp=${link}` : HOME,
     host: LA_ANONIMA_HOST,
     needsLogin: false,
+    payHint: "abrí el carrito y tocá «Pagar Carrito».",
     repeatAdds: false,
     isOwn: (url) => hostOf(url) !== null && hosts.includes(hostOf(url)!),
     navigation: (req) => siteNavigation(req, hosts),

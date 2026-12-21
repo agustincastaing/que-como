@@ -491,7 +491,7 @@ function DockNote({ site, closingEmpties, extra, phase, loggedIn, added, failed,
         )}
         {added > 0 && !site.needsLogin && (
           <T v="bodySm" tone="muted">
-            Pagá acá mismo: abrí el carrito y tocá «Comprar ahora». Entrá con código o contraseña, no con Google. Este carrito no se ve en Safari ni en la app de {short}
+            Pagá acá mismo{site.payHint ? `: ${site.payHint}` : "."} Este carrito no se ve en Safari ni en la app de {short}
             {closingEmpties ? ", y se pierde si cerrás esta pantalla" : ""}.
           </T>
         )}
