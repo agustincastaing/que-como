@@ -43,6 +43,15 @@ export function storeCartResult(items: readonly StoreCartItem[], tried: number, 
   return { added, failed, pending: remaining.map((i) => i.name), remaining };
 }
 
+/**
+ * What the last finished load put in, for a run that starts at item `base`: the run takes out what it doesn't list,
+ * so the items of this same list already tried (before `base`) leave it, or resuming would take them out.
+ */
+export function sentBefore(sent: Readonly<Record<string, number>>, items: readonly StoreCartItem[], base: number): Record<string, number> {
+  const tried = new Set(items.slice(0, Math.max(base, 0)).map((i) => i.skuId));
+  return Object.fromEntries(Object.entries(sent).filter(([sku]) => !tried.has(sku)));
+}
+
 interface Props {
   open: boolean;
   onClose: (result: StoreCartResult) => void;
@@ -188,7 +197,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     run.current = { base, done: 0, added: 0, failed: [] };
     setPhase({ kind: "running", done: 0 });
     armWatchdog();
-    web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentAmounts(site.id)));
+    web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentBefore(sentAmounts(site.id), items, base)));
   };
 
   /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
@@ -220,7 +229,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     if (allAdded > 0) {
       if (loaded) setSent(site.id, items.flatMap((i) => (loaded[i.skuId] ? [{ sku: i.skuId, name: i.name, qty: loaded[i.skuId] }] : [])));
       lastLoadedKey = listKey(site, items);
-      markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
+      markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : site.id === "laanonima" ? "laanonima_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
     }
     notifyHaptic(allFailed.length ? "warning" : "success");
     // The result stays in the native bar; the page shows the cart.
@@ -482,7 +491,7 @@ function DockNote({ site, closingEmpties, extra, phase, loggedIn, added, failed,
         )}
         {added > 0 && !site.needsLogin && (
           <T v="bodySm" tone="muted">
-            Pagá acá mismo: abrí el carrito y tocá «Comprar ahora». Entrá con código o contraseña, no con Google. Este carrito no se ve en Safari ni en la app de {short}
+            Pagá acá mismo{site.payHint ? `: ${site.payHint}` : "."} Este carrito no se ve en Safari ni en la app de {short}
             {closingEmpties ? ", y se pierde si cerrás esta pantalla" : ""}.
           </T>
         )}

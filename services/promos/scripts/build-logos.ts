@@ -40,6 +40,7 @@ const STORES: { id: string; name: string; site: string }[] = [
   { id: "disco", name: "Disco", site: "https://www.disco.com.ar" },
   { id: "vea", name: "Vea", site: "https://www.vea.com.ar" },
   { id: "changomas", name: "ChangoMás", site: "https://www.masonline.com.ar" },
+  { id: "laanonima", name: "La Anónima", site: "https://www.laanonima.com.ar" },
 ];
 
 /**

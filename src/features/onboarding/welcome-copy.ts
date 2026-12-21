@@ -3,7 +3,7 @@
 import { STORES } from "@/lib/stores";
 import type { StoreInfo } from "@/lib/stores/types";
 
-/** "Coto, Carrefour, Día, Jumbo, Disco, Vea y ChangoMás": every chain we price, short names, in our order. */
+/** "Coto, Carrefour, Día, Jumbo, Disco, Vea, ChangoMás y La Anónima": every chain we price, short names, in our order. */
 export function chainsPhrase(stores: Pick<StoreInfo, "name">[] = STORES): string {
   const names = stores.map((s) => s.name.replace(/\s+Digital$/, ""));
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}` : (names[0] ?? "");

@@ -5,7 +5,7 @@ import { chainsPhrase, PROOF_POINTS } from "../welcome-copy";
 
 describe("welcome proof points", () => {
   it("names every chain we price, in our order, with short names", () => {
-    expect(chainsPhrase()).toBe("Coto, Carrefour, Día, Jumbo, Disco, Vea y ChangoMás");
+    expect(chainsPhrase()).toBe("Coto, Carrefour, Día, Jumbo, Disco, Vea, ChangoMás y La Anónima");
     for (const s of STORES) expect(chainsPhrase()).toContain(s.name.replace(/\s+Digital$/, ""));
   });
 

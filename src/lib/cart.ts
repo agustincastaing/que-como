@@ -47,6 +47,12 @@ export interface CartResponse {
 
 /** A week of meals never gets near it: a guard against a malformed request, not a product limit. */
 export const MAX_CART_LINES = 80;
+/**
+ * Lines resolved at once, at most, per store. La Anónima serves a 1 MB page per search behind a firewall that blocks
+ * an address asking too fast (stores/laanonima.ts): a cart there goes a little slower instead.
+ */
+const STORE_CONCURRENCY: Partial<Record<StoreId, number>> = { laanonima: 3 };
+
 /** Consecutive failed store calls after which the rest of the request stops asking. */
 const MAX_STORE_ERRORS = 2;
 
@@ -137,7 +143,7 @@ export async function resolveCart(input: CartRequest, { onLine, concurrency = 6,
       return { ingredientId: ing.id, needed: line.needed, status: "error", estCost };
     }
   };
-  const lines = await mapLimit(req.lines, concurrency, async (line, index) => {
+  const lines = await mapLimit(req.lines, Math.min(concurrency, STORE_CONCURRENCY[req.store] ?? concurrency), async (line, index) => {
     // Given up on: no store call. The caller already counts it as failed.
     if (cancelled?.()) return { ingredientId: line.ingredientId, needed: line.needed, status: "error" as const, estCost: estimateLineCost(line.ingredientId, line.needed) };
     const out = await resolveLine(line, index);

@@ -26,6 +26,8 @@ export interface StoreSite {
   host: string;
   /** Loading the cart needs the person's account; otherwise the store only asks for it to pay. */
   needsLogin: boolean;
+  /** For a store that asks for the account only to pay: how to pay, after the list is in («abrí el carrito y tocá …»). */
+  payHint?: string;
   /** Loading the same list twice adds it twice; otherwise it only sets the amounts again. */
   repeatAdds: boolean;
   /** An https page on the store's own hosts: the only place our scripts run and messages come from. */

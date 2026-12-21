@@ -26,6 +26,7 @@ import { commitOnboarding, saveEditedStep } from "./commit";
 import { budgetMovedTo, type Draft, draftFromProfile, draftStart, finalProfile, loadDraft, perWeek, planFor, saveDraft, savedWalletPicks, withWeek } from "./draft";
 import { fieldOffset } from "./reveal";
 import { ALIASES, STEP_COMPONENTS, STEPS } from "./step-defs";
+import { useLaAnonimaReach } from "@/lib/use-la-anonima";
 
 type Params = { paso?: string; editar?: string };
 
@@ -258,7 +259,9 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
   };
 
   const blockedReason = step.blocked?.(draft, editing) ?? null;
-  const validation = step.validate?.(draft) ?? null;
+  // Asked here, as state, so a «no» that arrives after the postal code was typed holds «Continuar» back too.
+  const laAnonima = useLaAnonimaReach(draft.postalCode, step.id === "super" && draft.store === "laanonima");
+  const validation = step.validate?.(draft, { laAnonima }) ?? null;
   const none = step.noneLabel?.(draft) ?? null;
   const isLast = index === steps.length - 1;
 
@@ -272,6 +275,28 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
     if (!editing && blockedReason) track("Onboarding Blocked", { step: step.id, reason: step.id === "dias" ? "no_meal" : "no_recipes" });
   }, [editing, blockedReason, step.id]);
 
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // What's visible and how tall the step is: a scroll never goes past the end (a blank screen).
+  const sizes = useRef({ view: 0, content: 0 });
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(revealTimer.current), []);
+  /** Brings the focused field (search, postal code) to the top of what's visible, with its first results under it. */
+  const reveal = useCallback(() => {
+    // After the results and the scroll area's new height (the keyboard's) have been laid out. Never after the screen is gone.
+    clearTimeout(revealTimer.current);
+    revealTimer.current = setTimeout(() => {
+      const scroll = scrollRef.current;
+      const content = scroll?.getInnerViewRef();
+      const field = TextInput.State.currentlyFocusedInput();
+      if (!scroll || !content || !field) return;
+      field.measureLayout(
+        content,
+        (_x, y) => scroll.scrollTo({ y: fieldOffset(y, sizes.current.view, sizes.current.content), animated: true }),
+        () => {}, // the focused field is somewhere else (not in this step)
+      );
+    }, 120);
+  }, []);
+
   const next = () => {
     if (disabled || leaving) return;
     if (validation) {
@@ -280,6 +305,9 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
       notifyHaptic("warning");
       setTried(true);
       setAttempt((a) => a + 1);
+      // The step focuses its field; with no keyboard coming up (a hardware one, or it was already up) nothing else
+      // would scroll it, and with eight stores the reason under it sat behind the button.
+      reveal();
       if (!editing) track("Onboarding Blocked", { step: step.id, reason: "invalid" });
       return;
     }
@@ -292,24 +320,6 @@ function OnboardingFlow({ initial, editing, paso }: { initial: Draft; editing: b
 
   const questionRef = useQuestionFocus(index);
 
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  // What's visible and how tall the step is: a scroll never goes past the end (a blank screen).
-  const sizes = useRef({ view: 0, content: 0 });
-  /** Brings the focused field (search, postal code) to the top of what's visible, with its first results under it. */
-  const reveal = useCallback(() => {
-    // After the results and the scroll area's new height (the keyboard's) have been laid out.
-    setTimeout(() => {
-      const scroll = scrollRef.current;
-      const content = scroll?.getInnerViewRef();
-      const field = TextInput.State.currentlyFocusedInput();
-      if (!scroll || !content || !field) return;
-      field.measureLayout(
-        content,
-        (_x, y) => scroll.scrollTo({ y: fieldOffset(y, sizes.current.view, sizes.current.content), animated: true }),
-        () => {}, // the focused field is somewhere else (not in this step)
-      );
-    }, 120);
-  }, []);
   // KeyboardAvoidingView shrinks the scroll area only once the keyboard is up, so the focused field may be
   // covered until we scroll again against the new height.
   useEffect(() => {
