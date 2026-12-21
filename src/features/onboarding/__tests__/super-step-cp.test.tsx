@@ -14,8 +14,17 @@ jest.mock("expo-image", () => {
   const { View } = require("react-native");
   return { Image: (props: object) => <View {...props} /> };
 });
-const mockBranch = jest.fn();
-jest.mock("@/lib/stores/laanonima", () => ({ ...jest.requireActual("@/lib/stores/laanonima"), laAnonimaBranch: (cp: string) => mockBranch(cp) }));
+// What La Anónima answers per postal code: a branch, none there (null), or a failure (missing).
+const mockAnswers: Record<string, { id: string; name: string } | null> = { "8400": { id: "4", name: "Bariloche Centro" }, "1425": null };
+const mockBranch = jest.fn(async (cp: string) => {
+  if (cp in mockAnswers) return mockAnswers[cp];
+  throw new Error("offline");
+});
+jest.mock("@/lib/stores/laanonima", () => ({
+  ...jest.requireActual("@/lib/stores/laanonima"),
+  laAnonimaBranch: (cp: string) => mockBranch(cp),
+  knownLaAnonimaBranch: (cp: string) => mockAnswers[cp],
+}));
 
 const { newDraft } = require("../draft");
 const { STEPS } = require("../step-defs");
@@ -32,12 +41,13 @@ it("asks for the postal code only when the store is La Anónima", () => {
   expect(validate({ ...newDraft(), store: "laanonima", postalCode: "84" })).toBe("Son 4 números, ej.: 1414.");
 });
 
+it("won't go on with a postal code where La Anónima doesn't sell online; an unknown answer doesn't hold it back", () => {
+  expect(validate({ ...newDraft(), store: "laanonima", postalCode: "1425" })).toBe(NOTE);
+  expect(validate({ ...newDraft(), store: "laanonima", postalCode: "9999" })).toBeNull();
+  expect(validate({ ...newDraft(), store: "coto", postalCode: "1425" })).toBeNull();
+});
+
 it("says when La Anónima doesn't sell online at that postal code, and nothing when the lookup fails", async () => {
-  mockBranch.mockImplementation(async (cp: string) => {
-    if (cp === "8400") return { id: "4", name: "Bariloche Centro" };
-    if (cp === "1425") return null;
-    throw new Error("offline");
-  });
   const today = "2026-12-21";
   const now = Date.parse("2026-12-21T10:00:00-03:00");
   const root = createRoot();

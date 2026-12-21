@@ -6,6 +6,7 @@ import { WalletCounter, WalletStep } from "@/features/promos/WalletStep";
 import { catalog } from "@/lib/catalog";
 import { eligibleRecipes } from "@/lib/planner";
 import { hasPicks } from "@/lib/promos/wallet";
+import { laAnonimaReach, NO_LA_ANONIMA_ONLINE } from "@/lib/use-la-anonima";
 import { baseProfile, type Draft } from "./draft";
 import { AlergiasStep, CasaStep, DiasStep, DietaStep, HogarStep, NoComenStep, PresupuestoStep, type StepProps, SuperStep, TiempoStep } from "./steps";
 
@@ -102,7 +103,9 @@ export const STEPS: StepDef[] = [
         : // Its prices and stock are per branch, and it sells online only in some cities.
           d.store === "laanonima" && !d.postalCode
           ? "La Anónima tiene precios por sucursal: poné tu código postal."
-          : null,
+          : d.store === "laanonima" && laAnonimaReach(d.postalCode) === "no-online"
+            ? NO_LA_ANONIMA_ONLINE
+            : null,
     align: "top",
   },
   { id: "tiempo", name: "Tiempo para cocinar", doodle: "reloj", question: () => "¿Cuánto tiempo tenés para cocinar?", align: "top", editOnly: true },

@@ -46,6 +46,11 @@ export function parseBranch(json: unknown): LaAnonimaBranch | null {
   return { id, name: textOf(pick?.descLocalidad) ?? "" };
 }
 
+/** What the lookup already answered for a postal code, without asking: undefined when it hasn't (or it failed). */
+export function knownLaAnonimaBranch(postalCode: string | undefined): LaAnonimaBranch | null | undefined {
+  return postalCode ? branchCache.get(postalCode) : undefined;
+}
+
 /**
  * The supermarket branch for a postal code; null when La Anónima doesn't sell online there. Throws when the
  * lookup fails: a search priced at the default branch would be cached for hours (stores/index.ts) as if it
@@ -291,8 +296,8 @@ export function buildLaAnonimaInjection(items: StoreCartItem[], runId: string, b
         var p = parts[i];
         var product = p.slice(0, p.indexOf('"'));
         var image = p.match(/[/]productos[/][a-z][/][0-9]+[/]([0-9]+)[.](?:jpe?g|png|webp)"/i);
-        var sku = image ? image[1] : skuOfProduct[product];
-        if (!sku) continue;
+        // A row we can't name by sku still counts among the cart's other products.
+        var sku = image ? image[1] : skuOfProduct[product] || 'articulo-' + product;
         var input = p.match(/<input class="input-group-field"[^>]*>/);
         var amount = input && input[0].match(/value="([0-9.]+)"/);
         var step = input && input[0].match(/step=" *([0-9.]+) *"/);
@@ -305,17 +310,29 @@ export function buildLaAnonimaInjection(items: StoreCartItem[], runId: string, b
     }
   }
 
-  function setAmount(r, units) {
-    return call('/carrito/super/articulo/' + encodeURIComponent(r[0]), 'PUT', { cantidad: Math.round(units * r[2] * 1000) / 1000, disponibleYa: 0 });
-  }
   function accepted(j) { return !!(j && j.success && j.data && (j.data.statusCode === 200 || j.data.statusCode === 201)); }
+  // Sets the amount. Over the most the site sells per order («la cantidad máxima … es de 24») it refuses the whole
+  // amount: then as many as it takes go in, and the report says how many.
+  async function setAmount(r, units) {
+    var path = '/carrito/super/articulo/' + encodeURIComponent(r[0]);
+    var j = await call(path, 'PUT', { cantidad: Math.round(units * r[2] * 1000) / 1000, disponibleYa: 0 });
+    var refusal = j && j.data && j.data.statusCode === 400 && j.data.error && String(j.data.error.description || '');
+    var most = refusal && refusal.match(/m[aá]xima[^0-9]*([0-9]+(?:[.][0-9]+)?)/i);
+    var fits = most ? Math.floor(parseFloat(most[1]) / r[2] + 1e-9) : 0;
+    if (fits > 0 && fits < units) await call(path, 'PUT', { cantidad: Math.round(fits * r[2] * 1000) / 1000, disponibleYa: 0 });
+    return j;
+  }
 
-  // The branch of the person's postal code, chosen the way the site does it, when none counts as chosen yet.
+  // The branch of the person's postal code, chosen the way the site does it, unless it already is the chosen one.
   async function chooseBranch() {
-    if (!CP || cookie('seleccionocp') === '1' || typeof persistirRespuestaCodigoPostal !== 'function') return;
+    if (!CP || typeof persistirRespuestaCodigoPostal !== 'function') return;
+    if (cookie('seleccionocp') === '1' && cookie('codigoPostal') === CP && cookie('Id-Sucursal-Super')) return;
     try {
       var r = await fetch('https://api.laanonima.com.ar/sucursal/' + CP, { credentials: 'include', headers: { Accept: 'application/json' } });
-      if (!persistirRespuestaCodigoPostal(CP, await r.json())) return;
+      var answer = await r.json();
+      // No supermarket there: the site would clear its branch, and every add would answer «Sucursal no seleccionada».
+      if (!answer || !answer.super || !answer.super.haySucursalSuper) return;
+      if (!persistirRespuestaCodigoPostal(CP, answer)) return;
       if (typeof setCookie === 'function') setCookie('seleccionocp', '1', 30);
       else document.cookie = 'seleccionocp=1; path=/; domain=.laanonima.com.ar; max-age=2592000; secure; SameSite=None';
       try { actualizarUbicacionCabezal(); } catch (e) {}
@@ -358,19 +375,20 @@ true;`;
 }
 
 /**
- * `postalCode`: the site opens at `/?cp=<cp>`, its own link for a branch (cabecera_externa.js,
+ * `postalCode`: when La Anónima has a supermarket there, the site opens at `/?cp=<cp>`, its own link for a branch (cabecera_externa.js,
  * aplicarCodigoPostalDesdeUrl): it sets the branch of that postal code before anything else, so the cart is
  * priced where the app priced it, and a first visit skips the postal-code popup and the default branch it would
  * otherwise set (and reload for) under a load in progress.
  */
 export function laAnonimaSite(postalCode?: string): StoreSite {
-  const cp = postalCode && /^\d{4}$/.test(postalCode) ? postalCode : null;
+  // Only a postal code with a supermarket there: for one without, the site would clear its branch.
+  const link = postalCode && /^\d{4}$/.test(postalCode) && knownLaAnonimaBranch(postalCode) ? postalCode : null;
   // micuenta: the login and the account. super: the person's orders.
-  const hosts = [LA_ANONIMA_HOST, "laanonima.com.ar", API_HOST, "micuenta.laanonima.com.ar", "super.laanonima.com.ar"];
+  const hosts = [LA_ANONIMA_HOST, "laanonima.com.ar", "micuenta.laanonima.com.ar", "super.laanonima.com.ar"];
   return {
     id: "laanonima",
     short: "La Anónima",
-    home: cp ? `${HOME}?cp=${cp}` : HOME,
+    home: link ? `${HOME}?cp=${link}` : HOME,
     host: LA_ANONIMA_HOST,
     needsLogin: false,
     repeatAdds: false,

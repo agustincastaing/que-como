@@ -27,6 +27,10 @@ interface Props {
   promoLine: (id: StoreId) => string | null;
   onCompare: (id: StoreId) => void;
   onRetry: (id: StoreId) => void;
+  /** Why this store can't be picked or compared from here (La Anónima without its postal code), if so. */
+  unavailable?: (id: StoreId) => string | null;
+  /** A tap on such a store: the parent takes the person where they can fix it. */
+  onUnavailable?: (id: StoreId) => void;
 }
 
 /** «No tiene 2 productos»: its total counts our estimate for them. */
@@ -46,7 +50,7 @@ function stateLabel(row: CompareRow) {
 /** A total that arrives while the sheet is open fades in instead of popping over «Comparando…». */
 const ARRIVE = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 
-export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry }: Props) {
+export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry, unavailable, onUnavailable }: Props) {
   const s = useStyles();
   return (
     <Sheet fit open={open} onClose={onClose} title="Elegí el súper">
@@ -58,16 +62,23 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
             const selected = meta.id === current;
             const isCheapest = cheapest === meta.id;
             const promo = promoLine(meta.id);
-            const action = state.kind === "idle" ? "Comparar" : state.kind === "failed" ? "Probá de nuevo" : null;
+            const blocked = meta.id === current ? null : (unavailable?.(meta.id) ?? null);
+            const action = blocked ? null : state.kind === "idle" ? "Comparar" : state.kind === "failed" ? "Probá de nuevo" : null;
             const notFound = state.kind === "priced" ? notFoundLabel(row.notFound) : null;
             return (
               <View key={meta.id} style={[s.row, i > 0 && s.rowBorder]}>
                 <Tappable
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  accessibilityHint={selected ? undefined : "Rearma la lista con sus productos y precios. Tu semana no cambia."}
-                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
+                  accessibilityHint={selected ? undefined : blocked ? "Te lleva a poner tu código postal." : "Rearma la lista con sus productos y precios. Tu semana no cambia."}
+                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", blocked ?? stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
                   onPress={() => {
+                    if (blocked) {
+                      tapHaptic();
+                      onClose();
+                      onUnavailable?.(meta.id);
+                      return;
+                    }
                     onPick();
                     if (meta.id !== current) track("Store Switched", { from: current, to: meta.id, source: "picker" });
                     setState({ store: meta.id });
@@ -98,7 +109,12 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                         {notFound}
                       </T>
                     )}
-                    {state.kind === "failed" && (
+                    {!!blocked && (
+                      <T v="meta" tone="muted">
+                        {blocked}
+                      </T>
+                    )}
+                    {state.kind === "failed" && !blocked && (
                       <T v="meta" tone="tomate" weight="medium">
                         {state.reason}
                       </T>
@@ -109,7 +125,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                       </T>
                     )}
                   </View>
-                  {state.kind === "priced" ? (
+                  {state.kind === "priced" && !blocked ? (
                     <Animated.View key="total" entering={ARRIVE}>
                       <T weight="semibold" tabular>
                         {formatArs(state.total)}

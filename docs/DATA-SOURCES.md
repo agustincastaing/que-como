@@ -85,7 +85,9 @@ Quirks the adapter handles (`parseLaAnonimaSearch`):
 - Weighables («Kilos» under the amount) are priced per kg and sold in steps of `data-step` kg (0.5 for tomatoes): one cart unit is one step.
 - On a multi-buy («Llevando 3, pagás c/u»), `data-precio` is what each costs taking them all: the single unit is `data-precio_anterior`, and the promo is a label only, like Coto's.
 - «PLUS» prices need the store's own card: left out.
-- The supermarket sells online only in some cities (Patagonia and the south of Buenos Aires province): the onboarding asks for the postal code when the person picks it, and its comparison is against Carrefour and ChangoMás (`comparisonStores`).
+- The supermarket sells online only in some cities (Patagonia and the south of Buenos Aires province). The onboarding asks for the postal code when the person picks it and won't go on with one it has no supermarket for; «Cambiar de súper» sends someone without one to that step instead of pricing another city's branch (`useLaAnonimaReach`). Its comparison is against Carrefour and ChangoMás (`comparisonStores`).
+- Over the most it sells per order («la cantidad máxima … es de 24») the site refuses the whole amount: the script puts in the most and reports the rest.
+- Not yet verified with a real account: where «Pagar Carrito» goes after the login (the button stays off for an anonymous cart). The web view allows `www`, `micuenta` and `super`.
 
 ### All platforms
 

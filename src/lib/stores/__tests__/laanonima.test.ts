@@ -159,9 +159,9 @@ describe("searchLaAnonima", () => {
 
 // --- The cart, from inside the site ---------------------------------------------------------------
 
-/** One row of /carritoPreviewSuper, as the site renders it (trimmed). */
+/** One row of /carritoPreviewSuper, as the site renders it (trimmed). A product without its photo has a placeholder. */
 const row = (pid: string, sku: string, qty: number, step: number, line: string) => `<div class="carrito-producto-b" id="producto_${pid}">
-<div class="carrito-imagen-b"><a href="/x/art_${pid}/"><img src="https://cdn01wf.laanonima.com.ar/web/images/productos/b/0000002000/${sku}.jpg" class="imagenIz" alt="x"></a></div>
+<div class="carrito-imagen-b"><a href="/x/art_${pid}/"><img src="${sku ? `https://cdn01wf.laanonima.com.ar/web/images/productos/b/0000002000/${sku}.jpg` : "/imagenes/sin-imagen.jpg"}" class="imagenIz" alt="x"></a></div>
 <div class="carrito-cantidad-b"><div class="agregado" id="agregado_01"><div class="input-group rounded">
 <span class="input-group-label menos" data-codtener="${pid}" data-accion="minus" data-codigo="${line}" data-existencia-super="S" data-rutacategorias="Lácteos  &gt; Leches" data-maxproductoscompra="24.00" data-codigospinner="${line}"> </span>
 <input class="input-group-field" type="text" id="cantidad_item_${pid}_fila" value="${qty}"  maxlength="2" readonly tabindex="0" step="${step === 1 ? " 1 " : step}">
@@ -177,8 +177,14 @@ interface Line {
   line: string;
 }
 
-/** The site: an anonymous cart, the most of each product it sells (by codAnonima), and products it doesn't know. */
-function site(cart: Line[] = [], { max = {}, cold = false, cookie = "", down = false }: { max?: Record<string, number>; cold?: boolean; cookie?: string; down?: boolean } = {}) {
+/**
+ * The site: an anonymous cart, the most of each product it sells per order (by codAnonima), products it doesn't
+ * know, and whether the postal code has a supermarket.
+ */
+function site(
+  cart: Line[] = [],
+  { max = {}, cold = false, cookie = "", down = false, supermarket = true }: { max?: Record<string, number>; cold?: boolean; cookie?: string; down?: boolean; supermarket?: boolean } = {},
+) {
   const calls: string[] = [];
   const steps: Record<string, number> = { "3308": 0.5 };
   const pids: Record<string, string> = { "3308": "0373000", "2270": "0313762", "1732": "2455705", "181": "1785000", own: "9999999" };
@@ -191,7 +197,8 @@ function site(cart: Line[] = [], { max = {}, cold = false, cookie = "", down = f
     if (down) return reply(500, "");
     if (url === "/carritoPreviewSuper")
       return { ok: true, status: 200, text: async () => `<div class="contenedor-carrito prueba2">${cart.map((r) => row(r.pid, r.sku, r.qty, r.step, r.line)).join("")}</div>` };
-    if (url.startsWith("https://api.laanonima.com.ar/sucursal/")) return reply(200, { super: { haySucursalSuper: true, sucursales: [{ idSucursal: "4" }] } });
+    if (url.startsWith("https://api.laanonima.com.ar/sucursal/"))
+      return reply(200, { electro: { existeSucursal: true }, super: supermarket ? { haySucursalSuper: true, sucursales: [{ idSucursal: "4" }] } : { haySucursalSuper: false, sucursales: [] } });
     const put = url.match(/^\/carrito\/super\/articulo\/(\w+)$/);
     if (put && method === "PUT") {
       // The first add to a new cart times out and adds nothing; the same call again works.
@@ -202,7 +209,10 @@ function site(cart: Line[] = [], { max = {}, cold = false, cookie = "", down = f
       const sku = put[1];
       if (!pids[sku]) return reply(200, { success: true, data: { statusCode: 500, error: { type: "SERVER_ERROR" } } });
       const { cantidad } = JSON.parse(init!.body!);
-      if (cantidad > (max[sku] ?? Infinity)) return reply(200, { success: true, data: { statusCode: 400, error: { type: "BAD_REQUEST" }, data: [] } });
+      if (cantidad > (max[sku] ?? Infinity)) {
+        const description = `Estimado/a, la cantidad máxima de compra para el artículo que ha solicitado es de ${max[sku]}. Muchas gracias.`;
+        return reply(200, { success: true, data: { statusCode: 400, error: { type: "BAD_REQUEST", description, code: 0 }, data: [] } });
+      }
       const r = cart.find((x) => x.sku === sku);
       if (r) r.qty = cantidad;
       else cart.push({ pid: pids[sku], sku, qty: cantidad, step: steps[sku] ?? 1, line: `l${++n}` });
@@ -303,15 +313,38 @@ describe("the cart, from inside the site", () => {
     expect(done).toMatchObject({ added: 1, total: 3, failed: ["Leche de coco", "Leche entera (entraron 10 de 33)"], loaded: { 1732: 1 } });
   });
 
-  it("chooses the branch of the postal code only when the person hasn't chosen one on the site", async () => {
+  it("over the most the store sells per order, the most goes in (in kg steps for a weighable)", async () => {
+    const s = site([], { max: { 2270: 24, 3308: 15 } });
+    const [done] = await s.load([item("2270", 30, "Leche"), item("3308", 40, "Tomate")]);
+    expect(s.cart()).toEqual([["2270", 24], ["3308", 15]]);
+    expect(done).toMatchObject({ added: 0, failed: ["Leche (entraron 24 de 30)", "Tomate (entraron 30 de 40)"], loaded: { 2270: 24, 3308: 30 } });
+  });
+
+  it("a product it can't name by sku is still one of the cart's others", async () => {
+    const s = site([{ pid: "7777777", sku: "", qty: 1, step: 1, line: "z" }]);
+    expect(await s.load([item("2270")])).toEqual([expect.objectContaining({ type: "done", added: 1, extra: 1 })]);
+  });
+
+  it("chooses the branch of the postal code the way the site does, unless it is the chosen one already", async () => {
     const s = site();
     await s.load([item("2270")], {}, { postalCode: "8400" });
     expect(s.branchSet).toEqual(["8400:4"]);
     expect(s.document.cookie).toContain("seleccionocp=1");
-    const chosen = site([], { cookie: "seleccionocp=1; Id-Sucursal-Super=8" });
+    const chosen = site([], { cookie: "seleccionocp=1; codigoPostal=8400; Id-Sucursal-Super=4" });
     await chosen.load([item("2270")], {}, { postalCode: "8400" });
     expect(chosen.branchSet).toEqual([]);
     expect(chosen.calls.some((c) => c.includes("/sucursal/"))).toBe(false);
+    // The postal code changed in the app since: the site follows it.
+    const moved = site([], { cookie: "seleccionocp=1; codigoPostal=8400; Id-Sucursal-Super=4" });
+    await moved.load([item("2270")], {}, { postalCode: "9410" });
+    expect(moved.branchSet).toEqual(["9410:4"]);
+  });
+
+  it("a postal code without a supermarket leaves the site's branch alone (it would clear it)", async () => {
+    const s = site([], { supermarket: false });
+    expect(await s.load([item("2270")], {}, { postalCode: "1425" })).toEqual([expect.objectContaining({ type: "done", added: 1 })]);
+    expect(s.branchSet).toEqual([]);
+    expect(s.document.cookie).not.toContain("seleccionocp");
   });
 
   it("a cart that doesn't answer is an error, not a loaded cart", async () => {
@@ -324,10 +357,24 @@ describe("the cart, from inside the site", () => {
     expect(s.calls).toEqual([]);
   });
 
-  it("opens the site on the branch of the postal code, the site's own way", () => {
-    expect(laAnonimaSite("8400").home).toBe("https://www.laanonima.com.ar/?cp=8400");
-    expect(laAnonimaSite().home).toBe("https://www.laanonima.com.ar/");
-    expect(laAnonimaSite("84; x").home).toBe("https://www.laanonima.com.ar/");
+  it("opens the site on the branch of the postal code, the site's own way, only where it has a supermarket", async () => {
+    const realFetch = global.fetch;
+    global.fetch = jest.fn(async (url: string) => {
+      const supermarket = url.endsWith("/sucursal/9410");
+      return { ok: true, status: 200, json: async () => ({ super: { haySucursalSuper: supermarket, sucursales: supermarket ? [{ idSucursal: "75" }] : [] } }) } as Response;
+    }) as unknown as typeof fetch;
+    try {
+      // Not asked yet: the plain home, and the script chooses the branch.
+      expect(laAnonimaSite("9410").home).toBe("https://www.laanonima.com.ar/");
+      await laAnonimaBranch("9410");
+      await laAnonimaBranch("7600");
+      expect(laAnonimaSite("9410").home).toBe("https://www.laanonima.com.ar/?cp=9410");
+      expect(laAnonimaSite("7600").home).toBe("https://www.laanonima.com.ar/");
+      expect(laAnonimaSite().home).toBe("https://www.laanonima.com.ar/");
+      expect(laAnonimaSite("84; x").home).toBe("https://www.laanonima.com.ar/");
+    } finally {
+      global.fetch = realFetch;
+    }
   });
 
   it("the WebView stays on the store and its account pages; nothing else takes the screen without a tap", () => {
