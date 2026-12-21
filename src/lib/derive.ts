@@ -4,6 +4,7 @@
 import { addDays, dayDate, daysBetween, isoDay, MONTH_SHORT, todayIso, WEEKDAY_NAMES, WEEKDAY_SHORT } from "./calendar";
 import type { ResolvedLine } from "./cart";
 import { catalog, ingredientsById } from "./catalog";
+import { estimatesVersion, estPrice } from "./estimates";
 import { formatArs, formatNumber } from "./format";
 import { splitByPantry, type Pantry, type PantrySplit } from "./pantry";
 import { cartTotal, estimateCart, generatePlan, householdPortions, recipeCostPerPortion } from "./planner";
@@ -145,9 +146,9 @@ const CHEAPEST_MAX = 16;
 
 /** Cost of the cheapest plan the planner can build for these answers. */
 export function cheapestPlanCost(profile: Profile): number {
-  // What the plans depend on: the household's answers, and today (weekend slots start from it). Not the store or budget.
+  // What the plans depend on: the household's answers, today (weekend slots start from it) and our price estimates. Not the store or budget.
   const p = profile;
-  const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.time, p.meals, p.days, p.leftovers, todayIso()]);
+  const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.time, p.meals, p.days, p.leftovers, todayIso(), estimatesVersion()]);
   const hit = cheapestCache.get(key);
   if (hit !== undefined) return hit;
   let min = Infinity;
@@ -220,7 +221,7 @@ export function storeCostPerPortion(recipe: Recipe, unitPrice: (ingredientId: st
   for (const ri of recipe.ingredients) {
     const ing = ingredientsById.get(ri.ingredientId);
     if (!ing) continue;
-    total += ri.qty * (unitPrice(ri.ingredientId) ?? ing.estPriceArs / ing.pack.size);
+    total += ri.qty * (unitPrice(ri.ingredientId) ?? estPrice(ing) / ing.pack.size);
   }
   return total;
 }

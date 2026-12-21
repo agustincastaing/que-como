@@ -32,7 +32,7 @@ it("doesn't fetch lines that are still being restored", async () => {
   const amount = (id: string, needed: number) => (catalog.ingredients.get(id)?.pack.unit === "u" ? Math.round(needed * 100) / 100 : Math.round(needed));
   const saved = req.lines.map((l) => [
     JSON.stringify([JSON.stringify(ctx), l.ingredientId, amount(l.ingredientId, l.needed), ""]),
-    Date.now() - 3600_000,
+    Date.now(),
     { ingredientId: l.ingredientId, needed: l.needed, status: "ok", product: { skuId: `s-${l.ingredientId}`, name: l.ingredientId, price: 100 }, qty: 1, cost: 100 },
   ]);
   // A slow read: the screen is up before the saved lines are.

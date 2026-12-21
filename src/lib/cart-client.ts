@@ -57,6 +57,17 @@ const CACHE_KEY = STORAGE_KEYS.carts;
  * is asked again (it keeps showing meanwhile, stale, also offline). Shelf prices move daily, not hourly.
  */
 export const FRESH_TTL = 8 * 3600_000;
+/** Stores reprice overnight: 06:00 in Argentina (UTC−3 all year, no daylight saving) is 09:00 UTC. */
+const REPRICE_UTC_MS = 9 * 3600_000;
+const DAY_MS = 24 * 3600_000;
+
+/** The last overnight repricing at or before `now`: 06:00 Argentina today, or yesterday's before that hour. */
+export function lastReprice(now: number): number {
+  return Math.floor((now - REPRICE_UTC_MS) / DAY_MS) * DAY_MS + REPRICE_UTC_MS;
+}
+
+/** An answer still stands: younger than FRESH_TTL and fetched after the last overnight repricing. */
+export const isFreshAt = (at: number, now: number) => now - at < FRESH_TTL && at >= lastReprice(now);
 /** A failed answer (a rejected fetch, or lines the store failed on) stands for this long; then those lines are asked again. */
 export const ERROR_RETRY_MS = 30_000;
 const MAX_LINES = 300;
@@ -126,10 +137,10 @@ function remember(map: Map<string, CachedLine>, key: string, value: CachedLine, 
 }
 
 /**
- * False once a line needs asking again: a store failure after ERROR_RETRY_MS, an answer after FRESH_TTL
- * (shelf prices move; an app kept open for days must not show Monday's). It keeps showing meanwhile.
+ * False once a line needs asking again: a store failure after ERROR_RETRY_MS, an answer after FRESH_TTL or
+ * from before this morning's repricing (shelf prices move; an app kept open for days must not show Monday's). It keeps showing meanwhile.
  */
-const isCurrent = (c: CachedLine, now: number) => now - c.at < (c.line.status === "error" ? ERROR_RETRY_MS : FRESH_TTL);
+const isCurrent = (c: CachedLine, now: number) => (c.line.status === "error" ? now - c.at < ERROR_RETRY_MS : isFreshAt(c.at, now));
 
 /** Keep what the store answered for one requested line. A store error never replaces a real answer. */
 function ingestLine(ctx: string, l: CartRequestBody["lines"][number], line: ResolvedLine, at = Date.now()) {
@@ -164,7 +175,7 @@ function liveEntry(key: string, now = Date.now()): Entry | undefined {
   const e = entries.get(key);
   if (!e || e.status === "loading") return e;
   const failed = e.status === "error" || e.data.lines.some((l) => l.status === "error");
-  return now - e.at >= (failed ? ERROR_RETRY_MS : FRESH_TTL) ? undefined : e;
+  return (failed ? now - e.at < ERROR_RETRY_MS : isFreshAt(e.at, now)) ? e : undefined;
 }
 
 /**
@@ -237,7 +248,7 @@ async function loadSavedLines() {
       const ok = parseSavedLine(entry);
       if (!ok) continue;
       const { key, ctx, id, at, line } = ok;
-      if (Date.now() - at < FRESH_TTL && !lineCache.has(key)) lineCache.set(key, { line, at });
+      if (isFreshAt(at, Date.now()) && !lineCache.has(key)) lineCache.set(key, { line, at });
       const prev = lastByIng.get(ingKey(ctx, id));
       if (!prev || prev.at < at) {
         lastByIng.set(ingKey(ctx, id), { line, at });

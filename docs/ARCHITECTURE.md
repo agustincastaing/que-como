@@ -104,7 +104,7 @@ Full design: [`PROMOS.md`](PROMOS.md).
 ## 7. Data
 
 - **Recipes** (50, everyday Argentine cooking) with servings for 1 adult, steps written with voseo, tags, times and relative cost.
-- **Ingredients** (77) with a typical pack, search terms, an estimated price calibrated against Carrefour (see `src/data/PRICES.md`) and shelf life.
+- **Ingredients** (77) with a typical pack, search terms, an estimated price calibrated against Carrefour (see `src/data/PRICES.md`; the app prefers the weekly estimates feed the Pi publishes, `src/lib/estimates.ts`) and shelf life.
 - **Photos**: 50 photos under the Pexels License, with author and source in `image-credits.json`.
 
 ## 8. Risks and open decisions

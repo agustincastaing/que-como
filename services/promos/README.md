@@ -6,6 +6,7 @@ Arma el feed público de promos que lee la app (`src/lib/promos/types.ts` es el 
 
 - Feed: <https://keepet-pi.taile52de6.ts.net:10000/promos/v1.json>
 - Logos: `https://keepet-pi.taile52de6.ts.net:10000/logos/<id>.png` (128 px) y `<id>@2x.png` (256 px)
+- Estimados de precios (semanal): <https://keepet-pi.taile52de6.ts.net:10000/estimates/v1.json>, ver «Salud de súpers»
 - Salud de la última corrida (`promos/status.json`) y feeds anteriores (`promos/archive/YYYY-MM-DDTHH.json`, hora de Argentina, los últimos 30): **no se sirven por la web** (nginx responde 404); se leen por ssh, ver «Logs y salud».
 
 Diseño y razones: [`docs/PROMOS.md`](../../docs/PROMOS.md).
@@ -77,12 +78,15 @@ En la Pi (`ssh pi`), todo vive en `~/apps/que-como-datos/`:
 ```
 deploy/      docker-compose.yml (web = nginx con imagen fijada por digest, pipeline = perfil "jobs"), nginx/default.conf (se monta el directorio, no el archivo)
 pipeline/    contexto de build (las rutas del repo que necesita la imagen)
-public/      lo que sirve nginx: promos/ y logos/
-state/       last-good/<fuente>.json, health.json, extract-cache/, runs.log
-secrets/     anthropic-key (modo 600)
+public/      lo que sirve nginx: promos/, logos/ y estimates/ (health/ da 404)
+state/       last-good/<fuente>.json, health.json, extract-cache/, runs.log, health/, estimates/archive/
+secrets/     anthropic-key, t3-webhook (modo 600)
 ```
 
-Horarios (`que-como-promos.timer`, hora argentina): 9:00 y 21:00 todos los días, y cada 3 h del 1 al 3 de cada mes. `Persistent=true`: si la Pi estaba apagada, corre al prender.
+Horarios (hora argentina, `Persistent=true`: si la Pi estaba apagada, corre al prender):
+
+- `que-como-promos.timer`: 9:00 y 21:00 todos los días, y cada 3 h del 1 al 3 de cada mes.
+- `que-como-salud.timer`: 7:30 todos los días. `que-como-estimados.timer`: lunes 6:00 (ver «Salud de súpers»).
 
 ## Logs y salud
 
@@ -94,10 +98,81 @@ ssh pi 'tail -5 ~/apps/que-como-datos/state/runs.log'                    # una l
 ssh pi 'cat ~/apps/que-como-datos/public/promos/status.json' | jq '{ok, generatedAt, alerts, diff, sources: [.sources[] | {id, ok, count, error}]}'
 ```
 
+## Salud de súpers
+
+La app no tiene servidor de precios: cada teléfono le pregunta a los súpers en vivo (`src/lib/stores/`). Si un súper cambia su API, la app se entera por las quejas. Para eso, en la Pi y con el mismo código de la app (`resolveCart` y los adaptadores, vía `scripts/lib/app.mjs`, como `scripts/calibrate-prices.mjs`):
+
+- **Salud** (`que-como-salud.timer`, todos los días 7:30 AR): en cada súper de `STORES` busca seis básicos (leche, arroz, huevos, fideos, harina, puré de tomate); las líneas que fallan se piden de nuevo a los 20 s.
+- **Estimados** (`que-como-estimados.timer`, lunes 6:00 AR): todo el catálogo en un súper por empresa (Coto, Carrefour, Día, Jumbo, ChangoMás), mediana por paquete del catálogo, y publica `estimates/v1.json`. También corre la salud.
+
+Mismo contenedor que el pipeline (`que-como-promos:latest`), servicio `salud` del compose con `node src/salud/run.mjs`. Reglas en `src/salud/check.ts` (con tests en `test/salud.test.ts`).
+
+### Cuándo un súper está roto
+
+| `problem` | Qué pasó (después del reintento) | Dónde mirar primero |
+|---|---|---|
+| `requests-fail` | La mayoría de las búsquedas falló (HTTP, timeout, bloqueo). `sample` trae el mensaje de una búsqueda directa. | `src/lib/stores/vtex.ts` o `coto.ts`: endpoint, parámetros, headers. Probar con `node scripts/probe-stores.mjs "leche" --stores <id>`. |
+| `not-found` | La mayoría volvió sin producto. | El parseo de la respuesta (`vtex.ts`/`coto.ts`) o el matching (`stores/match.ts`). |
+| `zero-price` | Algún precio es 0 o no es un número. | El parseo del precio en el adaptador. |
+| `absurd-price` | Dos o más precios (o la mayoría) fuera de 0,2×–5× del estimado. | Unidades y contenido (`unitsFor`, `content`) o un cambio de precio por unidad/kg. |
+
+Un precio raro suelto o una línea sin producto no rompen el súper: quedan en `status.json → stores[].lines`.
+
+### Leer el resultado
+
+```bash
+ssh pi 'tail -5 ~/apps/que-como-datos/state/health/runs.log'           # una línea por corrida
+ssh pi 'journalctl -u que-como-salud -n 40 -o cat'                      # la última salud (una línea por súper)
+ssh pi 'journalctl -u que-como-estimados -n 120 -o cat'                 # los últimos estimados, con cada cambio
+ssh pi 'cat ~/apps/que-como-datos/public/health/status.json' | jq '{day, ok, alert, estimatesInUse, stores: [.stores[] | {id, ok, problem, sample}]}'
+ssh pi 'cat ~/apps/que-como-datos/public/health/status.json' | jq '.stores[] | select(.id=="coto") | .lines'   # detalle de un súper
+ssh pi 'cat ~/apps/que-como-datos/public/health/status.json' | jq '.estimates | {published, problem, moved, clamped, medianMovePct, perStore, failed}'
+```
+
+`status.json` (no se sirve por la web, nginx da 404 en `/health/`):
+
+- `ok`: nada roto. `day`: el día argentino de la corrida. `estimatesInUse`: el `generatedAt` del feed de estimados contra el que se comparan los precios (o `ingredients.json`).
+- `stores[]`: `{id, ok, problem, sample, errored, notFound, lines[]}`; cada línea con `status`, `product`, `packPrice` (un paquete del catálogo), `estimate` y `ratio`.
+- `estimates`: `null` si esa corrida no calculó estimados; si no, `{published, problem, perStore, moved, clamped, medianMovePct, failed[], changes[]}`.
+- `alert`: `{sent, detail}` (el HTTP del webhook, «ya se avisó hoy» o «nada roto»).
+
+Correr a mano (no vuelve a avisar si ya se avisó ese día):
+
+```bash
+ssh pi 'cd ~/apps/que-como-datos/deploy && docker compose run --rm --no-TTY salud'               # salud
+ssh pi 'cd ~/apps/que-como-datos/deploy && docker compose run --rm --no-TTY salud --estimates'   # estimados + salud
+ssh pi 'cd ~/apps/que-como-datos/deploy && docker compose run --rm --no-TTY salud --no-alert --stores coto,dia'
+node services/promos/src/salud/run.mjs --stores dia --no-alert   # local, escribe en .local/
+```
+
+### La alerta
+
+Si algo está roto, un POST JSON al webhook de `secrets/t3-webhook` (una tarea programada de T3 que abre un hilo para arreglarlo):
+
+```json
+{"day": "2026-12-21", "stores": [{"id": "coto", "problem": "requests-fail", "sample": "6 de 6 búsquedas fallaron (…): HTTP 403"}], "estimates": null}
+```
+
+`estimates` es `null` o el motivo por el que el feed de estimados no se publicó. Una sola alerta por día (`state/health/alert.json`), y solo mientras algo siga roto: un súper roto varios días seguidos avisa cada día. La URL no se imprime nunca. Probar el cableado sin disparar un arreglo: `services/promos/deploy.sh --test-webhook` (manda `{"day":"test","test":true}`; el receptor contesta «webhook ok»). Para cambiar la URL: `ssh pi 'umask 077; cat > ~/apps/que-como-datos/secrets/t3-webhook' < archivo`.
+
+### Estimados semanales
+
+`estPriceArs` en `src/data/ingredients.json` es lo que la app muestra antes de que conteste un súper (o cuando falla), y solo cambia con un OTA. Con la inflación queda viejo, así que la app baja `estimates/v1.json` (`src/lib/estimates-feed.ts`: al abrir y cada 24 h, con `If-None-Match`) y usa esos valores; lo que falte o no pase el control usa el de `ingredients.json`.
+
+```json
+{"schema": 1, "generatedAt": "2026-12-21T09:00:00.000Z", "basis": {…}, "prices": {"arroz": 1490, "leche": 1920, …}}
+```
+
+- `prices`: ARS por un paquete del catálogo (`pack`), todos los ingredientes.
+- Por ingrediente: mediana de los súpers que lo tienen, sin contar muestras fuera de 0,2×–5× del valor anterior. Hacen falta 2 súpers; si no, queda el anterior.
+- Cada semana un valor se mueve como mucho ±35 % contra el publicado antes (contra `ingredients.json` la primera vez), y nunca sale de 0,2×–5× de `ingredients.json` (la app descarta lo que quede afuera).
+- Si más del 30 % de los ingredientes no tiene dato, no se publica (queda el anterior) y va en la alerta.
+- Se escribe atómico; los anteriores quedan en `state/estimates/archive/` (12). Volver a uno: `cp` del archivo a `public/estimates/v1.json.tmp` y `mv` a `v1.json` (con `sudo systemctl stop que-como-estimados.timer` antes, si hace falta que no lo pise). Para que la app vuelva a `ingredients.json`, publicar uno con `"prices": {}` y un `generatedAt` nuevo: un 404 no alcanza, el teléfono se queda con el último que bajó.
+
 ## Web (nginx) e imágenes
 
 - `deploy.sh` valida la config con `nginx -t` en un contenedor descartable y, si el compose no recreó el contenedor, le hace `nginx -s reload`: un cambio en `deploy/nginx/default.conf` se aplica solo, sin cortes.
-- Solo se sirven `promos/v1.json` y `logos/`. `status.json` y `archive/` dan 404 a propósito. Todas las respuestas llevan `X-Content-Type-Options: nosniff` (ojo: un `add_header` dentro de un `location` reemplaza a los del `server`, hay que repetirlos).
+- Solo se sirven `promos/v1.json`, `estimates/v1.json` y `logos/`. `promos/status.json`, `promos/archive/` y `health/` dan 404 a propósito. Todas las respuestas llevan `X-Content-Type-Options: nosniff` (ojo: un `add_header` dentro de un `location` reemplaza a los del `server`, hay que repetirlos).
 - `nginx` y `node` están fijados por versión y digest (índice multi-arch) en `deploy/docker-compose.yml` y `Dockerfile`; por eso el build ya no usa `--pull`. Para subir de versión: `docker buildx imagetools inspect nginx:<versión>-alpine` (o `node:<versión>-alpine`), cambiar versión y digest en un PR y desplegar.
 
 ## La clave de Anthropic

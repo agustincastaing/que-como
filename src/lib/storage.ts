@@ -30,6 +30,8 @@ export const STORAGE_KEYS = {
   chosenProducts: "que-como:chosen-products",
   /** The last promos feed downloaded. */
   promosFeed: "que-como:promos:feed",
+  /** The last weekly estimates feed downloaded (estimates-feed.ts). */
+  estimates: "que-como:estimates",
   /** Reported promos, dismissed cards and the promo reminder. */
   promosLocal: "que-como:promos:local",
   /** Coto opens without the saved login (set by wipeAll after removing the rest: coto-session.ts). */

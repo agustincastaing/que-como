@@ -4,6 +4,7 @@
 // person's own device; a few guards keep one cart from hammering a store.
 
 import { ingredientsById } from "./catalog";
+import { estPrice } from "./estimates";
 import { isCencosud } from "./stores/cencosud";
 import { isRestoredOnly, isStoreId, productBySku, refreshProduct, searchStore } from "./stores";
 import { rankProducts, unitsFor } from "./stores/match";
@@ -71,8 +72,8 @@ export function estimateLineCost(ingredientId: string, needed: number): number |
   const ing = ingredientsById.get(ingredientId);
   if (!ing) return undefined;
   return ing.soldByWeight && ing.pack.unit === "g"
-    ? Math.round((Math.ceil(needed / 100) * 100 * ing.estPriceArs) / ing.pack.size)
-    : Math.round(Math.max(1, Math.ceil(needed / ing.pack.size - 0.05)) * ing.estPriceArs);
+    ? Math.round((Math.ceil(needed / 100) * 100 * estPrice(ing)) / ing.pack.size)
+    : Math.round(Math.max(1, Math.ceil(needed / ing.pack.size - 0.05)) * estPrice(ing));
 }
 
 export async function resolveCart(input: CartRequest, { onLine, concurrency = 6, cancelled }: ResolveOptions = {}): Promise<CartResponse> {

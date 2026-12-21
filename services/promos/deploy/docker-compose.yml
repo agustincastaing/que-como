@@ -1,4 +1,4 @@
-# Qué Como: datos públicos (promos bancarias + logos), solo lectura.
+# Qué Como: datos públicos (promos bancarias + logos + estimados de precios), solo lectura.
 # Público vía Tailscale Funnel: https://keepet-pi.taile52de6.ts.net:10000 -> 127.0.0.1:8095
 # Copia en el repo: services/promos/deploy/docker-compose.yml (deploy.sh la sincroniza).
 name: que-como-datos
@@ -33,4 +33,23 @@ services:
       - ../state:/data/state
       # La clave de Anthropic va en ../secrets/anthropic-key (modo 600). Si no está,
       # el pipeline corre igual, sin extracción de legales.
+      - ../secrets:/run/secrets:ro
+
+  # Salud de súpers (todos los días) y estimados (los lunes, con --estimates): misma imagen,
+  # otro entrypoint. `docker compose run --rm salud [--estimates]` (timers que-como-salud y
+  # que-como-estimados). El webhook de alertas va en ../secrets/t3-webhook (modo 600).
+  salud:
+    profiles: ["jobs"]
+    image: que-como-promos:latest
+    entrypoint: ["node", "/app/services/promos/src/salud/run.mjs"]
+    user: "1000:1000"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    volumes:
+      - ../public:/data/public
+      - ../state:/data/state
       - ../secrets:/run/secrets:ro
