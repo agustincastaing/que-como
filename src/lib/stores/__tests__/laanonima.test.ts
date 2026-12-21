@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { buildLaAnonimaInjection, laAnonimaSite, parseBranch, parseLaAnonimaSearch, searchLaAnonima } from "../laanonima";
+import { buildLaAnonimaInjection, laAnonimaBranch, laAnonimaSite, parseBranch, parseLaAnonimaSearch, searchLaAnonima } from "../laanonima";
 import type { StoreCartItem } from "../site";
 import { isPrice } from "../util";
 
@@ -96,35 +96,58 @@ describe("branch", () => {
 describe("searchLaAnonima", () => {
   const realFetch = global.fetch;
   let calls: { url: string; init: RequestInit }[] = [];
+  const ok = (body: Partial<Response>) => ({ ok: true, status: 200, headers: new Headers(), ...body }) as Response;
   beforeEach(() => {
     calls = [];
     global.fetch = jest.fn(async (url: string, init: RequestInit) => {
       calls.push({ url, init });
-      if (url.startsWith("https://api.laanonima.com.ar/sucursal/8400"))
-        return { ok: true, status: 200, json: async () => ({ super: { haySucursalSuper: true, sucursales: [{ idSucursal: "4", soloInformatica: false }] } }) } as Response;
-      if (url.startsWith("https://api.laanonima.com.ar/sucursal/")) return { ok: true, status: 200, json: async () => ({ super: { haySucursalSuper: false, sucursales: [] } }) } as Response;
-      return { ok: true, status: 200, text: async () => page("tomate") } as Response;
+      if (url.endsWith("/sucursal/8400")) return ok({ json: async () => ({ super: { haySucursalSuper: true, sucursales: [{ idSucursal: "4", soloInformatica: false }] } }) });
+      if (url.endsWith("/sucursal/9999")) return { ok: false, status: 503, statusText: "Service Unavailable" } as Response;
+      if (url.includes("/sucursal/")) return ok({ json: async () => ({ super: { haySucursalSuper: false, sucursales: [] } }) });
+      // A term that names a category answers with that category's page, like «leche».
+      if (url.endsWith("/buscar/leche")) return { ok: false, status: 302, statusText: "Found", headers: new Headers({ location: "/leches/n3_722/" }) } as Response;
+      if (url.endsWith("/buscar/afuera")) return { ok: false, status: 302, statusText: "Found", headers: new Headers({ location: "https://evil.example/" }) } as Response;
+      return ok({ text: async () => page("tomate") });
     }) as unknown as typeof fetch;
   });
   afterEach(() => {
     global.fetch = realFetch;
   });
 
+  const cookieOf = (c: { init: RequestInit }) => (c.init.headers as Record<string, string>).Cookie;
+
   it("asks for the branch of the postal code, with its own cookies and never the phone's", async () => {
     const ps = await searchLaAnonima("tomate perita", { postalCode: "8400", limit: 3 });
     expect(ps.map((p) => p.skuId)).toEqual(["3308", "25228", "3694"]);
     const search = calls.find((c) => c.url.includes("/buscar/"))!;
     expect(search.url).toBe("https://www.laanonima.com.ar/buscar/tomate%20perita");
-    expect(search.init.credentials).toBe("omit");
-    expect((search.init.headers as Record<string, string>).Cookie).toBe("Id-Sucursal-Super=4; codigoPostal=8400; seleccionocp=1");
+    expect(search.init).toMatchObject({ credentials: "omit", redirect: "manual" });
+    expect(cookieOf(search)).toBe("Id-Sucursal-Super=4; codigoPostal=8400; seleccionocp=1");
+  });
+
+  it("follows the site's redirect to a category page by hand, with the branch along; never off the site", async () => {
+    await searchLaAnonima("leche", { postalCode: "8400" });
+    const pages = calls.filter((c) => c.url.startsWith("https://www.laanonima.com.ar/"));
+    expect(pages.map((c) => c.url)).toEqual(["https://www.laanonima.com.ar/buscar/leche", "https://www.laanonima.com.ar/leches/n3_722/"]);
+    expect(pages.map(cookieOf)).toEqual(["Id-Sucursal-Super=4; codigoPostal=8400; seleccionocp=1", "Id-Sucursal-Super=4; codigoPostal=8400; seleccionocp=1"]);
+    await expect(searchLaAnonima("afuera")).rejects.toThrow("off the site");
+    expect(calls.some((c) => c.url.startsWith("https://evil.example"))).toBe(false);
   });
 
   it("without a branch there, or without a postal code, the site's default prices", async () => {
+    expect(await laAnonimaBranch("1425")).toBeNull();
     await searchLaAnonima("tomate", { postalCode: "1425" });
     await searchLaAnonima("tomate");
     const searches = calls.filter((c) => c.url.includes("/buscar/"));
     expect(searches).toHaveLength(2);
-    for (const s of searches) expect((s.init.headers as Record<string, string>).Cookie).toBeUndefined();
+    for (const s of searches) expect(cookieOf(s)).toBeUndefined();
+  });
+
+  it("a branch lookup that fails fails the search (not cached at default prices), and isn't asked again for a while", async () => {
+    await expect(searchLaAnonima("tomate", { postalCode: "9999" })).rejects.toThrow("503");
+    await expect(searchLaAnonima("cebolla", { postalCode: "9999" })).rejects.toThrow("503");
+    expect(calls.filter((c) => c.url.includes("/sucursal/9999"))).toHaveLength(1);
+    expect(calls.some((c) => c.url.includes("/buscar/"))).toBe(false);
   });
 
   it("only letters, digits and spaces reach the site, like its own search box", async () => {
@@ -299,6 +322,12 @@ describe("the cart, from inside the site", () => {
     const s = site();
     expect(await s.load([item("2270")], {}, { hostname: "www.laanonima.com.ar.evil.example" })).toEqual([{ qc: "r1", type: "wrong-host" }]);
     expect(s.calls).toEqual([]);
+  });
+
+  it("opens the site on the branch of the postal code, the site's own way", () => {
+    expect(laAnonimaSite("8400").home).toBe("https://www.laanonima.com.ar/?cp=8400");
+    expect(laAnonimaSite().home).toBe("https://www.laanonima.com.ar/");
+    expect(laAnonimaSite("84; x").home).toBe("https://www.laanonima.com.ar/");
   });
 
   it("the WebView stays on the store and its account pages; nothing else takes the screen without a tap", () => {

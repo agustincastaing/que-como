@@ -74,8 +74,8 @@ Found 2026-12-21. It has no JSON search: the app reads the site's own results pa
 | | |
 |---|---|
 | Host | `www.laanonima.com.ar` (search, product pages and cart), `api.laanonima.com.ar` (branch lookup) |
-| Search | `GET /buscar/<term>`: ~1 MB of HTML, ~80 KB gzipped, 24 products. A term that names a category redirects to that category's page, which the same parser reads. The term keeps only letters, digits and spaces, like the site's search box. |
-| Branch | `GET https://api.laanonima.com.ar/sucursal/<cp>`: the first of `super.sucursales` that isn't `soloInformatica`, the site's own pick. Its `idSucursal` goes to the search as the cookie `Id-Sucursal-Super` (with `credentials: "omit"`, so the phone's cookie jar is neither read nor written). No branch for the postal code, or no postal code: the site's default prices. |
+| Search | `GET /buscar/<term>`: ~1 MB of HTML, ~80 KB gzipped, 24 products. A term that names a category redirects to that category's page, which the same parser reads; the app follows that redirect itself (`redirect: "manual"`), so the branch cookie goes along. The term keeps only letters, digits and spaces, like the site's search box. |
+| Branch | `GET https://api.laanonima.com.ar/sucursal/<cp>`: the first of `super.sucursales` that isn't `soloInformatica`, the site's own pick. Its `idSucursal` goes to the search as the cookie `Id-Sucursal-Super` (with `credentials: "omit"`, so the phone's cookie jar is neither read nor written). No branch for the postal code, or no postal code: the site's default prices, and the onboarding says it doesn't sell online there. A lookup that fails fails the search, so default prices are never cached as the branch's. |
 | Product | The attributes of each product's «Agregar al Carrito» button: `data-cod-anonima` (the cart id, our `skuId`), `data-idarticulo`, `data-nombre`, `data-marca`, `data-precio`, `data-precio_anterior`, `data-step`, `data-rutacategorias`, `data-existencia-super` |
 | Stock | `data-stock` of the branch, on the amount buttons |
 
@@ -119,7 +119,7 @@ The person pays with «Comprar ahora», which asks for their account. **Not yet 
 
 No cart link either, but an anonymous cart on `www` (cookie `cart-token-super`). The app opens the site in the web view and a native button injects the load (`buildLaAnonimaInjection` in `laanonima.ts`), with the same contract as Cencosud's:
 
-1. If the person hasn't chosen a branch on the site yet (`seleccionocp`), the branch for their postal code is chosen with the site's own `persistirRespuestaCodigoPostal`, so the cart is priced where the app priced it.
+1. The site opens at `/?cp=<cp>`, its own link for a branch: it sets the branch of the person's postal code before anything else, so the cart is priced where the app priced it, and a first visit skips the postal-code popup and the default branch. If no branch counts as chosen yet (`seleccionocp`), the script chooses it with the site's own `persistirRespuestaCodigoPostal`.
 2. `GET /carritoPreviewSuper`, the HTML the site's cart page refreshes itself with, for what is already there.
 3. `PUT /carrito/super/articulo/<codAnonima>` with `{"cantidad": <units or kg>, "disponibleYa": 0}` sets an amount; it is only sent to raise one, or to bring down one still at what a previous load put in. The first add to a new cart answers 503 and adds nothing; every call is retried on a 5xx.
 4. `DELETE /carrito/eliminarArticuloSuper/<line>` takes out what a previous load put in and the list no longer has, while it is still at that amount.

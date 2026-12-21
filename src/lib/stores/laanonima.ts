@@ -13,12 +13,14 @@
 
 import type { SearchOptions, StoreProduct } from "./types";
 import { hostOf, MAX_NAME, siteNavigation, type StoreCartItem, type StoreSite } from "./site";
-import { getJson, getText, idOf, isPrice, parseContent, round2, storeUrl, textOf, TtlCache, unitPriceFrom } from "./util";
+import { getJson, getPage, idOf, isPrice, parseContent, round2, storeUrl, textOf, TtlCache, unitPriceFrom } from "./util";
 import { isRecord } from "../guards";
 
 export const LA_ANONIMA_HOST = "www.laanonima.com.ar";
 const API_HOST = "api.laanonima.com.ar";
 const HOME = `https://${LA_ANONIMA_HOST}/`;
+/** A search goes through one redirect at most today (term → category page). */
+const MAX_REDIRECTS = 3;
 
 // ---------------------------------------------------------------------------
 // Branch
@@ -31,8 +33,8 @@ export interface LaAnonimaBranch {
 }
 
 const branchCache = new TtlCache<LaAnonimaBranch | null>(24 * 3600_000);
-/** Like VTEX's region lookup (vtex.ts): a failed call is retried after a few minutes, not cached for the day. */
-const branchFailed = new TtlCache<true>(5 * 60_000);
+/** A failed lookup is asked again after a few minutes; until then every search for that postal code fails fast. */
+const branchFailed = new TtlCache<Error>(5 * 60_000);
 
 /** The branch the site picks for a postal code: its first that isn't electronics-only. Null when the answer has none. */
 export function parseBranch(json: unknown): LaAnonimaBranch | null {
@@ -45,20 +47,23 @@ export function parseBranch(json: unknown): LaAnonimaBranch | null {
 }
 
 /**
- * The supermarket branch for a postal code; null when La Anónima has none there (or the lookup failed: the
- * search then goes out with the default prices, and the lookup is tried again later).
+ * The supermarket branch for a postal code; null when La Anónima doesn't sell online there. Throws when the
+ * lookup fails: a search priced at the default branch would be cached for hours (stores/index.ts) as if it
+ * were the person's, so it fails instead, and the cart asks again soon (cart-client.ts).
  */
 export async function laAnonimaBranch(postalCode: string): Promise<LaAnonimaBranch | null> {
   const cached = branchCache.get(postalCode);
   if (cached !== undefined) return cached;
-  if (branchFailed.get(postalCode)) return null;
+  const failed = branchFailed.get(postalCode);
+  if (failed) throw failed;
   try {
     const branch = parseBranch(await getJson(`https://${API_HOST}/sucursal/${encodeURIComponent(postalCode)}`));
     branchCache.set(postalCode, branch);
     return branch;
-  } catch {
-    branchFailed.set(postalCode, true);
-    return null;
+  } catch (err) {
+    const error = err instanceof Error ? err : new Error(String(err));
+    branchFailed.set(postalCode, error);
+    throw error;
   }
 }
 
@@ -74,8 +79,23 @@ export async function searchLaAnonima(query: string, opts: SearchOptions = {}): 
   // The site only searches letters, digits and spaces (cabecera_externa.js); "dulce de leche" stays as it is.
   const term = query.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!term) return [];
-  const html = await getText(`${HOME}buscar/${encodeURIComponent(term)}`, { headers, credentials: "omit" });
+  const html = await resultsPage(`${HOME}buscar/${encodeURIComponent(term)}`, headers);
   return parseLaAnonimaSearch(html).slice(0, opts.limit ?? 8);
+}
+
+/**
+ * The results page, following its redirects by hand: a term that names a category («leche») answers 302 to
+ * that category's page, and the branch cookie must go along. Only https pages on the site are followed.
+ */
+async function resultsPage(url: string, headers: Record<string, string>): Promise<string> {
+  for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
+    const page = await getPage(url, { headers, credentials: "omit" });
+    if (page.status < 300) return page.body;
+    const next = storeUrl(page.location, LA_ANONIMA_HOST);
+    if (!next) throw new Error(`laanonima: redirect off the site <- ${url}`);
+    url = next;
+  }
+  throw new Error(`laanonima: too many redirects <- ${url}`);
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
@@ -206,9 +226,9 @@ function productFrom(block: string): StoreProduct | null {
  * raised to the amount asked, never lowered; what an earlier load put in (`before`, cart units per sku) and the list
  * now wants less of, or not at all, is brought down or taken out, only while it is still at the amount we put.
  *
- * `postalCode`: when the person hasn't chosen a branch on the site yet, the one for their postal code is chosen the
- * way the site does it (its own persistirRespuestaCodigoPostal), so the cart is priced where the app priced it. A
- * branch they chose on the site stays.
+ * `postalCode`: the site opens with its branch already set (laAnonimaSite). If the site still counts no branch as
+ * chosen (`seleccionocp`), the script chooses that one the way the site does (its own
+ * persistirRespuestaCodigoPostal), so the cart is priced where the app priced it.
  *
  * The cart is read from /carritoPreviewSuper, the HTML the site's own cart page refreshes itself with: a row per
  * product with its amount (kg for weighables), its step and its cart line. The row names the codAnonima (our sku)
@@ -290,7 +310,7 @@ export function buildLaAnonimaInjection(items: StoreCartItem[], runId: string, b
   }
   function accepted(j) { return !!(j && j.success && j.data && (j.data.statusCode === 200 || j.data.statusCode === 201)); }
 
-  // The branch of the person's postal code, chosen the way the site does it, unless they chose one there.
+  // The branch of the person's postal code, chosen the way the site does it, when none counts as chosen yet.
   async function chooseBranch() {
     if (!CP || cookie('seleccionocp') === '1' || typeof persistirRespuestaCodigoPostal !== 'function') return;
     try {
@@ -337,13 +357,20 @@ export function buildLaAnonimaInjection(items: StoreCartItem[], runId: string, b
 true;`;
 }
 
+/**
+ * `postalCode`: the site opens at `/?cp=<cp>`, its own link for a branch (cabecera_externa.js,
+ * aplicarCodigoPostalDesdeUrl): it sets the branch of that postal code before anything else, so the cart is
+ * priced where the app priced it, and a first visit skips the postal-code popup and the default branch it would
+ * otherwise set (and reload for) under a load in progress.
+ */
 export function laAnonimaSite(postalCode?: string): StoreSite {
-  // micuenta: the login and the account, where «Pagar Carrito» sends someone without a session.
-  const hosts = [LA_ANONIMA_HOST, "laanonima.com.ar", API_HOST, "micuenta.laanonima.com.ar"];
+  const cp = postalCode && /^\d{4}$/.test(postalCode) ? postalCode : null;
+  // micuenta: the login and the account. super: the person's orders.
+  const hosts = [LA_ANONIMA_HOST, "laanonima.com.ar", API_HOST, "micuenta.laanonima.com.ar", "super.laanonima.com.ar"];
   return {
     id: "laanonima",
     short: "La Anónima",
-    home: HOME,
+    home: cp ? `${HOME}?cp=${cp}` : HOME,
     host: LA_ANONIMA_HOST,
     needsLogin: false,
     repeatAdds: false,

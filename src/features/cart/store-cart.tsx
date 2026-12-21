@@ -43,6 +43,15 @@ export function storeCartResult(items: readonly StoreCartItem[], tried: number, 
   return { added, failed, pending: remaining.map((i) => i.name), remaining };
 }
 
+/**
+ * What the last finished load put in, for a run that starts at item `base`: the run takes out what it doesn't list,
+ * so the items of this same list already tried (before `base`) leave it, or resuming would take them out.
+ */
+export function sentBefore(sent: Readonly<Record<string, number>>, items: readonly StoreCartItem[], base: number): Record<string, number> {
+  const tried = new Set(items.slice(0, Math.max(base, 0)).map((i) => i.skuId));
+  return Object.fromEntries(Object.entries(sent).filter(([sku]) => !tried.has(sku)));
+}
+
 interface Props {
   open: boolean;
   onClose: (result: StoreCartResult) => void;
@@ -188,7 +197,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     run.current = { base, done: 0, added: 0, failed: [] };
     setPhase({ kind: "running", done: 0 });
     armWatchdog();
-    web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentAmounts(site.id)));
+    web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentBefore(sentAmounts(site.id), items, base)));
   };
 
   /** The whole list once more, for a store where that only sets the amounts again (the login may have left the cart empty). */
