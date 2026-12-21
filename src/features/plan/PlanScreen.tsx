@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ChevronDown, Info, SlidersHorizontal } from "@/components/ui/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle } from "react-native-reanimated";
 import { Joined, JOIN_GAP, Button, DishPhoto, Doodle, IconButton, landHaptic, Screen, T, Tag, Tappable, tapHaptic, useSelect } from "@/components/ui";
 import { recipesById } from "@/lib/catalog";
 import { dayDate, isoDay } from "@/lib/calendar";
@@ -23,6 +23,7 @@ import { HIT, makeStyles, radius, softLayout, useColors } from "@/theme";
 import { afterSheet, planNextWeek, repeatWeek, startsPhrase } from "./actions";
 import { planFor } from "@/features/onboarding/draft";
 import { AdjustSheet } from "./AdjustSheet";
+import { useFlight } from "@/features/table/flight";
 import { FeaturedMeal, MealRow, PortionCost, setDown, Viewport } from "./meals";
 import { EmptyPlan, NoRecipesPlan, PlanSkeleton } from "./states";
 import { ShoppingDayHint } from "@/features/promos/ShoppingDayHint";
@@ -40,6 +41,8 @@ const POP_MS = 400;
 /** A new week is served: its first days set down 60 ms apart (DESIGN.md › Motion); the rest are simply there. */
 const SERVE_STAGGER_MS = 60;
 const SERVE_MAX = 5;
+/** Coming from the table each day's words appear as its plate lands: only a fade, so its photo is already where it will be. */
+const FLIGHT_IN = Array.from({ length: SERVE_MAX }, (_, i) => FadeIn.delay(420 + i * 130).duration(300).reduceMotion(ReduceMotion.System));
 const SERVE_IN = Array.from({ length: SERVE_MAX }, (_, i) => setDown(12, i * SERVE_STAGGER_MS));
 
 /**
@@ -162,6 +165,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   // Day sections are keyed by plan: a new week mounts fresh ones, so their set-down (an entering
   // animation, played once on mount) needs no pending state, and nothing replays on re-render.
   const served = useServedWeek(plan.id);
+  const flying = !!useFlight();
   // The days already eaten (kept by a rebuilt week) don't arrive again.
   const servedDays = served ? [...new Set(plan.meals.map((m) => m.day))].filter((d) => d >= tIdx).slice(0, SERVE_MAX) : [];
 
@@ -282,7 +286,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
               const date = planDate(plan, day);
               const isToday = day === tIdx;
               const order = servedDays.indexOf(day);
-              const entering = order >= 0 ? SERVE_IN[order] : undefined;
+              const entering = order >= 0 ? (flying ? FLIGHT_IN : SERVE_IN)[order] : undefined;
               return (
                 <Day key={`${plan.id}:${day}`} date={date} isToday={isToday} entering={entering}>
                   {meals.map((m) => {

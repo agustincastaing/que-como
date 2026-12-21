@@ -5,12 +5,12 @@ import { Store } from "@/components/ui/icons";
 import { useEffect, useMemo, useRef } from "react";
 import { type TextInputInstance, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { Joined, JOIN_GAP, OptionCard, T, TextField } from "@/components/ui";
-import { STORE_LIST } from "@/lib/store-meta";
+import { OptionTile, T, TextField } from "@/components/ui";
+import { shortStoreName, STORE_LIST } from "@/lib/store-meta";
 import { NO_LA_ANONIMA_ONLINE, useLaAnonimaReach } from "@/lib/use-la-anonima";
 import { dayRange } from "@/lib/calendar";
 import { PROMO_STEP_DAYS, promoSummary } from "@/lib/promos/engine";
-import { storePromoLine } from "@/lib/promos/copy";
+import { storePromoLine, storePromoTile } from "@/lib/promos/copy";
 import { freshness } from "@/lib/promos/feed-schema";
 import { issuerMap, usePromoFeed } from "@/lib/promos/feed";
 import { usePromoLocal } from "@/lib/promos/local";
@@ -26,6 +26,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
   const stores = STORE_LIST;
   const input = useRef<TextInputInstance>(null);
   const promoLine = useStorePromoLine(d, today, now);
+  const picked = promoLine(d.store);
   // La Anónima prices by branch: there the postal code isn't optional (step-defs.tsx asks for it).
   const cpHint = d.store === "laanonima" ? "Para los precios de tu sucursal." : "Opcional, para precios de tu zona.";
   // Said as soon as it's known; «Continuar» is held back for it too (step-defs.tsx).
@@ -38,39 +39,26 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
 
   return (
     <View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.gap10}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.grid}>
         {stores.map((st) => {
           const line = promoLine(st.id);
           return (
-            <OptionCard
+            <OptionTile
               key={st.id}
               selected={d.store === st.id}
               onPress={() => set({ store: st.id })}
-              label={st.name}
+              label={shortStoreName(st.name)}
               icon={<StoreMark store={st.id} />}
               a11yHelper={line?.text}
               helper={
                 line ? (
-                  // The promo on its line; its minimum, condition and «y N más» under it as pieces, so no «·» hangs when they wrap.
                   <View style={s.marginTop2}>
-                    <T v="label" weight="semibold" tone="albahaca">
-                      {line.promo}
+                    <T v="meta" weight="semibold" tone="albahaca">
+                      {line.benefit}
                     </T>
-                    {!!line.rest && (
-                      <View style={s.rest}>
-                        {line.rest
-                          .replace(/^ · /, "")
-                          .split(" · ")
-                          .map((piece, i) => {
-                            const text = (
-                              <T key={piece} v="bodySm" tone="muted">
-                                {piece}
-                              </T>
-                            );
-                            return i === 0 ? text : <Joined key={piece}>{text}</Joined>;
-                          })}
-                      </View>
-                    )}
+                    <T v="meta" tone="muted">
+                      {line.days}
+                    </T>
                   </View>
                 ) : undefined
               }
@@ -78,6 +66,12 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           );
         })}
       </View>
+      {/* The tile has no room for a promo's minimum or its conditions: the chosen store's are said in full here. */}
+      {picked?.rest ? (
+        <T v="label" tone="muted" weight="regular" style={s.detail}>
+          {picked.text}
+        </T>
+      ) : null}
 
       <View style={s.cpRow}>
         {/* What the field needs goes right beside it, in place of the hint: under the field it fell behind the
@@ -142,10 +136,10 @@ function useStorePromoLine(d: Draft, today: string, now: number) {
     () => promoSummary(feed.promos, wallet, issuers, dayRange(today, PROMO_STEP_DAYS), stores.map((st) => st.id), new Set(reported)),
     [feed, wallet, issuers, today, stores, reported],
   );
-  return (store: StoreId): { text: string; promo: string; rest: string } | null => {
+  return (store: StoreId): { text: string; rest: string; benefit: string; days: string } | null => {
     if (!hasPicks(d.wallet)) return null;
     const sp = summary.stores.find((x) => x.store === store);
-    return sp ? storePromoLine(sp, issuers, stale) : null;
+    return sp ? { ...storePromoLine(sp, issuers, stale), ...storePromoTile(sp, issuers) } : null;
   };
 }
 
@@ -166,9 +160,9 @@ function StoreMark({ store }: { store: StoreId }) {
 }
 
 const useStyles = makeStyles((c) => ({
-  rest: { flexDirection: "row", flexWrap: "wrap", columnGap: JOIN_GAP, marginTop: 2 },
-  cpRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 32 },
-  gap10: { gap: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  detail: { marginTop: 12 },
+  cpRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 20 },
   marginTop2: { marginTop: 2 },
   fillShrink: { flex: 1, minWidth: 0 },
   storeLogo: { width: 36, height: 36, borderRadius: 10 },

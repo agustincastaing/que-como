@@ -108,6 +108,24 @@ export async function loadDraft(): Promise<Draft> {
   return withWeek(await readDraft());
 }
 
+let primed: Draft | null = null;
+
+/** Reads the draft while the welcome is on screen, so the first question opens with the table and not with a blank frame. */
+export function primeDraft() {
+  loadDraft().then(
+    (d) => (primed = d),
+    () => {}, // The flow reads it again itself.
+  );
+}
+
+/** The draft read ahead, once: a second visit reads what the first one saved. */
+export function takePrimedDraft(): Draft | null {
+  const d = primed;
+  primed = null;
+  // Read before midnight and opened after: its week is fitted to today again.
+  return d && withWeek(d);
+}
+
 /** The draft with its days inside a week that hasn't gone by (a draft resumed days later, or a new one). */
 export function withWeek(d: Draft, today = todayIso()): Draft {
   const run = fitRun(d.start, d.days, today, perWeek(d));
@@ -257,6 +275,20 @@ export function handSeed(seed: number) {
 /** True while the onboarding has handed a week over to the generating screen (a bare link to it has not). */
 export function hasHandedSeed() {
   return pendingSeed !== 0;
+}
+
+// The week the person watched taking shape on the table (features/table/week-preview.ts), handed with the seed.
+let pendingPlan: Plan | null = null;
+
+export function handPlan(plan: Plan | null) {
+  pendingPlan = plan;
+}
+
+/** The week from the table, once; null when there is none. The caller checks that it's this profile's (fitsProfile). */
+export function takePlan(): Plan | null {
+  const plan = pendingPlan;
+  pendingPlan = null;
+  return plan;
 }
 
 /** Seed handed from onboarding to the generating screen (random when missing). */

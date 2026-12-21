@@ -13,12 +13,15 @@ import { walletFromPicks } from "@/lib/promos/wallet";
 import { clearHistory } from "@/lib/ui-store";
 import { archive, isUpcoming, recentRecipeIds, weekOver } from "@/lib/weeks";
 import { daysBetween, isoDay } from "@/lib/calendar";
-import { clearDraft, type Draft, draftStart, finalProfile, handSeed, handStart, perWeek } from "./draft";
+import { clearDraft, type Draft, draftStart, finalProfile, handPlan, handSeed, handStart, perWeek } from "./draft";
 import type { StepId } from "./step-defs";
 import { issuersCount, takeOnboardingSeconds } from "./analytics";
 
-/** The answers become the profile; the week is built next (/armando), starting `start` or the draft's first day. */
-export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issuer[]) {
+/**
+ * The answers become the profile; the week is built next (/armando), starting `start` or the draft's first day.
+ * `table`: the week that was on the onboarding's table, used as it is unless a later start cuts it.
+ */
+export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issuer[], table: Plan | null = null) {
   // Starting later ("¿Cuándo arrancamos?") keeps the last day the person picked: the week is shorter, not moved.
   const first = draftStart(draft);
   const shift = start ? Math.max(0, Math.min(draft.days - 1, daysBetween(isoDay(first), isoDay(start)))) : 0;
@@ -42,6 +45,7 @@ export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issu
   clearDraft();
   handSeed(draft.seed);
   handStart(start ?? first);
+  handPlan(shift ? null : table);
   clearHistory();
 }
 

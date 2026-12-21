@@ -1,7 +1,7 @@
 // 5 · Dieta.
 
 import { View } from "react-native";
-import { OptionCard } from "@/components/ui";
+import { OptionTile } from "@/components/ui";
 import { catalog } from "@/lib/catalog";
 import { DIET_LABEL } from "@/lib/derive";
 import { eligibleRecipes } from "@/lib/planner";
@@ -20,11 +20,11 @@ const DIETS: { id: Diet; helper: string }[] = [
 export function DietaStep({ d, set }: StepProps) {
   const s = useStyles();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Cómo comen" style={s.gap10}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Cómo comen" style={s.grid}>
       {DIETS.map(({ id, helper }) => {
         const n = eligibleRecipes({ ...baseProfile(d), diet: id, dislikedProteins: [], dislikedIngredients: [] }, catalog).length;
         return (
-          <OptionCard
+          <OptionTile
             key={id}
             selected={d.diet === id}
             disabled={n === 0 && d.diet !== id}
@@ -39,5 +39,5 @@ export function DietaStep({ d, set }: StepProps) {
 }
 
 const useStyles = makeStyles(() => ({
-  gap10: { gap: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 }));

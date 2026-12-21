@@ -33,7 +33,7 @@ const WALLET_HELP: Partial<Record<WalletId, string>> = {
 };
 
 /** The issuers of the feed (with the bundled snapshot's as fallback), by kind and popularity. */
-function useIssuers() {
+export function useIssuers() {
   const { feed } = usePromoFeed();
   return useMemo(() => {
     // popularity is a rank: 1 (Banco Nación) first.
@@ -229,11 +229,11 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
 }
 
 /** "Banco Galicia" → "Galicia" inside a sentence. */
-function shortName(i: Pick<Issuer, "name">) {
+export function shortName(i: Pick<Issuer, "name">) {
   return i.name.replace(/^Banco (de (la )?)?/, "");
 }
 
-function BankPill({ issuer, selected, onPress }: { issuer: Issuer; selected: boolean; onPress: () => void }) {
+export function BankPill({ issuer, selected, onPress }: { issuer: Issuer; selected: boolean; onPress: () => void }) {
   const s = useStyles();
   const c = useColors();
   return (

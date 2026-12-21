@@ -4,7 +4,7 @@ import Slider from "@react-native-community/slider";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { Button, RollingNumber, softHaptic, Switch, T } from "@/components/ui";
+import { RollingNumber, Segmented, softHaptic, T } from "@/components/ui";
 import { budgetScale, cheapestPlanCost, mealsPhrase, totalEatenPortions } from "@/lib/derive";
 import { formatArs, formatNumber } from "@/lib/format";
 import type { Profile } from "@/lib/types";
@@ -16,7 +16,13 @@ import { fadeIn, type StepProps } from "./shared";
 /** At most one slider notch in the hand per this many ms. */
 const NOTCH_EVERY_MS = 45;
 
-export function PresupuestoStep({ d, set, editing }: StepProps) {
+const CAPS = [
+  { id: "barato", label: "Más barato" },
+  { id: "medida", label: "A medida" },
+  { id: "sin", label: "Sin tope" },
+] as const;
+
+export function PresupuestoStep({ d, set, editing, table }: StepProps) {
   const s = useStyles();
   const c = useColors();
   // The scale only depends on the household and its restrictions, not on the
@@ -125,22 +131,28 @@ export function PresupuestoStep({ d, set, editing }: StepProps) {
       </View>
 
       {/* Reserved room: the message flips while the thumb is being dragged, and the slider must not move under the finger. */}
-      <View style={s.minHeight20}>
+      <View style={table ? s.minHeight12 : s.minHeight20}>
         {tight && (
           <Animated.View entering={fadeIn}>
-            <T v="bodySm" tone="yema" center style={s.marginTop20}>
+            <T v="bodySm" tone="yema" center style={table ? s.marginTop8 : s.marginTop20}>
               Con este monto, menos variedad.
             </T>
           </Animated.View>
         )}
       </View>
 
-      <View style={s.marginTop24}>
-        <Switch outlined checked={!!d.cheapest} onChange={(cheapest) => set({ cheapest, ...(cheapest ? { noCap: false } : {}) })} label="Lo más barato posible" description="Los platos más baratos, sin repetir" />
+      <View style={s.marginTop8}>
+        <Segmented
+          label="Tope de la semana"
+          value={d.cheapest ? "barato" : d.noCap ? "sin" : "medida"}
+          options={[...CAPS]}
+          onChange={(cap) => set({ cheapest: cap === "barato", noCap: cap === "sin" })}
+        />
       </View>
-      <View style={s.marginTop4AlignItemsCenter}>
-        <Button variant="quiet" label={d.noCap ? "Poner un tope" : "No quiero poner tope"} onPress={() => set({ noCap: !d.noCap, ...(!d.noCap ? { cheapest: false } : {}) })} />
-      </View>
+      {/* Reserved line, like the one above. */}
+      <T v="label" tone="muted" weight="regular" center style={s.capNote}>
+        {d.cheapest ? "Los platos más baratos, sin repetir" : " "}
+      </T>
     </View>
   );
 }
@@ -205,6 +217,6 @@ const useStyles = makeStyles(() => ({
   marginTop8: { marginTop: 8 },
   minHeight20: { minHeight: 20 + 2 * 21.75 },
   marginTop20: { marginTop: 20 },
-  marginTop24: { marginTop: 24 },
-  marginTop4AlignItemsCenter: { marginTop: 4, alignItems: "center" },
+  minHeight12: { minHeight: 8 + 21.75 },
+  capNote: { marginTop: 8 },
 }));
