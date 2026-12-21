@@ -425,7 +425,7 @@ export function HandoffSheet({ open, onClose, store, handoff, added, missing, li
   const s = useStyles();
   const c = useColors();
   const short = shortStoreName(store.name);
-  const site = siteFor(store.id);
+  const site = siteFor(store.id, getState()?.profile?.postalCode);
   // A link can't take anything out of the store's cart.
   const stale = handoff?.kind === "link" ? leftInCart(store.id, sentProducts(lines)) : [];
   const [copied, setCopied] = useState(false);

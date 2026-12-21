@@ -26,6 +26,8 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
   const stores = STORE_LIST;
   const input = useRef<TextInputInstance>(null);
   const promoLine = useStorePromoLine(d, today, now);
+  // La Anónima prices by branch: there the postal code isn't optional (step-defs.tsx asks for it).
+  const cpHint = d.store === "laanonima" ? "Para los precios de tu sucursal." : "Opcional, para precios de tu zona.";
   // A blocked "Continuar" takes the person to the field that needs fixing.
   useEffect(() => {
     if (attempt && error) input.current?.focus();
@@ -80,7 +82,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
             Código postal
           </T>
           <T v="label" tone="muted" weight="regular">
-            Opcional, para precios de tu zona.
+            {cpHint}
           </T>
         </View>
         <TextField
@@ -95,7 +97,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           maxLength={4}
           placeholder="1414"
           accessibilityLabel="Código postal"
-          accessibilityHint={error ?? "Opcional, para precios de tu zona."}
+          accessibilityHint={error ?? cpHint}
           maxFontSizeMultiplier={1.4}
         />
       </View>

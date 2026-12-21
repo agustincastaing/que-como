@@ -7,6 +7,7 @@ import type { StoreSite } from "./site";
 import type { SearchOptions, StoreInfo, StoreProduct } from "./types";
 import { TtlCache } from "./util";
 import { isVtexStore, searchVtex, VTEX_STORES } from "./vtex";
+import { LA_ANONIMA_HOST, laAnonimaSite, searchLaAnonima } from "./laanonima";
 
 export const STORES: StoreInfo[] = [
   { id: "coto", name: "Coto Digital", handoff: "list", host: "www.coto.com.ar", color: "#e30613" },
@@ -16,13 +17,22 @@ export const STORES: StoreInfo[] = [
   { id: "disco", name: "Disco", handoff: "list", host: VTEX_STORES.disco.host, color: "#d52b1e" },
   { id: "vea", name: "Vea", handoff: "list", host: VTEX_STORES.vea.host, color: "#e4002b" },
   { id: "changomas", name: "ChangoMás", handoff: "link", host: VTEX_STORES.changomas.host, color: "#00843d" },
+  { id: "laanonima", name: "La Anónima", handoff: "list", host: LA_ANONIMA_HOST, color: "#034d8e" },
 ];
 
 export const storeInfo = (id: StoreId) => STORES.find((s) => s.id === id)!;
 export const isStoreId = (id: unknown): id is StoreId => STORES.some((s) => s.id === id);
 
-/** The site to load the cart in, for stores that have no cart link (`handoff: "list"`). */
-export const siteFor = (id: StoreId): StoreSite | null => (id === "coto" ? COTO_SITE : isCencosud(id) ? cencosudSite(id) : null);
+/**
+ * The site to load the cart in, for stores that have no cart link (`handoff: "list"`). `postalCode`: La Anónima's
+ * prices are per branch, and its site is set to the one for it when the person hasn't chosen one there.
+ */
+export function siteFor(id: StoreId, postalCode?: string): StoreSite | null {
+  if (id === "coto") return COTO_SITE;
+  if (isCencosud(id)) return cencosudSite(id);
+  if (id === "laanonima") return laAnonimaSite(postalCode);
+  return null;
+}
 
 // Per-device, in-memory (see TtlCache): search answers and every product shown
 // this session, so a choice made from a manual search can be honored later.
@@ -142,7 +152,13 @@ export async function searchStore(store: StoreId, query: string, opts: SearchOpt
   if (pending) return pending;
   const request = (async () => {
     const results =
-      store === "coto" ? await searchCoto(query, opts) : isVtexStore(store) ? await searchVtex(store, query, opts) : [];
+      store === "coto"
+        ? await searchCoto(query, opts)
+        : store === "laanonima"
+          ? await searchLaAnonima(query, opts)
+          : isVtexStore(store)
+            ? await searchVtex(store, query, opts)
+            : [];
     cache.set(key, results);
     for (const p of results) seen.set(skuKey(store, p.skuId), p);
     return results;

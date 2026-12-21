@@ -220,7 +220,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     if (allAdded > 0) {
       if (loaded) setSent(site.id, items.flatMap((i) => (loaded[i.skuId] ? [{ sku: i.skuId, name: i.name, qty: loaded[i.skuId] }] : [])));
       lastLoadedKey = listKey(site, items);
-      markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
+      markSentToStore({ store: site.id, method: site.id === "coto" ? "coto_in_app" : site.id === "laanonima" ? "laanonima_in_app" : "cencosud_in_app", lines: items.length, added: allAdded, failed: allFailed.length, total: null });
     }
     notifyHaptic(allFailed.length ? "warning" : "success");
     // The result stays in the native bar; the page shows the cart.

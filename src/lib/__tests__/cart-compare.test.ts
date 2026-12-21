@@ -18,7 +18,7 @@ function cart(over: Partial<ComparableCart> & { lines?: ResolvedLine[] }): Compa
   return { status: "ok", stale: false, refreshing: false, data: lines ? { lines } : null, total: (lines ?? []).reduce((s, l) => s + (l.cost ?? l.estCost ?? 0), 0), request, estimated, ...rest };
 }
 
-const NAMES: Record<StoreId, string> = { coto: "Coto", dia: "Día", carrefour: "Carrefour", jumbo: "Jumbo", disco: "Disco", vea: "Vea", changomas: "ChangoMás" };
+const NAMES: Record<StoreId, string> = { coto: "Coto", dia: "Día", carrefour: "Carrefour", jumbo: "Jumbo", disco: "Disco", vea: "Vea", changomas: "ChangoMás", laanonima: "La Anónima" };
 const name = (id: StoreId) => NAMES[id];
 const priced = (id: StoreId, unit: number) => ({ id, lines: IDS.map((i) => ok(i, unit)) as readonly ResolvedLine[] });
 
@@ -27,6 +27,10 @@ describe("which stores", () => {
     expect(comparisonStores("coto")).toEqual(["dia", "carrefour"]);
     expect(comparisonStores("dia")).toEqual(["coto", "carrefour"]);
     expect(comparisonStores("jumbo")).toEqual(["coto", "dia"]);
+  });
+
+  it("La Anónima's people are compared with the chains that also sell in Patagonia", () => {
+    expect(comparisonStores("laanonima")).toEqual(["carrefour", "changomas"]);
   });
 });
 

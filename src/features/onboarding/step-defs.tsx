@@ -96,7 +96,13 @@ export const STEPS: StepDef[] = [
     doodle: "changuito",
     question: () => "¿Dónde hacés las compras?",
     helper: () => "Usamos sus precios y productos.",
-    validate: (d) => (d.postalCode && !/^\d{4}$/.test(d.postalCode) ? "Son 4 números, ej.: 1414." : null),
+    validate: (d) =>
+      d.postalCode && !/^\d{4}$/.test(d.postalCode)
+        ? "Son 4 números, ej.: 1414."
+        : // Its prices and stock are per branch, and it sells online only in some cities.
+          d.store === "laanonima" && !d.postalCode
+          ? "La Anónima tiene precios por sucursal: poné tu código postal."
+          : null,
     align: "top",
   },
   { id: "tiempo", name: "Tiempo para cocinar", doodle: "reloj", question: () => "¿Cuánto tiempo tenés para cocinar?", align: "top", editOnly: true },

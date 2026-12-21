@@ -8,7 +8,16 @@ export const REQUEST_TIMEOUT_MS = 12_000;
 
 // Runs on the phone: native fetch has no CORS, so the app talks to the stores
 // directly (no proxy server). AbortSignal.timeout isn't in every RN runtime.
-export async function getJson<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
+export function getJson<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
+  return request(url, { ...init, headers: { Accept: "application/json", ...(init.headers ?? {}) } }, (res) => res.json() as Promise<T>);
+}
+
+/** The body as text, for a store that only answers with its HTML pages (La Anónima). */
+export function getText(url: string, init: RequestInit = {}): Promise<string> {
+  return request(url, init, (res) => res.text());
+}
+
+async function request<T>(url: string, init: RequestInit, read: (res: Response) => Promise<T>): Promise<T> {
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   // The abort asks the platform's fetch to stop; the deadline is what guarantees the call ends. The
@@ -27,7 +36,7 @@ export async function getJson<T = unknown>(url: string, init: RequestInit = {}):
       signal: ctrl.signal,
     });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText} <- ${url}`);
-    return (await res.json()) as T;
+    return read(res);
   })();
   try {
     return await Promise.race([call, deadline]);

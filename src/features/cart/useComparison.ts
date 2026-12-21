@@ -24,7 +24,7 @@ export interface CompareRow {
 }
 
 /** How many stores are compared on demand: every store but the current one and the two defaults. */
-const ON_DEMAND = 4;
+const ON_DEMAND = 5;
 
 /**
  * The current store's cart next to the others. The defaults run in the background (2 store calls
@@ -47,6 +47,7 @@ export function useComparison(app: AppState, cart: CartView) {
     useCart(app, others[1], { enabled: asked.includes(others[1]) }),
     useCart(app, others[2], { enabled: asked.includes(others[2]) }),
     useCart(app, others[3], { enabled: asked.includes(others[3]) }),
+    useCart(app, others[4], { enabled: asked.includes(others[4]) }),
   ].slice(0, Math.min(others.length, ON_DEMAND));
 
   const meta = (id: StoreId) => stores.find((st) => st.id === id);
