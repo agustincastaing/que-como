@@ -16,7 +16,7 @@ import { MiddleFigure, Table } from "@/features/table/Table";
 import { fitsProfile } from "@/features/table/week-preview";
 import { isoDay, todayIso } from "@/lib/calendar";
 import { cartTotal, planBudget } from "@/lib/planner";
-import { estimateFor, mealsPhrase, planDate, plural, slotKey, weekdayShort } from "@/lib/derive";
+import { estimateFor, mealsPhrase, planDate, slotKey, weekdayShort } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
 import { countWeekPlanned, track } from "@/lib/analytics";
 import { planGeneratedProps } from "@/lib/analytics/props";
@@ -24,7 +24,7 @@ import { type AppState, getState, setState, useAppState } from "@/lib/app-state"
 import { storeHealth } from "@/lib/cart";
 import { answeredSince, buildRequest, type CartRequestBody, fetchCart } from "@/lib/cart-client";
 import { storeMeta } from "@/lib/store-meta";
-import { serveWeek, showToast } from "@/lib/ui-store";
+import { serveWeek } from "@/lib/ui-store";
 import type { Plan, Profile } from "@/lib/types";
 import { makeStyles } from "@/theme";
 
@@ -45,8 +45,6 @@ export const FINISH_HOLD_MS = 400;
 const SPIN = 1.4;
 /** The total takes this long to add up, whatever the store takes. */
 const COUNT_MS = 2300;
-/** «Tu lista ya está» once the plates have landed. */
-const LIST_TOAST_MS = 1900;
 
 /** The week from the onboarding's table when it's this profile's; planned here otherwise (a start moved later, the app reopened). */
 function firstPlan(profile: Profile): Plan {
@@ -91,7 +89,7 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
   const y = insets.top + (height - insets.top - insets.bottom) * 0.38;
   /** The plates are off to Semana: the table goes down without them. */
   const [served, setServed] = useState(false);
-  const camera = useCamera({ x: width / 2, y: served ? height + r : y, r, hub: 0.41, spin: stage < 4 ? SPIN : 0 }, placed);
+  const camera = useCamera({ x: width / 2, y: served ? height + r : y, r, hub: 0.41, spin: stage < 4 ? SPIN : 0 }, placed, !failed);
   const dishes = useMemo(() => dishesOf(plan.meals, (day) => cap(weekdayShort(planDate(plan, day)))), [plan]);
   const [toBuy] = useState(() => estimateFor(plan, app.tweaks.pantry));
   const total = useCountUp(cartTotal(toBuy), !reduced);
@@ -123,9 +121,6 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
       setServed(true);
     }
     router.replace("/semana");
-    // Where most people stop is before opening the list: say it's done, one tap away.
-    const n = toBuy.length;
-    if (n) setTimeout(() => showToast(`Tu lista ya está: ${plural(n, "producto", "productos")}.`, { label: "Ver la lista", onClick: () => router.navigate("/compras") }), LIST_TOAST_MS);
   };
   // The sequence below runs once per plan and attempt; leaving is not one of its dependencies.
   const leave = useEffectEvent(goToPlan);
@@ -269,7 +264,7 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
   const figure = `$ ${total.toLocaleString("es-AR")}`;
   return (
     <View style={s.screen}>
-      <Table camera={camera} r={r} left={placed ? dishes : null} dishes={served ? null : dishes} instant={served} middleKey="total" middle={served ? null : <MiddleFigure figure={figure} caption="aprox. la semana" />} />
+      <Table camera={camera} r={r} left={placed ? { dishes, ring: ringFor(dishes.length, placed.r) } : null} dishes={served ? null : dishes} instant={served} middleKey="total" middle={served ? null : <MiddleFigure figure={figure} caption="aprox. la semana" />} />
       <View style={[s.words, { top: y + r + 36 }]} accessibilityRole="progressbar" accessibilityLabel="Armando tu semana" accessibilityValue={{ min: 0, max: 100, now: pct }}>
         <View style={s.actionSlot}>
           {/* The one that leaves is gone before the next one is up: two half-faded lines can't be read. */}

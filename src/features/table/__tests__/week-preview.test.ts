@@ -17,24 +17,61 @@ it("starts as the week the planner would build", () => {
   expect(ids(nextPreview(null, d))).toEqual(planFor(finalProfile(d), d.seed, { startDate: draftStart(d) }).meals.map((m) => m.recipeId));
 });
 
-it("a restriction keeps the dishes that still fit and swaps the rest, for every seed", () => {
+const start = (d: Draft) => ({ startDate: draftStart(d) });
+const NARROWER: Partial<Draft>[] = [{ avoidAllergens: ["gluten"] }, { diet: "vegetariano" }, { dislikedIngredients: ["cebolla"] }, { dislikedProteins: ["pollo"] }];
+
+it("a restriction only swaps the dishes it rules out", () => {
+  let held = 0;
+  let steadier = 0;
+  let cases = 0;
   for (let seed = 1; seed <= 25; seed++) {
     const before = draft({ seed });
     const a = nextPreview(null, before);
-    for (const over of [{ avoidAllergens: ["gluten"] }, { diet: "vegetariano" }, { dislikedIngredients: ["cebolla"] }, { dislikedProteins: ["pollo"] }] as Partial<Draft>[]) {
+    for (const over of NARROWER) {
       const after = { ...before, ...over };
       const b = nextPreview(a, after);
       const profile = finalProfile(after);
       expect(b.plan.meals.every((m) => isEligible(recipesById.get(m.recipeId)!, profile))).toBe(true);
       expect(fitsProfile(b.plan, profile, isoDay(draftStart(after)))).toBe(true);
       expect(b.plan.meals.some((m) => m.picked)).toBe(false);
-      const fresh = planFor(profile, seed, { startDate: draftStart(after) });
-      const replanned = JSON.stringify(ids(b)) === JSON.stringify(fresh.meals.map((m) => m.recipeId));
-      a.plan.meals.forEach((m, i) => {
-        if (!replanned && isEligible(recipesById.get(m.recipeId)!, profile)) expect(b.plan.meals[i].recipeId).toBe(m.recipeId);
-      });
+      const fresh = planFor(profile, seed, start(after)).meals.map((m) => m.recipeId);
+      const fits = a.plan.meals.filter((m) => isEligible(recipesById.get(m.recipeId)!, profile));
+      const kept = fits.filter((m) => b.plan.meals.some((x) => x.day === m.day && x.recipeId === m.recipeId)).length;
+      const keptByFresh = fits.filter((m) => fresh[m.day] === m.recipeId).length;
+      cases++;
+      if (kept === fits.length) held++;
+      if (kept > keptByFresh) steadier++;
     }
   }
+  // All of them stay, but for a week that would have gone over the budget; planning again from scratch wouldn't do that.
+  expect(held / cases).toBeGreaterThan(0.95);
+  expect(steadier / cases).toBeGreaterThan(0.3);
+});
+
+it("taking a restriction off gives the open week back, not the narrow one", () => {
+  for (let seed = 1; seed <= 25; seed++)
+    for (const over of [{ diet: "vegano" }, { diet: "vegetariano" }, { avoidAllergens: ["gluten"] }] as Partial<Draft>[]) {
+      const d = draft({ seed });
+      const first = nextPreview(null, d);
+      const back = nextPreview(nextPreview(first, { ...d, ...over }), d);
+      expect(ids(back)).toEqual(ids(first));
+    }
+});
+
+it("«Más barato» after moving the slider: a restriction still leaves the rest of the dishes", () => {
+  let held = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const d = draft({ seed, budgetTouched: true, budgetWeekly: 70000, cheapest: true });
+    const after: Draft = { ...d, avoidAllergens: ["gluten"] };
+    const a = nextPreview(null, d);
+    const b = nextPreview(a, after);
+    const fits = a.plan.meals.filter((m) => isEligible(recipesById.get(m.recipeId)!, finalProfile(after)));
+    if (fits.every((m) => b.plan.meals.some((x) => x.day === m.day && x.recipeId === m.recipeId))) held++;
+    // And it's still the cheapest it can be, give or take.
+    const own = cartTotal(estimateCart(planFor(finalProfile(after), seed, start(after)), catalog));
+    expect(cartTotal(estimateCart(b.plan, catalog))).toBeLessThanOrEqual(own * 1.031);
+  }
+  expect(held).toBeGreaterThan(15);
 });
 
 it("holding dishes never leaves the week dearer than the planner's own when it's over the budget", () => {

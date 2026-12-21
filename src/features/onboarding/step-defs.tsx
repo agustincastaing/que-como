@@ -104,7 +104,8 @@ export const STEPS: StepDef[] = [
     name: "Súper",
     doodle: "changuito",
     question: () => "¿Dónde comprás?",
-    helper: () => "Usamos sus precios y productos.",
+    // With cards picked, the step itself says what the promos ask for (SuperStep).
+    helper: (d) => (hasPicks(d.wallet) ? "" : "Usamos sus precios y productos."),
     validate: (d, facts) =>
       d.postalCode && !/^\d{4}$/.test(d.postalCode)
         ? "Son 4 números, ej.: 1414."

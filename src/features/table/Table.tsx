@@ -22,7 +22,7 @@ export interface TableProps {
   /** The week's dishes; null for none. */
   dishes?: readonly Dish[] | null;
   /** Dishes the previous screen left on the table: they're there from the first frame. */
-  left?: readonly Dish[] | null;
+  left?: { dishes: readonly Dish[]; ring: Ring } | null;
   /** The plates go with no exit of their own: another layer already took them. */
   instant?: boolean;
   /** Why a dish that leaves can't stay ("Tiene TACC"). */
@@ -66,10 +66,10 @@ export function Table({ camera, r, dishes = null, left = null, instant, why, wel
 const NONE: readonly Dish[] = [];
 
 /** The plates on the table, following `dishes`; the ones that leave stay until their exit has played. */
-function usePlates(dishes: readonly Dish[] | null, left: readonly Dish[] | null, why?: (recipeId: string) => string | null) {
+function usePlates(dishes: readonly Dish[] | null, left: TableProps["left"], why?: (recipeId: string) => string | null) {
   const wanted = dishes ?? NONE;
   const [state, setState] = useState(() => {
-    const first = settledPlates(left ?? NONE);
+    const first = left ? settledPlates(left.dishes, left.ring) : [];
     return { wanted, items: nextPlates(first, wanted, why, first.length ? 260 : 120) };
   });
   // Set during render, so the swap is in the same frame as the answer that caused it.
@@ -148,9 +148,10 @@ interface PlateProps {
 function Plate({ item, count, ring, camera, welcome, words, tags, onGone }: PlateProps) {
   const s = useStyles();
   const recipe = recipesById.get(item.recipeId);
-  const angle = useSharedValue(angleOf(item.index, count));
-  const far = useSharedValue(ring.ring);
-  const size = useSharedValue(ring.size);
+  const born = item.from ?? { count, ring };
+  const angle = useSharedValue(angleOf(item.index, born.count));
+  const far = useSharedValue(born.ring.ring);
+  const size = useSharedValue(born.ring.size);
   /** 1 up in the air, 0 on the table. */
   const air = useSharedValue(item.settled ? 0 : 1);
   /** 0 on the table, 1 gone. */
@@ -321,9 +322,11 @@ function Middle({ camera, width, label, contentKey, children }: { camera: Camera
 const BOX = 240;
 /** From this radius on the middle has its full type size. */
 const FULL = 112;
+/** Under it not even a word fits. */
+const SMALLEST = 56;
 
-/** A figure and what it counts, for the middle of a table of radius `r`: on a small one the figure shrinks and stands alone. */
-export function MiddleFigure({ figure, caption, big, r = FULL }: { figure: string; caption?: string; big?: boolean; r?: number }) {
+/** A figure and what it counts, for the middle of a table of radius `r`: on a small one the figure shrinks and says it in one word (`short`). */
+export function MiddleFigure({ figure, caption, short, big, r = FULL }: { figure: string; caption?: string; short?: string; big?: boolean; r?: number }) {
   const s = useStyles();
   const k = Math.min(1, r / FULL);
   const [size, line, spacing] = big ? [30, 32, -1] : [22, 24, -0.6];
@@ -332,9 +335,9 @@ export function MiddleFigure({ figure, caption, big, r = FULL }: { figure: strin
       <T weight="heavy" center tabular numberOfLines={3} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ fontSize: size * k, lineHeight: line * k, letterSpacing: spacing * k }}>
         {figure}
       </T>
-      {caption && r >= 84 ? (
-        <T v="meta" center numberOfLines={2} maxFontSizeMultiplier={1.2} style={s.caption}>
-          {caption}
+      {caption && r >= SMALLEST ? (
+        <T v="meta" center numberOfLines={2} maxFontSizeMultiplier={1.2} style={r < 84 ? s.captionSmall : s.caption}>
+          {r < 84 ? (short ?? caption) : caption}
         </T>
       ) : null}
     </>
@@ -373,4 +376,5 @@ const useStyles = makeStyles((c) => ({
   middle: { position: "absolute", top: 0, left: 0, width: BOX, height: BOX, alignItems: "center", justifyContent: "center" },
   middleContent: { position: "absolute", alignItems: "center", justifyContent: "center" },
   caption: { marginTop: 2 },
+  captionSmall: { fontSize: 12, lineHeight: 13 },
 }));

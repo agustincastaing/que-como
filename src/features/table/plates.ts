@@ -27,11 +27,15 @@ export interface PlateItem extends Dish {
   settled?: boolean;
   /** Lands without a notch in the hand: a full week would be a buzz. */
   quiet?: boolean;
+  /** Where the previous screen had it, for one that leaves without ever having a place here. */
+  from?: { count: number; ring: Ring };
 }
 
 const STAGGER = 70;
 /** Plates of one answer that are felt as they land. */
 const FELT = 5;
+/** Plates leaving at once: dragging the budget swaps faster than they go, and every one is a photo being drawn. */
+const MAX_LEAVING = 6;
 /** A dish that says why it goes stays this long, so the reason can be read. */
 export const FLAG_MS = 900;
 const FLAG_STAGGER = 160;
@@ -42,8 +46,8 @@ let nextId = 0;
 const newItem = (d: Dish, index: number, delay: number, settled = false): PlateItem => ({ ...d, id: `plate-${++nextId}`, index, delay, settled });
 
 /** The first plates of a screen that takes the table over from another one. */
-export function settledPlates(dishes: readonly Dish[]): PlateItem[] {
-  return dishes.map((d, i) => newItem(d, i, 0, true));
+export function settledPlates(dishes: readonly Dish[], ring?: Ring): PlateItem[] {
+  return dishes.map((d, i) => ({ ...newItem(d, i, 0, true), ...(ring && { from: { count: dishes.length, ring } }) }));
 }
 
 /**
@@ -75,7 +79,10 @@ export function nextPlates(prev: readonly PlateItem[], dishes: readonly Dish[], 
   });
   for (const p of on) if (!kept.has(p.id) && !leaving.has(p.id)) leaving.set(p.id, { ...p, out: true, flag: why(p.recipeId) ?? undefined, delay: 0 });
   // The ones already on their way out stay in the list until they're gone (the component drops them).
-  return [...prev.filter((p) => p.out), ...leaving.values(), ...landing];
+  const out = [...prev.filter((p) => p.out), ...leaving.values()];
+  const plain = out.filter((p) => !p.flag);
+  const extra = new Set(plain.slice(0, Math.max(0, plain.length - Math.max(MAX_LEAVING, leaving.size))).map((p) => p.id));
+  return [...out.filter((p) => !extra.has(p.id)), ...landing];
 }
 
 /** The week's cooked meals as dishes; the day goes under the plate while there's room for it. */

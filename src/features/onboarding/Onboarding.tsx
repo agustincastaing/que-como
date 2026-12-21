@@ -31,7 +31,7 @@ import { budgetMovedTo, type Draft, draftFromProfile, draftStart, finalProfile, 
 import { OnboardingTable, tableRadius, tableRoom, useWeekPreview } from "./OnboardingTable";
 import { fieldOffset } from "./reveal";
 import { ALIASES, STEP_COMPONENTS, STEPS } from "./step-defs";
-import { WELCOME_DISHES } from "./welcome-dishes";
+import { WELCOME_TABLE } from "./welcome-dishes";
 import { useLaAnonimaReach } from "@/lib/use-la-anonima";
 
 type Params = { paso?: string; editar?: string };
@@ -160,8 +160,9 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
   const hasTable = room > 0;
   const radius = tableRadius(step.id, room);
   const camera = useCamera(
-    { x: width / 2, y: typing || !hasTable ? -radius - 80 : top + room / 2, r: Math.max(radius, 1), hub: step.id === "hogar" ? 0.36 : 0.41, spin: step.id === "hogar" ? 0 : 0.05 },
+    { x: width / 2, y: typing || !hasTable ? -radius - 80 : top + room / 2, r: Math.max(radius, 1), hub: step.id === "hogar" ? 0.36 : radius < 84 ? 0.46 : 0.41, spin: step.id === "hogar" ? 0 : 0.05 },
     placed,
+    hasTable && !typing,
   );
   const preview = useWeekPreview(draft, !editing && step.id !== "hogar");
   const roomStyle = useTableRoom(room, typing);
@@ -396,7 +397,7 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
               {step.question(draft)}
             </T>
           </View>
-          {step.helper && (
+          {!!step.helper?.(draft, editing) && (
             <T tone="muted" style={s.marginTop8MaxWidth340}>
               {step.helper(draft, editing)}
             </T>
@@ -408,7 +409,7 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
         </Animated.View>
       </Animated.ScrollView>
 
-      {!editing && <OnboardingTable step={step.id} draft={draft} preview={preview} camera={camera} r={Math.max(radius, 1)} left={placed ? WELCOME_DISHES : null} />}
+      {!editing && <OnboardingTable step={step.id} draft={draft} preview={preview} camera={camera} r={Math.max(radius, 1)} left={placed ? WELCOME_TABLE : null} />}
 
       <OnboardingFooter note={step.footerNote?.(draft, today, now)} label={primaryLabel} onPress={next} disabled={disabled} blockedReason={blockedReason} unchanged={editing && !dirty} shakeStyle={shakeStyle} />
       <StartSheet

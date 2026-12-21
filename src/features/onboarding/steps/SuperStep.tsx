@@ -39,6 +39,12 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
 
   return (
     <View>
+      {/* The tiles only have room for the discount and its days: that it isn't unconditional is said before them. */}
+      {hasPicks(d.wallet) && (
+        <T tone="muted" style={s.conditions}>
+          {stores.some((st) => promoLine(st.id)?.rest) ? "Tus promos de esta semana. Algunas piden un mínimo o cierta tarjeta." : "Usamos sus precios y productos."}
+        </T>
+      )}
       <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.grid}>
         {stores.map((st) => {
           const line = promoLine(st.id);
@@ -161,6 +167,7 @@ function StoreMark({ store }: { store: StoreId }) {
 
 const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  conditions: { marginTop: -10, marginBottom: 14 },
   detail: { marginTop: 12 },
   cpRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 20 },
   marginTop2: { marginTop: 2 },

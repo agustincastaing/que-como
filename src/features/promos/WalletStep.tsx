@@ -229,7 +229,7 @@ export function WalletStep({ picks, onChange, onSearch }: { picks: WalletPicks; 
 }
 
 /** "Banco Galicia" → "Galicia" inside a sentence. */
-export function shortName(i: Pick<Issuer, "name">) {
+function shortName(i: Pick<Issuer, "name">) {
   return i.name.replace(/^Banco (de (la )?)?/, "");
 }
 

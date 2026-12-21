@@ -62,8 +62,8 @@ export function takeTable(): Placed | null {
   return p && Date.now() - p.at < PLACED_MS ? p.value : null;
 }
 
-/** The camera, gliding to `shot` when it changes. `from`: where the previous screen left the table. */
-export function useCamera(shot: Shot, from: Placed | null = null): Camera {
+/** The camera, gliding to `shot` when it changes. `from`: where the previous screen left the table. `on`: there is a table to turn. */
+export function useCamera(shot: Shot, from: Placed | null = null, on = true): Camera {
   const x = useSharedValue(from?.x ?? shot.x);
   const y = useSharedValue(from?.y ?? shot.y);
   const r = useSharedValue(from?.r ?? shot.r);
@@ -92,9 +92,9 @@ export function useCamera(shot: Shot, from: Placed | null = null): Camera {
   }, false);
   // Still with Reduce Motion, and while another screen covers it.
   useEffect(() => {
-    turning.setActive(focused && !reduced);
+    turning.setActive(on && focused && !reduced);
     return () => turning.setActive(false);
-  }, [turning, focused, reduced]);
+  }, [turning, on, focused, reduced]);
 
   const [cam] = useState<Camera>(() => ({ x, y, r, hub, rot, push, held }));
   return cam;

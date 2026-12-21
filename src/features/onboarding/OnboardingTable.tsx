@@ -9,7 +9,7 @@ import { Doodle, T } from "@/components/ui";
 import { IssuerMark } from "@/features/promos/IssuerMark";
 import { useIssuers } from "@/features/promos/WalletStep";
 import type { Camera } from "@/features/table/camera";
-import { type Dish, dishesOf } from "@/features/table/plates";
+import { type Dish, dishesOf, type Ring } from "@/features/table/plates";
 import { MiddleFigure, Table } from "@/features/table/Table";
 import { nextPreview, type WeekPreview, whyNot } from "@/features/table/week-preview";
 import { getState } from "@/lib/app-state";
@@ -83,7 +83,7 @@ interface Props {
   /** The radius the table is going to. */
   r: number;
   /** The welcome's plates, when it handed the table over. */
-  left: readonly Dish[] | null;
+  left: { dishes: readonly Dish[]; ring: Ring } | null;
 }
 
 export function OnboardingTable({ step, draft, preview, camera, r, left }: Props) {
@@ -122,16 +122,16 @@ function useMiddle(step: StepId, draft: Draft, preview: WeekPreview | null, r: n
       return { key: "pot", node: <Doodle name="olla" size={Math.round(r * 0.66)} /> };
     case "dias": {
       const [n, ...what] = mealsPhrase(draft).split(" ");
-      return { key: `${n} ${what}`, node: <MiddleFigure r={r} big figure={n} caption={what.join(" ")} /> };
+      return { key: `${n} ${what}`, node: <MiddleFigure r={r} big figure={n} caption={what.join(" ")} />, label: mealsPhrase(draft) };
     }
     case "presupuesto":
       // Our estimate, and it says so: the store's own prices come with the list.
-      return plan ? { key: "total", node: <MiddleFigure r={r} figure={formatArs(total)} caption="aprox. la semana" />, label: `La semana sale aproximadamente ${formatArs(total)}` } : null;
+      return plan ? { key: "total", node: <MiddleFigure r={r} figure={formatArs(total)} caption="aprox. la semana" short="aprox." />, label: `La semana sale aproximadamente ${formatArs(total)}` } : null;
     case "alergias":
     case "dieta":
     case "no-comen": {
       const n = eligibleRecipes(baseProfile(draft), catalog).length;
-      return { key: "left", node: <MiddleFigure r={r} big figure={String(n)} caption={n === 1 ? "receta posible" : "recetas posibles"} />, label: plural(n, "receta posible", "recetas posibles") };
+      return { key: "left", node: <MiddleFigure r={r} big figure={String(n)} caption={n === 1 ? "receta posible" : "recetas posibles"} short={n === 1 ? "receta" : "recetas"} />, label: plural(n, "receta posible", "recetas posibles") };
     }
     case "pago":
       return { key: "cards", node: <Cards picks={draft.wallet} /> };

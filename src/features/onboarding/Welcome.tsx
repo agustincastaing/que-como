@@ -163,7 +163,8 @@ const useStyles = makeStyles((c) => ({
   wordmark: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
   // The table is drawn under this: it only takes the finger.
   stage: { flexGrow: 1, minHeight: 260, marginHorizontal: -20 },
-  copy: { flexShrink: 0, paddingBottom: 20 },
+  // Its own ground: with large text it scrolls up over the table.
+  copy: { flexShrink: 0, paddingBottom: 20, backgroundColor: c.enamel, marginHorizontal: -20, paddingHorizontal: 20 },
   lede: { marginTop: 12, maxWidth: 340 },
   dock: { paddingTop: 12, backgroundColor: c.enamel },
   fill: { flex: 1 },

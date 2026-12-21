@@ -8,36 +8,49 @@ import { getState } from "@/lib/app-state";
 import { pantryForPlanner } from "@/lib/pantry";
 import { cartTotal, isEligible, planBudget, replan } from "@/lib/planner";
 import type { Plan, Profile, Recipe } from "@/lib/types";
-import { recentRecipeIds } from "@/lib/weeks";
+import { historyWhenReplaced, recentRecipeIds } from "@/lib/weeks";
 import { type Draft, draftStart, finalProfile, planFor } from "@/features/onboarding/draft";
 
 export interface WeekPreview {
   plan: Plan;
   profile: Profile;
+  /** The answers, other than the restrictions, it was planned for. */
+  key: string;
 }
 
-/** The answers that only rule dishes out. The budget is one of them when it moved on its own (its default follows the household's cheapest week). */
-const RESTRICTIONS = { diet: undefined, avoidAllergens: undefined, dislikedProteins: undefined, dislikedIngredients: undefined } as const;
-
-const rest = (p: Profile, budgetTouched: boolean) => JSON.stringify({ ...p, ...RESTRICTIONS, store: undefined, postalCode: undefined, ...(budgetTouched ? {} : { budgetWeekly: 0 }) });
+/** The answers that only rule dishes out: the rest of them plan the week again. The budget counts as what was asked for, not as the amount it resolves to, which follows the household's cheapest week. */
+function rest(p: Profile, asked: string) {
+  return JSON.stringify([p.adults, p.kids, p.time, p.meals, p.days, p.weekDays, p.leftovers, asked]);
+}
+const askedBudget = (d: Draft) => (d.cheapest ? "cheapest" : d.noCap ? "no cap" : d.budgetTouched ? String(d.budgetWeekly) : "ours");
 const restrictions = (p: Profile) => JSON.stringify([p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients]);
+const cost = (plan: Plan) => cartTotal(estimateFor(plan, getState().tweaks.pantry));
 
-const overBudget = (plan: Plan, p: Profile) => !p.cheapest && !p.noCap && cartTotal(estimateFor(plan, getState().tweaks.pantry)) > planBudget(p);
+/** In «Más barato» a week with held dishes may cost this much more than the planner's own before it isn't the cheapest any more. */
+const CHEAPEST_SLACK = 1.03;
 
 /** The week for these answers, starting from the one on the table. The same object when nothing that matters changed. */
 export function nextPreview(prev: WeekPreview | null, draft: Draft): WeekPreview {
   const profile = finalProfile(draft);
   const start = draftStart(draft);
-  const fresh = (): WeekPreview => ({ plan: planFor(profile, draft.seed, { startDate: start }), profile });
-  if (!prev || prev.plan.startDate !== isoDay(start) || prev.plan.seed !== draft.seed || rest(prev.profile, draft.budgetTouched) !== rest(profile, draft.budgetTouched)) return fresh();
-  if (restrictions(prev.profile) === restrictions(profile)) return prev.profile.store === profile.store && prev.profile.postalCode === profile.postalCode ? prev : { ...prev, profile };
-  const { history, tweaks } = getState();
+  const key = rest(profile, askedBudget(draft));
+  // As the past weeks will be once this one replaces the current week.
+  const history = historyWhenReplaced(getState());
+  const fresh = (): WeekPreview => ({ plan: planFor(profile, draft.seed, { startDate: start, history }), profile, key });
+  if (!prev || prev.plan.startDate !== isoDay(start) || prev.plan.seed !== draft.seed || prev.key !== key) return fresh();
+  if (restrictions(prev.profile) === restrictions(profile)) return JSON.stringify(prev.profile) === JSON.stringify(profile) ? prev : { ...prev, profile };
+  // Something they couldn't eat is back (a restriction taken off, another diet): holding on would leave the week as narrow as it was.
+  if (catalog.recipes.some((r) => isEligible(r, profile) && !isEligible(r, prev.profile))) return fresh();
   // The dishes the household can still eat stay where they are, as if they had been picked by hand.
   const held: Plan = { ...prev.plan, meals: prev.plan.meals.map((m) => ({ ...m, picked: true })) };
-  const kept = replan(held, profile, catalog, 0, recentRecipeIds(history), { pantry: pantryForPlanner(tweaks.pantry, start) });
+  const kept = replan(held, profile, catalog, 0, recentRecipeIds(history), { pantry: pantryForPlanner(getState().tweaks.pantry, start) });
   const plan: Plan = { ...kept, meals: kept.meals.map(({ picked: _, ...m }) => m) };
-  // Holding dishes can cost more than the budget allows: then the planner's own week for these answers.
-  return overBudget(plan, profile) ? fresh() : { plan, profile };
+  // Holding dishes can cost more than was asked for: then the planner's own week for these answers.
+  if (profile.cheapest) {
+    const own = fresh();
+    return cost(plan) > cost(own.plan) * CHEAPEST_SLACK ? own : { plan, profile, key };
+  }
+  return !profile.noCap && cost(plan) > planBudget(profile) ? fresh() : { plan, profile, key };
 }
 
 /** True when `plan` can be the week of this profile as it is: its days, its meals, and nothing the household can't eat. */

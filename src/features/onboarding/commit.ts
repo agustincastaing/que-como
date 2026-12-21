@@ -11,15 +11,21 @@ import type { Plan, Profile } from "@/lib/types";
 import type { Issuer } from "@/lib/promos/types";
 import { walletFromPicks } from "@/lib/promos/wallet";
 import { clearHistory } from "@/lib/ui-store";
-import { archive, isUpcoming, recentRecipeIds, weekOver } from "@/lib/weeks";
-import { daysBetween, isoDay } from "@/lib/calendar";
+import { historyWhenReplaced, recentRecipeIds, weekOver } from "@/lib/weeks";
+import { addDays, daysBetween, isoDay } from "@/lib/calendar";
 import { clearDraft, type Draft, draftStart, finalProfile, handPlan, handSeed, handStart, perWeek } from "./draft";
 import type { StepId } from "./step-defs";
 import { issuersCount, takeOnboardingSeconds } from "./analytics";
 
+/** The same week without its first `skip` days. A lunch that was the leftovers of a dinner that's gone leaves a hole: fitsProfile rejects it. */
+export function fromDay(plan: Plan, skip: number): Plan {
+  const meals = plan.meals.filter((m) => m.day >= skip && !(m.day === skip && m.fromLeftovers)).map((m) => ({ ...m, day: m.day - skip }));
+  return { ...plan, startDate: addDays(plan.startDate, skip), meals };
+}
+
 /**
  * The answers become the profile; the week is built next (/armando), starting `start` or the draft's first day.
- * `table`: the week that was on the onboarding's table, used as it is unless a later start cuts it.
+ * `table`: the week that was on the onboarding's table, used as it is, or from the later start on.
  */
 export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issuer[], table: Plan | null = null) {
   // Starting later ("¿Cuándo arrancamos?") keeps the last day the person picked: the week is shorter, not moved.
@@ -31,8 +37,8 @@ export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issu
   track("Onboarding Completed", { duration_s: takeOnboardingSeconds(), is_first: !st.profile, ...profileSummary(profile) });
   track("Wallet Saved", { issuers_count: issuersCount(wallet) });
   setUserProps({ ...profileUserProps(profile), wallet_issuers_count: issuersCount(wallet) });
-  // A week being replaced goes to the past weeks (variety, "Repetir esta semana"), unless nobody ate any of it yet.
-  const history = st.plan && !isUpcoming(st.plan) ? archive(st.history, st.plan) : st.history;
+  // A week being replaced goes to the past weeks (variety, "Repetir esta semana").
+  const history = historyWhenReplaced(st);
   setState({
     profile,
     plan: null,
@@ -45,7 +51,7 @@ export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issu
   clearDraft();
   handSeed(draft.seed);
   handStart(start ?? first);
-  handPlan(shift ? null : table);
+  handPlan(table && shift ? fromDay(table, shift) : table);
   clearHistory();
 }
 
