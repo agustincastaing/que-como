@@ -4,10 +4,10 @@ import { getState, resetAppStateForTests, setState } from "@/lib/app-state";
 import { catalog } from "@/lib/catalog";
 import { generatePlan } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
-import { fitsProfile, nextPreview } from "@/features/table/week-preview";
+import { nextPreview } from "@/features/table/week-preview";
 import { addDays, dayDate, isoDay } from "@/lib/calendar";
-import { commitOnboarding, fromDay, saveEditedStep } from "../commit";
-import { type Draft, draftFromProfile, draftStart, finalProfile, newDraft, takePlan } from "../draft";
+import { commitOnboarding, saveEditedStep } from "../commit";
+import { type Draft, draftFromProfile, draftStart, finalProfile, newDraft, planFor, takePlan, takeStart } from "../draft";
 
 const answers: Profile = { adults: 2, kids: 0, budgetWeekly: 60000, diet: "omnivoro", avoidAllergens: [], dislikedProteins: [], dislikedIngredients: [], time: "normal", meals: ["cena"], days: 5, leftovers: false, store: "coto" };
 // As the onboarding saves it: opening a step and saving it untouched gives this same profile.
@@ -41,20 +41,23 @@ describe("the week on the table is the one the household gets", () => {
     expect(takePlan()).toBeNull();
   });
 
-  it("from the later start on, when one is picked", () => {
+  it("not when a later start is picked: the saving that was promised is for the planner's own shorter week", () => {
     const table = nextPreview(null, draft).plan;
-    const later = addDays(table.startDate, 2);
-    commitOnboarding(draft, dayDate(later), [], table);
-    const week = takePlan()!;
-    expect(week.startDate).toBe(later);
-    expect(week.meals.map((m) => m.recipeId)).toEqual(table.meals.slice(2).map((m) => m.recipeId));
-    expect(fitsProfile(week, getState().profile!, later)).toBe(true);
+    commitOnboarding(draft, dayDate(addDays(table.startDate, 2)), [], table);
+    expect(takePlan()).toBeNull();
+    expect(isoDay(takeStart())).toBe(addDays(table.startDate, 2));
   });
 
-  it("a cut that leaves a lunch without the dinner it was the leftovers of isn't used", () => {
-    const both: Draft = { ...draft, meals: ["almuerzo", "cena"], leftovers: true };
-    const table = nextPreview(null, both).plan;
-    const cut = fromDay(table, 2);
-    expect(fitsProfile(cut, finalProfile({ ...both, days: 3 }), addDays(isoDay(draftStart(both)), 2))).toBe(false);
+  it("over a week being eaten, its dishes count as recent already on the table", () => {
+    let repeated = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const d = { ...draft, seed };
+      const now = planFor(finalProfile(d), seed, { startDate: draftStart(d) });
+      setState({ profile: finalProfile(d), plan: now });
+      const table = nextPreview(null, d).plan;
+      repeated += table.meals.filter((m) => now.meals.some((x) => x.recipeId === m.recipeId)).length;
+    }
+    // The same seed over the same answers would repeat all 100 without it.
+    expect(repeated).toBeLessThan(30);
   });
 });

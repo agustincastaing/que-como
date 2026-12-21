@@ -16,6 +16,8 @@ export interface WeekPreview {
   profile: Profile;
   /** The answers, other than the restrictions, it was planned for. */
   key: string;
+  /** The weeks these answers already had, by their restrictions: tapping one by mistake and off again brings the same dishes back. */
+  seen: Readonly<Record<string, Plan>>;
 }
 
 /** The answers that only rule dishes out: the rest of them plan the week again. The budget counts as what was asked for, not as the amount it resolves to, which follows the household's cheapest week. */
@@ -36,21 +38,23 @@ export function nextPreview(prev: WeekPreview | null, draft: Draft): WeekPreview
   const key = rest(profile, askedBudget(draft));
   // As the past weeks will be once this one replaces the current week.
   const history = historyWhenReplaced(getState());
-  const fresh = (): WeekPreview => ({ plan: planFor(profile, draft.seed, { startDate: start, history }), profile, key });
-  if (!prev || prev.plan.startDate !== isoDay(start) || prev.plan.seed !== draft.seed || prev.key !== key) return fresh();
-  if (restrictions(prev.profile) === restrictions(profile)) return JSON.stringify(prev.profile) === JSON.stringify(profile) ? prev : { ...prev, profile };
+  const which = restrictions(profile);
+  const week = (plan: Plan, seen: WeekPreview["seen"] = {}): WeekPreview => ({ plan, profile, key, seen: { ...seen, [which]: plan } });
+  const own = () => planFor(profile, draft.seed, { startDate: start, history });
+  if (!prev || prev.plan.startDate !== isoDay(start) || prev.plan.seed !== draft.seed || prev.key !== key) return week(own());
+  if (restrictions(prev.profile) === which) return JSON.stringify(prev.profile) === JSON.stringify(profile) ? prev : { ...prev, profile };
   // Something they couldn't eat is back (a restriction taken off, another diet): holding on would leave the week as narrow as it was.
-  if (catalog.recipes.some((r) => isEligible(r, profile) && !isEligible(r, prev.profile))) return fresh();
+  if (catalog.recipes.some((r) => isEligible(r, profile) && !isEligible(r, prev.profile))) return week(prev.seen[which] ?? own(), prev.seen);
   // The dishes the household can still eat stay where they are, as if they had been picked by hand.
   const held: Plan = { ...prev.plan, meals: prev.plan.meals.map((m) => ({ ...m, picked: true })) };
   const kept = replan(held, profile, catalog, 0, recentRecipeIds(history), { pantry: pantryForPlanner(getState().tweaks.pantry, start) });
   const plan: Plan = { ...kept, meals: kept.meals.map(({ picked: _, ...m }) => m) };
   // Holding dishes can cost more than was asked for: then the planner's own week for these answers.
   if (profile.cheapest) {
-    const own = fresh();
-    return cost(plan) > cost(own.plan) * CHEAPEST_SLACK ? own : { plan, profile, key };
+    const cheapest = own();
+    return week(cost(plan) > cost(cheapest) * CHEAPEST_SLACK ? cheapest : plan, prev.seen);
   }
-  return !profile.noCap && cost(plan) > planBudget(profile) ? fresh() : { plan, profile, key };
+  return week(!profile.noCap && cost(plan) > planBudget(profile) ? own() : plan, prev.seen);
 }
 
 /** True when `plan` can be the week of this profile as it is: its days, its meals, and nothing the household can't eat. */

@@ -12,20 +12,15 @@ import type { Issuer } from "@/lib/promos/types";
 import { walletFromPicks } from "@/lib/promos/wallet";
 import { clearHistory } from "@/lib/ui-store";
 import { historyWhenReplaced, recentRecipeIds, weekOver } from "@/lib/weeks";
-import { addDays, daysBetween, isoDay } from "@/lib/calendar";
+import { daysBetween, isoDay } from "@/lib/calendar";
 import { clearDraft, type Draft, draftStart, finalProfile, handPlan, handSeed, handStart, perWeek } from "./draft";
 import type { StepId } from "./step-defs";
 import { issuersCount, takeOnboardingSeconds } from "./analytics";
 
-/** The same week without its first `skip` days. A lunch that was the leftovers of a dinner that's gone leaves a hole: fitsProfile rejects it. */
-export function fromDay(plan: Plan, skip: number): Plan {
-  const meals = plan.meals.filter((m) => m.day >= skip && !(m.day === skip && m.fromLeftovers)).map((m) => ({ ...m, day: m.day - skip }));
-  return { ...plan, startDate: addDays(plan.startDate, skip), meals };
-}
-
 /**
  * The answers become the profile; the week is built next (/armando), starting `start` or the draft's first day.
- * `table`: the week that was on the onboarding's table, used as it is, or from the later start on.
+ * `table`: the week that was on the onboarding's table, used as it is. A later start
+ * is another week, planned on its own: the one the saving in «¿Cuándo arrancamos?» was worked out on.
  */
 export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issuer[], table: Plan | null = null) {
   // Starting later ("¿Cuándo arrancamos?") keeps the last day the person picked: the week is shorter, not moved.
@@ -51,7 +46,7 @@ export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issu
   clearDraft();
   handSeed(draft.seed);
   handStart(start ?? first);
-  handPlan(table && shift ? fromDay(table, shift) : table);
+  handPlan(shift ? null : table);
   clearHistory();
 }
 

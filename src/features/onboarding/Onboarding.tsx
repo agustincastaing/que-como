@@ -268,7 +268,7 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
     // No late autosave may bring back the draft commitOnboarding clears.
     autosave.stop();
     const final = withWeek(current);
-    // The week on the table, with the last answer in it: what the person saw is what they get.
+    // The week on the table, with the last answer in it: what the person saw is what they get (unless it starts later).
     commitOnboarding(final, start, issuerList(), nextPreview(preview, final).plan);
     if (hasTable) handTable(camera);
     leave(() => router.replace("/armando"));

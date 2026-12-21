@@ -58,6 +58,16 @@ it("taking a restriction off gives the open week back, not the narrow one", () =
     }
 });
 
+it("a restriction tapped by mistake and off again leaves the week as it was, with others already set", () => {
+  for (let seed = 1; seed <= 25; seed++) {
+    const d = draft({ seed });
+    const strict: Draft = { ...d, avoidAllergens: ["gluten"] };
+    const before = nextPreview(nextPreview(null, d), strict);
+    const back = nextPreview(nextPreview(before, { ...strict, dislikedProteins: ["pollo"] }), strict);
+    expect(ids(back)).toEqual(ids(before));
+  }
+});
+
 it("«Más barato» after moving the slider: a restriction still leaves the rest of the dishes", () => {
   let held = 0;
   for (let seed = 1; seed <= 25; seed++) {

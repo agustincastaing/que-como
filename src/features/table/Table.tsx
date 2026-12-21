@@ -336,7 +336,7 @@ export function MiddleFigure({ figure, caption, short, big, r = FULL }: { figure
         {figure}
       </T>
       {caption && r >= SMALLEST ? (
-        <T v="meta" center numberOfLines={2} maxFontSizeMultiplier={1.2} style={r < 84 ? s.captionSmall : s.caption}>
+        <T v="meta" center numberOfLines={r < 84 ? 1 : 2} adjustsFontSizeToFit={r < 84} maxFontSizeMultiplier={1.2} style={r < 84 ? s.captionSmall : s.caption}>
           {r < 84 ? (short ?? caption) : caption}
         </T>
       ) : null}
