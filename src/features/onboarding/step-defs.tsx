@@ -6,8 +6,15 @@ import { WalletCounter, WalletStep } from "@/features/promos/WalletStep";
 import { catalog } from "@/lib/catalog";
 import { eligibleRecipes } from "@/lib/planner";
 import { hasPicks } from "@/lib/promos/wallet";
+import { type LaAnonimaReach, NO_LA_ANONIMA_ONLINE } from "@/lib/use-la-anonima";
 import { baseProfile, type Draft } from "./draft";
 import { AlergiasStep, CasaStep, DiasStep, DietaStep, HogarStep, NoComenStep, PresupuestoStep, type StepProps, SuperStep, TiempoStep } from "./steps";
+
+/** Answers a step's validation needs from outside the draft. */
+export interface StepFacts {
+  /** Whether La Anónima sells online at the draft's postal code (useLaAnonimaReach). */
+  laAnonima: LaAnonimaReach;
+}
 
 export type StepId = "hogar" | "dias" | "presupuesto" | "alergias" | "dieta" | "no-comen" | "pago" | "super" | "tiempo" | "casa";
 
@@ -23,7 +30,8 @@ export interface StepDef {
   noneLabel?: (d: Draft) => string | null;
   /** `editing`: one step from Vos, with the rest of the saved answers already in place. */
   blocked?: (d: Draft, editing: boolean) => string | null;
-  validate?: (d: Draft) => string | null;
+  /** `facts`: what the step can't tell from the draft alone (answers from the network), as React state. */
+  validate?: (d: Draft, facts: StepFacts) => string | null;
   /** Short controls float in the upper-middle; long lists start right under the question. */
   align: "center" | "top";
   /** Reachable only from Vos (editar=1), not part of the first-run flow. */
@@ -96,7 +104,15 @@ export const STEPS: StepDef[] = [
     doodle: "changuito",
     question: () => "¿Dónde hacés las compras?",
     helper: () => "Usamos sus precios y productos.",
-    validate: (d) => (d.postalCode && !/^\d{4}$/.test(d.postalCode) ? "Son 4 números, ej.: 1414." : null),
+    validate: (d, facts) =>
+      d.postalCode && !/^\d{4}$/.test(d.postalCode)
+        ? "Son 4 números, ej.: 1414."
+        : // Its prices and stock are per branch, and it sells online only in some cities.
+          d.store === "laanonima" && !d.postalCode
+          ? "La Anónima tiene precios por sucursal: poné tu código postal."
+          : d.store === "laanonima" && facts.laAnonima === "no-online"
+            ? NO_LA_ANONIMA_ONLINE
+            : null,
     align: "top",
   },
   { id: "tiempo", name: "Tiempo para cocinar", doodle: "reloj", question: () => "¿Cuánto tiempo tenés para cocinar?", align: "top", editOnly: true },

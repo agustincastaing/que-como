@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useFocusEffect, useIsFocused } from "expo-router";
+import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, RefreshControl, ScrollView, Share, View } from "react-native";
 import Animated, { Easing, LinearTransition, ReduceMotion } from "react-native-reanimated";
@@ -19,7 +19,8 @@ import { listAsText, revalidateCarts, useCart } from "@/lib/cart-client";
 import { beatenByPriced, cheapestLabel } from "@/lib/cart-compare";
 import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/lib/cart-tweaks";
 import { recipesById } from "@/lib/catalog";
-import { pantrySplit, plural, pantryDay } from "@/lib/derive";
+import { editStepHref, pantrySplit, plural, pantryDay } from "@/lib/derive";
+import { useLaAnonimaReach } from "@/lib/use-la-anonima";
 import { formatArs } from "@/lib/format";
 import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
@@ -85,6 +86,10 @@ function CartScreen({ app }: { app: AppState }) {
   // ComparePrefetch (root layout); the rest are compared when asked for in «Cambiar de súper».
   const cmp = useComparison(app, cart);
   const { a: cmpA, b: cmpB, cartA, cartB } = cmp;
+  // La Anónima only sells online in some cities: elsewhere, or without a postal code, «Cambiar de súper» sends
+  // the person to the Súper step (which asks for it) instead of pricing another city's branch.
+  const laAnonimaReach = useLaAnonimaReach(app.profile?.postalCode, app.store !== "laanonima");
+  const laAnonimaBlocked = laAnonimaReach === "no-postal-code" ? "Necesita tu código postal" : laAnonimaReach === "no-online" ? "No vende online en tu código postal" : null;
   // Bank and wallet promos: the best day to buy, over the carts resolved here (lib/promos/engine.ts).
   const sa = useShoppingAdvice(app, [
     { store: app.store, cart },
@@ -449,6 +454,8 @@ function CartScreen({ app }: { app: AppState }) {
         promoLine={promoLine}
         onCompare={cmp.compare}
         onRetry={cmp.retry}
+        unavailable={(id) => (id === "laanonima" ? laAnonimaBlocked : null)}
+        onUnavailable={() => afterSheet(() => router.push(editStepHref("super")))}
       />
       <PromoSheet plan={detail ? (sa.advice.days.find((d) => d.day === detail.day) ?? null) : null} option={detail?.option ?? null} versus={detail?.option ? (cheaperThanOwn(sa.advice, detail.option) ?? null) : null} issuers={sa.issuers} ownStore={app.store} onClose={() => setDetail(null)} />
       <RiskSheet
@@ -469,6 +476,7 @@ function CartScreen({ app }: { app: AppState }) {
         onClose={() => setRiskOpen(false)}
       />
       <HandoffSheet
+        postalCode={app.profile!.postalCode}
         open={handoffOpen}
         onClose={() => setHandoffOpen(false)}
         store={store}

@@ -31,7 +31,7 @@ You answer a short onboarding (who eats at home, which days you cook, how much y
 
 - **It plans the week.** One dish per meal, with a photo, cooking time and cost per serving. Don't like one? Swap it with a tap.
 - **It builds the shopping list from real products** at your supermarket, with live prices and quantities, grouped by aisle. Tick what you already have and it leaves the list.
-- **It sends the list to the supermarket's cart.** On Carrefour, Día and ChangoMás that is a link that opens a full cart; on Coto, Jumbo, Disco and Vea the app opens the store inside a web view and loads the cart there.
+- **It sends the list to the supermarket's cart.** On Carrefour, Día and ChangoMás that is a link that opens a full cart; on Coto, Jumbo, Disco, Vea and La Anónima the app opens the store inside a web view and loads the cart there.
 - **It compares chains.** The same cart is priced at the other supermarkets so you can see where the week costs less.
 - **It tells you which day to shop.** Bank and wallet promotions (Galicia, MODO, Cuenta DNI and others) are matched against your cart and your payment methods: "tomorrow at Carrefour you save $ 10.915".
 - **It respects restrictions.** Gluten (Sin TACC), lactose, egg, tree nuts, peanuts, fish, shellfish, soy and sesame are filtered in recipes and in products. When the app cannot confirm that a product is gluten-free, it says so.
@@ -49,6 +49,7 @@ There are no accounts and no backend for your data: everything runs on the phone
 | **Día** | Live, by postal code | Link that opens a full cart |
 | **Jumbo, Disco, Vea** | Live, by postal code | In-app web view; a native button loads the cart, and the store asks for your account to pay |
 | **ChangoMás** | Live, by postal code | Link that opens a full cart |
+| **La Anónima** | Live, by the branch of your postal code | In-app web view; a native button loads the cart, and the store asks for your account to pay |
 
 If a supermarket doesn't answer, the list falls back to the catalog's estimated prices and says so. Endpoints and how they are used: [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md).
 
@@ -65,7 +66,8 @@ Onboarding ──► Profile (AsyncStorage)
                    │  diet · allergies · variety · leftovers · budget · pantry
                    ▼
             Weekly plan ──► resolveCart() on the phone ──► Coto (Constructor.io)
-                                    │                  └─► VTEX (Carrefour, Día, Jumbo, Disco, Vea, ChangoMás)
+                                    │                  ├─► VTEX (Carrefour, Día, Jumbo, Disco, Vea, ChangoMás)
+                                    │                  └─► La Anónima (its results page)
                                     ▼
                     match.ts: ingredient → product (relevance, then lowest cost)
                                     ▼

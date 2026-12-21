@@ -63,6 +63,7 @@ export function cencosudSite(store: CencosudStoreId): StoreSite {
     home,
     host,
     needsLogin: false,
+    payHint: "abrí el carrito y tocá «Comprar ahora». Entrá con código o contraseña, no con Google.",
     repeatAdds: false,
     isOwn: (url) => hostOf(url) !== null && hosts.includes(hostOf(url)!),
     navigation: (req) => siteNavigation(req, hosts),

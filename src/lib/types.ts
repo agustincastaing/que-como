@@ -100,7 +100,7 @@ export interface Recipe {
 // ---------------------------------------------------------------------------
 // Onboarding profile and generated plan
 
-export type StoreId = "coto" | "carrefour" | "dia" | "jumbo" | "disco" | "vea" | "changomas";
+export type StoreId = "coto" | "carrefour" | "dia" | "jumbo" | "disco" | "vea" | "changomas" | "laanonima";
 
 export type TimePreference = "rapido" | "normal" | "sin-apuro";
 

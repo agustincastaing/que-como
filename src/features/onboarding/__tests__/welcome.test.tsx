@@ -24,7 +24,7 @@ it("says the promise, the facts and one Empezar", async () => {
     "La semana ",
     "resuelta",
     "Qué cocinar, cuánto sale y en qué súper te sale menos.",
-    "Precios reales de Coto, Carrefour, Día, Jumbo, Disco, Vea y ChangoMás.",
+    "Precios reales de Coto, Carrefour, Día, Jumbo, Disco, Vea, ChangoMás y La Anónima.",
     "Qué día te conviene comprar con tu banco.",
     "Recetas sin TACC si en casa hay celíacos.",
     "por porción",

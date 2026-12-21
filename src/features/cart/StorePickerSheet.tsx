@@ -5,7 +5,7 @@
 import { Check } from "@/components/ui/icons";
 import { View } from "react-native";
 import Animated, { FadeIn, interpolateColor, LayoutAnimationConfig, ReduceMotion, useAnimatedStyle } from "react-native-reanimated";
-import { clear, Sheet, T, Tappable, tapHaptic, useSelect } from "@/components/ui";
+import { clear, Sheet, T, Tappable, tapHaptic, useOncePerOpen, useSelect } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { setState } from "@/lib/app-state";
 import { formatArs } from "@/lib/format";
@@ -27,6 +27,10 @@ interface Props {
   promoLine: (id: StoreId) => string | null;
   onCompare: (id: StoreId) => void;
   onRetry: (id: StoreId) => void;
+  /** Why this store can't be picked or compared from here (La Anónima without its postal code), if so. */
+  unavailable?: (id: StoreId) => string | null;
+  /** A tap on such a store: the parent takes the person where they can fix it. */
+  onUnavailable?: (id: StoreId) => void;
 }
 
 /** «No tiene 2 productos»: its total counts our estimate for them. */
@@ -34,9 +38,20 @@ export function notFoundLabel(n: number) {
   return n > 0 ? `No tiene ${n} ${n === 1 ? "producto" : "productos"}` : null;
 }
 
+/**
+ * A store that answered but found none of the list (Carrefour or ChangoMás in Bariloche, where online they only
+ * sell their marketplace): its total would be all our estimate, so the row says so instead.
+ */
+const NONE_FOUND = "No tiene ninguno de la lista";
+function foundNone(row: CompareRow) {
+  const lines = row.cart?.data?.lines.length ?? 0;
+  return row.state.kind === "priced" && lines > 0 && row.notFound === lines;
+}
+
 /** What a row says for screen readers after the name. */
 function stateLabel(row: CompareRow) {
   const st = row.state;
+  if (foundNone(row)) return NONE_FOUND;
   if (st.kind === "priced") return [formatArs(st.total), st.estimated ? "estimado" : null, notFoundLabel(row.notFound)].filter(Boolean).join(", ");
   if (st.kind === "loading") return "Comparando precios";
   if (st.kind === "failed") return st.reason;
@@ -46,8 +61,10 @@ function stateLabel(row: CompareRow) {
 /** A total that arrives while the sheet is open fades in instead of popping over «Comparando…». */
 const ARRIVE = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 
-export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry }: Props) {
+export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapest, cheapestLabel, promoLine, onCompare, onRetry, unavailable, onUnavailable }: Props) {
   const s = useStyles();
+  // A second tap while the sheet slides away must not open the Súper step twice.
+  const once = useOncePerOpen(open);
   return (
     <Sheet fit open={open} onClose={onClose} title="Elegí el súper">
       {/* What is already compared when the sheet opens just shows. */}
@@ -58,16 +75,25 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
             const selected = meta.id === current;
             const isCheapest = cheapest === meta.id;
             const promo = promoLine(meta.id);
-            const action = state.kind === "idle" ? "Comparar" : state.kind === "failed" ? "Probá de nuevo" : null;
-            const notFound = state.kind === "priced" ? notFoundLabel(row.notFound) : null;
+            const blocked = meta.id === current ? null : (unavailable?.(meta.id) ?? null);
+            const action = blocked ? null : state.kind === "idle" ? "Comparar" : state.kind === "failed" ? "Probá de nuevo" : null;
+            const none = foundNone(row);
+            const notFound = state.kind === "priced" ? (none ? NONE_FOUND : notFoundLabel(row.notFound)) : null;
             return (
               <View key={meta.id} style={[s.row, i > 0 && s.rowBorder]}>
                 <Tappable
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  accessibilityHint={selected ? undefined : "Rearma la lista con sus productos y precios. Tu semana no cambia."}
-                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
+                  accessibilityHint={selected ? undefined : blocked ? "Te lleva a poner tu código postal." : "Rearma la lista con sus productos y precios. Tu semana no cambia."}
+                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", blocked ?? stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
                   onPress={() => {
+                    if (blocked) {
+                      if (!once()) return;
+                      tapHaptic();
+                      onClose();
+                      onUnavailable?.(meta.id);
+                      return;
+                    }
                     onPick();
                     if (meta.id !== current) track("Store Switched", { from: current, to: meta.id, source: "picker" });
                     setState({ store: meta.id });
@@ -88,7 +114,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                         Comparando: {state.done} de {state.of}
                       </T>
                     )}
-                    {state.kind === "priced" && state.estimated && (
+                    {state.kind === "priced" && state.estimated && !none && (
                       <T v="meta" tone="muted">
                         Total estimado: faltan precios
                       </T>
@@ -98,7 +124,12 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                         {notFound}
                       </T>
                     )}
-                    {state.kind === "failed" && (
+                    {!!blocked && (
+                      <T v="meta" tone="muted">
+                        {blocked}
+                      </T>
+                    )}
+                    {state.kind === "failed" && !blocked && (
                       <T v="meta" tone="tomate" weight="medium">
                         {state.reason}
                       </T>
@@ -109,7 +140,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                       </T>
                     )}
                   </View>
-                  {state.kind === "priced" ? (
+                  {state.kind === "priced" && !blocked && !none ? (
                     <Animated.View key="total" entering={ARRIVE}>
                       <T weight="semibold" tabular>
                         {formatArs(state.total)}
