@@ -57,3 +57,7 @@ Se calculó con estos precios: costo por porción (cantidades × precio por unid
 `node scripts/calibrate-prices.mjs --write` resolvió un pack de cada ingrediente en Coto, Carrefour, Día y Jumbo con `resolveCart` (el mismo código que corre en el teléfono), normalizó cada producto elegido al tamaño de pack del catálogo y tomó la mediana (mínimo 2 súper; solo cambia si difiere más de 10 %). Cambiaron 48 precios. Dos outliers se fijaron a mano: chorizo colorado ($ 21.000/kg; la mediana se iba a chorizo riojano premium) y leche de coco ($ 5.200; solo 2 muestras, una era otro producto).
 
 Correr de nuevo cada mes: la inflación ronda 2 % mensual.
+
+## Desde diciembre de 2026: estimados semanales
+
+Estos valores son el piso que viaja en cada OTA. La app usa antes el feed semanal que publica la Raspberry Pi (`estimates/v1.json`, mismo método que `calibrate-prices.mjs`, con ±35 % por semana como máximo): ver `services/promos/README.md`, «Salud de súpers». Recalibrar a mano sigue sirviendo para que el piso no quede lejos.

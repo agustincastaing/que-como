@@ -1,6 +1,6 @@
 import type { AppState } from "@/lib/app-state";
 import type { CartRequest, ResolvedLine } from "@/lib/cart";
-import { boughtByCart, buildRequest, cartState, deriveCart, ERROR_RETRY_MS, fetchCart, FRESH_TTL, knownLine, listAsText, liveTotal, requestKey, resetCartCache, type CartRequestBody } from "@/lib/cart-client";
+import { boughtByCart, buildRequest, cartState, deriveCart, ERROR_RETRY_MS, fetchCart, FRESH_TTL, isFreshAt, knownLine, lastReprice, listAsText, liveTotal, requestKey, resetCartCache, type CartRequestBody } from "@/lib/cart-client";
 import { catalog, ingredientsById } from "@/lib/catalog";
 import { estimateFor } from "@/lib/derive";
 import { generatePlan } from "@/lib/planner";
@@ -57,6 +57,24 @@ function state(over: Partial<AppState> = {}, tweaks: Partial<AppState["tweaks"]>
     tweaks: { pantry: {}, productChoice: {}, qtyOverride: {}, ...tweaks },
   };
 }
+
+describe("lastReprice", () => {
+  it("is 06:00 in Argentina (09:00 UTC) today, or yesterday's before that hour", () => {
+    expect(lastReprice(Date.UTC(2027, 0, 15, 9))).toBe(Date.UTC(2027, 0, 15, 9));
+    expect(lastReprice(Date.UTC(2027, 0, 15, 23, 59))).toBe(Date.UTC(2027, 0, 15, 9));
+    expect(lastReprice(Date.UTC(2027, 0, 16, 2))).toBe(Date.UTC(2027, 0, 15, 9)); // 23:00 in Argentina
+    expect(lastReprice(Date.UTC(2027, 0, 16, 8, 59))).toBe(Date.UTC(2027, 0, 15, 9));
+    expect(lastReprice(Date.UTC(2027, 0, 16, 9))).toBe(Date.UTC(2027, 0, 16, 9));
+  });
+
+  it("an answer stands while younger than FRESH_TTL and from after the last repricing", () => {
+    const sixAm = Date.UTC(2027, 0, 15, 9);
+    expect(isFreshAt(sixAm - 60_000, sixAm - 1)).toBe(true);
+    expect(isFreshAt(sixAm - 60_000, sixAm)).toBe(false);
+    expect(isFreshAt(sixAm, sixAm + FRESH_TTL - 1)).toBe(true);
+    expect(isFreshAt(sixAm, sixAm + FRESH_TTL)).toBe(false);
+  });
+});
 
 describe("buildRequest", () => {
   it("is null without a plan", () => {
@@ -409,7 +427,8 @@ describe("the cart is built from lines we know", () => {
 
   describe("answers that get old or arrive in pieces", () => {
     let now: jest.SpyInstance;
-    const at = (ms: number) => now.mockReturnValue(1_800_000_000_000 + ms);
+    // 2027-01-15 06:00 in Argentina, right at the overnight repricing.
+    const at = (ms: number) => now.mockReturnValue(Date.UTC(2027, 0, 15, 9) + ms);
     beforeEach(() => {
       now = jest.spyOn(Date, "now");
       at(0);
@@ -426,6 +445,20 @@ describe("the cart is built from lines we know", () => {
       expect(later.missingReq!.lines).toHaveLength(full().lines.length);
       expect(later.status).toBe("loading");
       expect(later.derived!.data!.lines).toHaveLength(full().lines.length);
+    });
+
+    it("an answer from before 06:00 (Argentina) is asked again at 06:00, however young: stores reprice overnight", async () => {
+      at(-3600_000); // 05:00
+      await fetchCart(full());
+      at(-60_000);
+      expect(cartState(full()).missingReq).toBeNull();
+      at(0);
+      expect(cartState(full()).missingReq!.lines).toHaveLength(full().lines.length);
+      // Answered again after 06:00: it stands until FRESH_TTL, past midnight and up to the next 06:00.
+      await fetchCart(full());
+      expect(mockResolve).toHaveBeenCalledTimes(2);
+      at(FRESH_TTL - 60_000);
+      expect(cartState(full()).missingReq).toBeNull();
     });
 
     it("lines answered before the cart timed out are kept: only the rest is missing", async () => {
