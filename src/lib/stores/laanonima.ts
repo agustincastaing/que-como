@@ -13,7 +13,7 @@
 
 import type { SearchOptions, StoreProduct } from "./types";
 import { hostOf, MAX_NAME, siteNavigation, type StoreCartItem, type StoreSite } from "./site";
-import { getJson, getPage, idOf, isPrice, parseContent, round2, storeUrl, textOf, TtlCache, unitPriceFrom } from "./util";
+import { getJson, getPage, HttpError, idOf, isPrice, parseContent, round2, storeUrl, textOf, TtlCache, unitPriceFrom } from "./util";
 import { isRecord } from "../guards";
 
 export const LA_ANONIMA_HOST = "www.laanonima.com.ar";
@@ -81,11 +81,25 @@ export async function laAnonimaBranch(postalCode: string): Promise<LaAnonimaBran
 // Search
 
 /**
+ * La Anónima's firewall (CloudFront) turns away an address that asks too much: every page answers 403 «Request
+ * blocked» for a while (found 2026-12-21, after a day of tests from one address). Requests it blocks may keep the
+ * block going, so after a 403 this phone stops asking for a while and the searches fail at once.
+ */
+const BLOCKED_PAUSE_MS = 10 * 60_000;
+let blockedUntil = 0;
+
+/** Forget a firewall pause (tests). */
+export function resetLaAnonimaPause() {
+  blockedUntil = 0;
+}
+
+/**
  * Without a postal code, the site's default prices (what anyone sees before choosing a branch). With one La Anónima
  * has no supermarket for, it fails: another city's prices must not pass for the person's (the onboarding and
  * «Cambiar de súper» keep people from getting here; an older profile still could).
  */
 export async function searchLaAnonima(query: string, opts: SearchOptions = {}): Promise<StoreProduct[]> {
+  if (Date.now() < blockedUntil) throw new Error("laanonima: paused after its firewall blocked this phone");
   const branch = opts.postalCode ? await laAnonimaBranch(opts.postalCode) : null;
   if (opts.postalCode && !branch) throw new Error(`laanonima: no online supermarket for ${opts.postalCode}`);
   // Our own cookies only (credentials "omit"): the phone's cookie jar is never read or written, so a branch the
@@ -95,8 +109,13 @@ export async function searchLaAnonima(query: string, opts: SearchOptions = {}): 
   // The site only searches letters, digits and spaces (cabecera_externa.js); "dulce de leche" stays as it is.
   const term = query.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!term) return [];
-  const html = await resultsPage(`${HOME}buscar/${encodeURIComponent(term)}`, headers);
-  return parseLaAnonimaSearch(html).slice(0, opts.limit ?? 8);
+  try {
+    const html = await resultsPage(`${HOME}buscar/${encodeURIComponent(term)}`, headers);
+    return parseLaAnonimaSearch(html).slice(0, opts.limit ?? 8);
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 403) blockedUntil = Date.now() + BLOCKED_PAUSE_MS;
+    throw err;
+  }
 }
 
 /**

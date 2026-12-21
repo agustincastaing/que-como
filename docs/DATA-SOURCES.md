@@ -86,6 +86,7 @@ Quirks the adapter handles (`parseLaAnonimaSearch`):
 - On a multi-buy («Llevando 3, pagás c/u»), `data-precio` is what each costs taking them all: the single unit is `data-precio_anterior`, and the promo is a label only, like Coto's.
 - «PLUS» prices need the store's own card: left out.
 - The supermarket sells online only in some cities (Patagonia and the south of Buenos Aires province). The onboarding asks for the postal code when the person picks it and won't go on with one it has no supermarket for; «Cambiar de súper» sends someone without one to that step instead of pricing another city's branch (`useLaAnonimaReach`). Its comparison is against Carrefour and ChangoMás (`comparisonStores`).
+- Its firewall (CloudFront) blocks an address that asks too much: every page, the images too, answers 403 «Request blocked» (found 2026-12-21, after a day of tests from one address). A cart there resolves 3 lines at a time instead of 6 (`STORE_CONCURRENCY` in `cart.ts`), and after a 403 the phone stops asking for 10 minutes (`BLOCKED_PAUSE_MS`), since blocked requests may keep the block going.
 - Over the most it sells per order («la cantidad máxima … es de 24») the site refuses the whole amount: the script puts in the most and reports the rest.
 - Not yet verified with a real account: where «Pagar Carrito» goes after the login (the button stays off for an anonymous cart). The web view allows `www`, `micuenta` and `super`.
 

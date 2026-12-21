@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { buildLaAnonimaInjection, laAnonimaBranch, laAnonimaSite, parseBranch, parseLaAnonimaSearch, searchLaAnonima } from "../laanonima";
+import { buildLaAnonimaInjection, laAnonimaBranch, laAnonimaSite, parseBranch, parseLaAnonimaSearch, resetLaAnonimaPause, searchLaAnonima } from "../laanonima";
 import type { StoreCartItem } from "../site";
 import { isPrice } from "../util";
 
@@ -99,6 +99,7 @@ describe("searchLaAnonima", () => {
   const ok = (body: Partial<Response>) => ({ ok: true, status: 200, headers: new Headers(), ...body }) as Response;
   beforeEach(() => {
     calls = [];
+    resetLaAnonimaPause();
     global.fetch = jest.fn(async (url: string, init: RequestInit) => {
       calls.push({ url, init });
       if (url.endsWith("/sucursal/8400")) return ok({ json: async () => ({ super: { haySucursalSuper: true, sucursales: [{ idSucursal: "4", soloInformatica: false }] } }) });
@@ -106,6 +107,7 @@ describe("searchLaAnonima", () => {
       if (url.includes("/sucursal/")) return ok({ json: async () => ({ super: { haySucursalSuper: false, sucursales: [] } }) });
       // A term that names a category answers with that category's page, like «leche».
       if (url.endsWith("/buscar/leche")) return { ok: false, status: 302, statusText: "Found", headers: new Headers({ location: "/leches/n3_722/" }) } as Response;
+      if (url.endsWith("/buscar/bloqueado")) return { ok: false, status: 403, statusText: "Forbidden", headers: new Headers() } as Response;
       if (url.endsWith("/buscar/afuera")) return { ok: false, status: 302, statusText: "Found", headers: new Headers({ location: "https://evil.example/" }) } as Response;
       return ok({ text: async () => page("tomate") });
     }) as unknown as typeof fetch;
@@ -153,6 +155,13 @@ describe("searchLaAnonima", () => {
     await expect(searchLaAnonima("cebolla", { postalCode: "9999" })).rejects.toThrow("503");
     expect(calls.filter((c) => c.url.includes("/sucursal/9999"))).toHaveLength(1);
     expect(calls.some((c) => c.url.includes("/buscar/"))).toBe(false);
+  });
+
+  it("after its firewall turns the phone away, stops asking for a while instead of keeping the block going", async () => {
+    await expect(searchLaAnonima("bloqueado")).rejects.toThrow("403");
+    const before = calls.length;
+    await expect(searchLaAnonima("tomate")).rejects.toThrow("paused");
+    expect(calls).toHaveLength(before);
   });
 
   it("only letters, digits and spaces reach the site, like its own search box", async () => {

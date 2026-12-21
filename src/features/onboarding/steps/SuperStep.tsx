@@ -1,7 +1,7 @@
 // 7 · Súper (and the postal code).
 
 import { Image } from "expo-image";
-import { Store, TriangleAlert } from "@/components/ui/icons";
+import { Store } from "@/components/ui/icons";
 import { useEffect, useMemo, useRef } from "react";
 import { type TextInputInstance, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -23,7 +23,6 @@ import { fadeIn, type StepProps } from "./shared";
 
 export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
   const s = useStyles();
-  const c = useColors();
   const stores = STORE_LIST;
   const input = useRef<TextInputInstance>(null);
   const promoLine = useStorePromoLine(d, today, now);
@@ -81,13 +80,29 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
       </View>
 
       <View style={s.cpRow}>
+        {/* What the field needs goes right beside it, in place of the hint: under the field it fell behind the
+            button (or the keyboard), since the field is the last thing on the step. */}
         <View style={s.fillShrink}>
           <T weight="semibold" nativeID="cp-label">
             Código postal
           </T>
-          <T v="label" tone="muted" weight="regular">
-            {cpHint}
-          </T>
+          {error ? (
+            <Animated.View key="error" entering={fadeIn} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+              <T v="label" tone="tomate" weight="medium">
+                {error}
+              </T>
+            </Animated.View>
+          ) : offline ? (
+            <Animated.View key="offline" entering={fadeIn} accessibilityLiveRegion="polite">
+              <T v="label" tone="tomate" weight="regular">
+                {NO_LA_ANONIMA_ONLINE}
+              </T>
+            </Animated.View>
+          ) : (
+            <T v="label" tone="muted" weight="regular">
+              {cpHint}
+            </T>
+          )}
         </View>
         <TextField
           variant="code"
@@ -101,26 +116,10 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           maxLength={4}
           placeholder="1414"
           accessibilityLabel="Código postal"
-          accessibilityHint={error ?? cpHint}
+          accessibilityHint={error ?? (offline ? NO_LA_ANONIMA_ONLINE : cpHint)}
           maxFontSizeMultiplier={1.4}
         />
       </View>
-      {offline && !error && (
-        <Animated.View entering={fadeIn} style={s.errorRow} accessibilityLiveRegion="polite">
-          <TriangleAlert size={16} color={c.inkMuted} />
-          <T v="bodySm" tone="muted" style={s.fill}>
-            {NO_LA_ANONIMA_ONLINE}
-          </T>
-        </Animated.View>
-      )}
-      {error && (
-        <Animated.View entering={fadeIn} style={s.errorRow} accessibilityLiveRegion="assertive" accessibilityRole="alert">
-          <TriangleAlert size={16} color={c.tomateInk} />
-          <T v="bodySm" tone="tomate" style={s.fill}>
-            {error}
-          </T>
-        </Animated.View>
-      )}
     </View>
   );
 }
@@ -169,11 +168,9 @@ function StoreMark({ store }: { store: StoreId }) {
 const useStyles = makeStyles((c) => ({
   rest: { flexDirection: "row", flexWrap: "wrap", columnGap: JOIN_GAP, marginTop: 2 },
   cpRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 32 },
-  errorRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
   gap10: { gap: 10 },
   marginTop2: { marginTop: 2 },
   fillShrink: { flex: 1, minWidth: 0 },
-  fill: { flex: 1 },
   storeLogo: { width: 36, height: 36, borderRadius: 10 },
   storeLogoBlank: { alignItems: "center", justifyContent: "center", backgroundColor: c.enamelSunken },
 }));

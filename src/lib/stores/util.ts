@@ -32,6 +32,15 @@ export function getPage(url: string, init: RequestInit = {}): Promise<Page> {
 
 const isRedirect = (status: number) => status >= 300 && status < 400;
 
+/** A store's answer that wasn't a success, with its status (403: a firewall turned the phone away). */
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(url: string, init: RequestInit, read: (res: Response) => Promise<T>): Promise<T> {
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,7 +56,7 @@ async function request<T>(url: string, init: RequestInit, read: (res: Response) 
   const call = (async () => {
     const res = await fetch(url, { ...init, headers: { "User-Agent": UA, ...(init.headers ?? {}) }, signal: ctrl.signal });
     const redirectAsked = init.redirect === "manual" && isRedirect(res.status);
-    if (!res.ok && !redirectAsked) throw new Error(`${res.status} ${res.statusText} <- ${url}`);
+    if (!res.ok && !redirectAsked) throw new HttpError(res.status, `${res.status} ${res.statusText} <- ${url}`);
     return read(res);
   })();
   try {
