@@ -70,3 +70,23 @@ it("follows a photo that moves after its first layout, and shows it once its pla
   await pass(4000);
   await act(async () => root.unmount());
 });
+
+it("shows a photo that only peeks over the tab bar as soon as its plate has faded", async () => {
+  y = 1200; // its middle is below the fold of the test's 1334-point window
+  startFlight([{ slot: "0-cena", recipeId: "locro", x: 100, y: 300, size: 60 }]);
+  const root = createRoot();
+  await act(async () =>
+    root.render(
+      <>
+        <Photo />
+        <FlightLayer />
+      </>,
+    ),
+  );
+  await pass(260);
+  expect(seen.at(-1)!.hidden).toBe(true);
+  // 160 to know where it is, 60 to gather, 200 to fade.
+  await pass(200);
+  expect(seen.at(-1)!.hidden).toBe(false);
+  await act(async () => root.unmount());
+});

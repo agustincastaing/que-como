@@ -15,6 +15,8 @@ const EACH_MS = 130;
 const LAST = 6;
 /** By now a plate is on its photo: the photo takes over. */
 const LAND_MS = 620;
+/** By now a plate that fades on the way is gone. Its photo shows then: the top of it may be over the tab bar. */
+const FADED_MS = 200;
 /** Wait for the first photo to say where it is; the rest of the visible ones come with it. */
 const GATHER_MS = 60;
 /** The native tab bar, floating over the end of the list. */
@@ -93,10 +95,13 @@ function Flying({ plate, to, unseen, go, delay }: { plate: FlyingPlate; to: Land
     // A moment with both on screen, so the photo is painted before its plate goes.
     const gone = setTimeout(() => setDone(true), delay + LAND_MS + 80);
     t.set(withDelay(delay, withSpring(1, { mass: 1, stiffness: 105, damping: 17.5, reduceMotion: ReduceMotion.System }), ReduceMotion.System));
-    const h = setTimeout(() => {
-      land(slot);
-      if (!fades) landHaptic();
-    }, delay + LAND_MS);
+    const h = setTimeout(
+      () => {
+        land(slot);
+        if (!fades) landHaptic();
+      },
+      delay + (fades ? FADED_MS : LAND_MS),
+    );
     return () => {
       clearTimeout(h);
       clearTimeout(gone);
