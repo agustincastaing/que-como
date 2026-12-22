@@ -144,7 +144,7 @@ async function readDraft(): Promise<Draft> {
       // A draft from before "¿Con qué pagás?" starts from the saved wallet, if any.
       const hasWallet = isRecord(parsed) && "wallet" in parsed;
       // No step asks for the dishes taken out by hand: they're the profile's, also the ones taken out since the draft was left.
-      return sanitizeDraft({ ...(parsed as object), ...(hasWallet ? {} : { wallet: savedWalletPicks() }), removedRecipes: st.profile?.removedRecipes });
+      return sanitizeDraft({ ...(parsed as object), ...(hasWallet ? {} : { wallet: savedWalletPicks() }), ...(st.profile ? { removedRecipes: st.profile.removedRecipes } : {}) });
     }
   } catch (e) {
     console.warn("[draft] no pudimos leer el borrador", e);

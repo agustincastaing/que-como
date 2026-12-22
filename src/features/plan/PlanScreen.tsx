@@ -188,11 +188,13 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   // The link opens the step that can actually widen the pool: an empty "no comen" list fixes nothing.
   const narrowedBy = smallPool?.quick
     ? { label: "Revisar el tiempo para cocinar", step: "tiempo" }
-    : profile.dislikedProteins.length || profile.dislikedIngredients.length
-      ? { label: "Revisar lo que no comen", step: "no-comen" }
-      : profile.avoidAllergens.length
-        ? { label: "Revisar lo que no pueden comer", step: "alergias" }
-        : { label: "Revisar cómo comen", step: "dieta" };
+    : profile.removedRecipes?.length
+      ? { label: "Revisar los platos que sacaste" }
+      : profile.dislikedProteins.length || profile.dislikedIngredients.length
+        ? { label: "Revisar lo que no comen", step: "no-comen" }
+        : profile.avoidAllergens.length
+          ? { label: "Revisar lo que no pueden comer", step: "alergias" }
+          : { label: "Revisar cómo comen", step: "dieta" };
 
   const featuredKey = featured ? slotKey(featured) : null;
   // What's already been eaten folds into one line: opening the app at seven shows tonight's dish, not Monday's.
@@ -264,7 +266,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
         )}
 
         {!finished && repeats && (
-          <Tappable accessibilityRole="link" accessibilityLabel={`${repeats} ${narrowedBy.label}`} onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)} style={s.note}>
+          <Tappable accessibilityRole="link" accessibilityLabel={`${repeats} ${narrowedBy.label}`} onPress={() => (narrowedBy.step ? router.push(`/empezar?paso=${narrowedBy.step}&editar=1`) : router.navigate("/vos?sacados=1"))} style={s.note}>
             <Info size={18} color={c.inkMuted} />
             <T v="bodySm" tone="muted" style={s.fill}>
               {repeats}{" "}

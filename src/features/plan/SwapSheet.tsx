@@ -137,7 +137,7 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
     if (!currentRecipe || !take()) return;
     tapHaptic();
     onClose();
-    afterSheet(() => removeRecipe(currentRecipe.id, "swap"));
+    afterSheet(() => removeRecipe(currentRecipe.id, "swap", slot));
   };
 
   return (
@@ -156,7 +156,7 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
                 label="No proponerlo más"
                 variant="quiet"
                 icon={<Ban size={16} color={c.inkMuted} />}
-                accessibilityLabel={`No proponer más ${currentRecipe.name}`}
+                accessibilityLabel={`No proponerlo más: ${currentRecipe.name}`}
                 accessibilityHint="Lo cambia por otro. Queda en Vos por si lo querés de vuelta"
                 onPress={remove}
                 style={s.remove}

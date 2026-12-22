@@ -93,6 +93,63 @@ it("adding one back leaves the rest out and the week as it is; its undo takes it
   expect(getState().profile!.removedRecipes).toEqual([thursday, monday]);
 });
 
+it("tonight's dinner changes until it's been eaten, and at any hour when asked from its own swap sheet", () => {
+  const tonight = ids(plan)[2];
+  jest.setSystemTime(new Date(2026, 10, 4, 23));
+  removeRecipe(tonight, "menu");
+  expect(getState().plan).toBe(plan);
+  expect(toast()[0]).toBe(`${recipesById.get(tonight)!.name} no sale más. Lo recuperás en Vos.`);
+  undo();
+  removeRecipe(tonight, "swap", { day: 2, meal: "cena" });
+  expect(ids(getState().plan)).not.toContain(tonight);
+  undo();
+  jest.setSystemTime(new Date(2026, 10, 4, 20));
+  removeRecipe(tonight, "menu");
+  expect(ids(getState().plan)).not.toContain(tonight);
+});
+
+it("taken out again from a day already eaten: nothing to undo", () => {
+  removeRecipe(monday, "menu");
+  removeRecipe(monday, "menu");
+  expect(toast()).toHaveLength(1);
+  expect(getState().profile!.removedRecipes).toEqual([monday]);
+});
+
+it("added back when the diet leaves it out anyway: says so instead of promising it", () => {
+  const meat = catalog.recipes.find((r) => r.protein === "vacuna")!.id;
+  setState({ profile: { ...profile, diet: "vegano", removedRecipes: [meat] } });
+  restoreRecipe(meat);
+  expect(toast()[0]).toMatch(/no va a salir/);
+});
+
+it("on a tight budget, what takes its place neither repeats a dish of the week nor goes over the budget when it can be helped", () => {
+  const homes: [Profile, number][] = [
+    [{ ...profile, diet: "vegano", budgetWeekly: 42000 }, 0],
+    [{ ...profile, budgetWeekly: 34000 }, 0.03],
+    [{ ...profile, budgetWeekly: 40000 }, 0],
+    [{ ...profile, avoidAllergens: ["gluten"], days: 7, budgetWeekly: 50000 }, 0.03],
+  ];
+  const cost = (p: Plan) => cartTotal(estimateCart(p, catalog));
+  for (const [home, mayGoOver] of homes) {
+    let over = 0;
+    let n = 0;
+    for (let seed = 1; seed <= 15; seed++) {
+      const week = generatePlan(home, catalog, { seed, startDate: new Date(2026, 10, 9, 12) });
+      if (cost(week) > planBudget(home) || new Set(ids(week)).size < week.meals.length) continue;
+      for (const id of ids(week)) {
+        setState({ profile: home, plan: week });
+        removeRecipe(id, "menu");
+        const after = getState().plan!;
+        expect(new Set(ids(after)).size).toBe(week.meals.length);
+        n++;
+        if (home.diet !== "vegano" && cost(after) > planBudget(home)) over++;
+      }
+    }
+    expect(n).toBeGreaterThan(20);
+    expect(over / n).toBeLessThanOrEqual(mayGoOver);
+  }
+});
+
 it("the last dish the household can eat stays", () => {
   const vegan: Profile = { ...profile, diet: "vegano" };
   const all = eligibleRecipes(vegan, catalog).map((r) => r.id);

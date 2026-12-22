@@ -4,7 +4,7 @@
 
 import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
-import { router, useIsFocused } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import * as Updates from "expo-updates";
 import { Ban, CalendarDays, Carrot, Clock, CreditCard, Package, Store, Users, UtensilsCrossed, CookingPot, Wallet, WheatOff } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -58,6 +58,14 @@ export function VosScreen() {
   const [pantryOpen, setPantryOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   const [removedOpen, setRemovedOpen] = useState(false);
+  // /vos?sacados=1 opens the dishes taken out (from Semana's note about dishes that repeat).
+  const { sacados } = useLocalSearchParams<{ sacados?: string }>();
+  useEffect(() => {
+    if (!sacados) return;
+    // Once the tab is there: a sheet presented mid-transition gets dropped on iOS.
+    afterSheet(() => setRemovedOpen(true));
+    router.setParams({ sacados: undefined });
+  }, [sacados]);
   const walletValue = useWalletSummary(app?.wallet ?? null);
 
   const week = p ? weekSummary(p, store.name) : null;

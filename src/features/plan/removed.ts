@@ -5,10 +5,10 @@ import { landHaptic, tapHaptic } from "@/components/ui/haptics";
 import { track } from "@/lib/analytics";
 import { getState, setState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
-import { slotKey, todayIndex } from "@/lib/derive";
-import { cartTotal, eligibleRecipes, estimateCart, planBudget, replaceMeal, swapCandidates } from "@/lib/planner";
+import { isEaten, slotKey } from "@/lib/derive";
+import { dropRecipe, eligibleRecipes, isEligible } from "@/lib/planner";
 import { overridesAfter } from "@/lib/swap-cost";
-import type { Plan, Profile } from "@/lib/types";
+import type { PlannedMeal, Profile } from "@/lib/types";
 import { markFresh, pushHistory, showToast } from "@/lib/ui-store";
 import { recentRecipeIds } from "@/lib/weeks";
 
@@ -26,32 +26,28 @@ function setRemoved(recipeId: string, removed: boolean) {
   setState({ profile: withRemoved(profile, removed ? [...others, recipeId] : others) });
 }
 
-/** How many of the best alternatives are weighed against the budget: the ones the swap sheet opens with. */
-const OPTIONS = 4;
-
-/** The week with `recipeId` replaced from `today` on: by the best dish that keeps it inside the budget, or the best one. */
-function without(plan: Plan, recipeId: string, profile: Profile, recent: string[][], today: number): Plan {
-  const cost = (p: Plan) => cartTotal(estimateCart(p, catalog));
-  let next = plan;
-  for (const { day, meal } of plan.meals.filter((m) => m.recipeId === recipeId && !m.fromLeftovers && m.day >= today)) {
-    const options = swapCandidates(next, day, meal, profile, catalog, OPTIONS, recent).map((r) => replaceMeal(next, day, meal, r.id));
-    const cap = Math.max(planBudget(profile), cost(next));
-    next = options.find((p) => cost(p) <= cap) ?? options[0] ?? next;
-  }
-  return next;
-}
-
-/** «No proponerlo más»: the dish leaves the days still ahead (another takes its place) and the weeks to come, with undo. */
-export function removeRecipe(recipeId: string, source: "menu" | "swap") {
+/**
+ * «No proponerlo más»: the dish leaves the meals still ahead (another takes its place) and the weeks to come, with
+ * undo. `slot`: the meal it was asked from in the swap sheet, which changes at any hour.
+ */
+export function removeRecipe(recipeId: string, source: "menu" | "swap", slot?: Pick<PlannedMeal, "day" | "meal">) {
   const { profile, plan, tweaks, history } = getState();
   const recipe = recipesById.get(recipeId);
   if (!profile || !recipe) return;
-  const after = withRemoved(profile, [...(profile.removedRecipes ?? []).filter((id) => id !== recipeId), recipeId]);
+  const before = profile.removedRecipes ?? [];
+  // It leaves the weeks to come, but it's still on screen: a day already eaten, or what's left of the week before.
+  const outOnly = `${recipe.name} no sale más. Lo recuperás en Vos.`;
+  if (before.includes(recipeId)) {
+    showToast(outOnly);
+    return;
+  }
+  const after = withRemoved(profile, [...before, recipeId]);
   if (!eligibleRecipes(after, catalog).length) {
     showToast("Es el único plato que queda para tu casa.");
     return;
   }
-  const next = plan && without(plan, recipeId, after, recentRecipeIds(history), todayIndex(plan));
+  const open = (m: PlannedMeal) => (slot?.day === m.day && slot.meal === m.meal) || !isEaten(plan!, m);
+  const next = plan && dropRecipe(plan, recipeId, after, catalog, open, recentRecipeIds(history));
   const changed = plan && next ? next.meals.filter((m, i) => !m.fromLeftovers && m.recipeId !== plan.meals[i].recipeId) : [];
   // Amounts set by hand stay for what the week still uses the same way.
   const nextTweaks = changed.length ? { ...tweaks, qtyOverride: overridesAfter(tweaks.qtyOverride, plan!, next!) } : tweaks;
@@ -62,7 +58,7 @@ export function removeRecipe(recipeId: string, source: "menu" | "swap") {
     markFresh(slotKey(m));
     pushHistory(slotKey(m), recipeId);
   }
-  showToast(`Sacamos ${recipe.name}. Lo recuperás en Vos.`, {
+  showToast(changed.length ? `Sacamos ${recipe.name}. Lo recuperás en Vos.` : outOnly, {
     label: "Deshacer",
     onClick: () => {
       tapHaptic();
@@ -81,7 +77,10 @@ export function restoreRecipe(recipeId: string) {
   tapHaptic();
   setRemoved(recipeId, false);
   track("Recipe Restored", { recipe_id: recipeId });
-  showToast(`${recipe?.name ?? "El plato"} puede volver a salir.`, {
+  const { profile } = getState();
+  // Its diet or an ingredient may still leave it out.
+  const fits = !!recipe && !!profile && isEligible(recipe, profile);
+  showToast(fits ? `${recipe.name} puede volver a salir.` : "Listo, pero no va a salir: no entra en lo que comen.", {
     label: "Deshacer",
     onClick: () => {
       tapHaptic();

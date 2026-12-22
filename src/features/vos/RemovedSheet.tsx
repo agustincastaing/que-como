@@ -55,7 +55,7 @@ export function RemovedSheet({ open, onClose, profile, onDislikes }: Props) {
       )}
       {disliked > 0 && (
         <View style={s.marginTop12}>
-          <Row icon={<Ban size={20} color={c.inkMuted} />} label="Por lo que no comen" value={`${disliked} más`} hint="Abre lo que no comen para cambiarlo" onPress={onDislikes} />
+          <Row icon={<Ban size={20} color={c.inkMuted} />} label="Por lo que no comen" value={plural(disliked, "plato", "platos")} hint="Abre lo que no comen para cambiarlo" onPress={onDislikes} />
         </View>
       )}
     </Sheet>
@@ -70,7 +70,7 @@ function RemovedRow({ recipe, first }: { recipe: Recipe; first: boolean }) {
       <T v="title" numberOfLines={2} style={s.name}>
         {recipe.name}
       </T>
-      <Button label="Sumar" variant="secondary" onPress={() => restoreRecipe(recipe.id)} accessibilityLabel={`Volver a sumar ${recipe.name}`} />
+      <Button label="Sumar" variant="secondary" onPress={() => restoreRecipe(recipe.id)} accessibilityLabel={`Volver a sumar ${recipe.name}`} style={s.add} />
     </Animated.View>
   );
 }
@@ -80,6 +80,7 @@ const useStyles = makeStyles((c) => ({
   rowLine: { borderTopWidth: 1, borderTopColor: c.line },
   thumb: { width: 56, height: 56, borderRadius: radius.md },
   name: { flex: 1, minWidth: 0 },
+  add: { alignSelf: "center" },
   marginTop4: { marginTop: 4 },
   marginTop12: { marginTop: 12 },
 }));
