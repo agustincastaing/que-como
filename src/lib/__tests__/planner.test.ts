@@ -363,12 +363,110 @@ describe("swapCandidates", () => {
 describe("variety across weeks", () => {
   const cooked = (pl: Plan) => [...new Set(pl.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))];
 
-  it("recentPenalties: last week weighs more than two weeks ago, older weeks not at all", () => {
-    const pen = recentPenalties([["a", "b"], ["b", "c"], ["d"]]);
+  it("recentPenalties: the more recent the week the more it weighs, past the fourth not at all", () => {
+    const pen = recentPenalties([["a", "b"], ["b", "c"], [], ["e"], ["d"]]);
     expect(pen.get("a")).toBe(RECENT_PENALTY[0]);
     expect(pen.get("b")).toBe(RECENT_PENALTY[0]);
     expect(pen.get("c")).toBe(RECENT_PENALTY[1]);
+    expect(pen.get("e")).toBe(RECENT_PENALTY[3]);
     expect(pen.has("d")).toBe(false);
+    expect([...RECENT_PENALTY].sort((a, b) => b - a)).toEqual(RECENT_PENALTY);
+  });
+
+  // Eight weeks in a row, each planned with the ones before as history, at the budget the app proposes.
+  describe("over eight weeks", () => {
+    const WEEKS = 8;
+    const HOMES = 6;
+    type Preset = "ajustado" | "normal";
+    const home = (over: Partial<Profile>, preset: Preset = "normal") => {
+      const p = profile({ days: 5, time: "normal", ...over });
+      return { ...p, budgetWeekly: budgetScale(p, cheapestPlanCost(p))[preset] };
+    };
+    const live = (p: Profile) =>
+      Array.from({ length: HOMES }, (_, h) => {
+        const weeks: Plan[] = [];
+        for (let w = 0; w < WEEKS; w++) {
+          weeks.unshift(generatePlan(p, catalog, { seed: (h + 1) * 7919 + w * 104729, startDate: new Date(2026, 10, 2 + w * 7, 12), recent: weeks.map(cooked) }));
+        }
+        return weeks.reverse();
+      });
+    /** Share of the dinners that were also on the table the week before. */
+    const backToBack = (homes: Plan[][]) => {
+      const all = homes.flatMap((weeks) => weeks.slice(1).flatMap((pl, i) => cooked(pl).map((id) => cooked(weeks[i]).includes(id))));
+      return all.filter(Boolean).length / all.length;
+    };
+    const mostSeen = (weeks: Plan[]) => Math.max(...[...new Set(weeks.flatMap(cooked))].map((id) => weeks.filter((pl) => cooked(pl).includes(id)).length));
+    const overLimit = (p: Profile, pl: Plan) => {
+      const [week, weekend] = p.time === "rapido" ? [35, 50] : [60, 120];
+      return pl.meals.filter((m) => !m.fromLeftovers && recipesById.get(m.recipeId)!.timeMinutes > (m.day >= 5 ? weekend : week)).length;
+    };
+
+    // `most`: weeks out of eight the dish seen most may be on.
+    it.each<[string, Partial<Profile>, number]>([
+      ["two adults", {}, 3],
+      ["two adults, seven dinners", { days: 7 }, 3],
+      ["two adults and two kids", { kids: 2 }, 3],
+      ["lunch and dinner every day", { days: 7, meals: ["almuerzo", "cena"] }, 5],
+      ["in a hurry", { time: "rapido" }, 4],
+      ["vegetarian", { diet: "vegetariano" }, 4],
+      ["pescetarian", { diet: "pescetariano" }, 4],
+      ["celiac", { avoidAllergens: ["gluten"] }, 4],
+    ])("%s: dishes don't come back the next week, within budget and time", (_, over, most) => {
+      const p = home(over);
+      const homes = live(p);
+      expect(backToBack(homes)).toBeLessThanOrEqual(0.01);
+      for (const weeks of homes) {
+        expect(mostSeen(weeks)).toBeLessThanOrEqual(most);
+        for (const pl of weeks) {
+          expect(cartTotal(estimateCart(pl, catalog))).toBeLessThanOrEqual(p.budgetWeekly);
+          expect(overLimit(p, pl)).toBe(0);
+        }
+      }
+    });
+
+    it("on a tight budget a dish comes back the next week only now and then, and the week still fits", () => {
+      const p = home({}, "ajustado");
+      const homes = live(p);
+      expect(backToBack(homes)).toBeLessThan(0.15);
+      for (const pl of homes.flat()) expect(cartTotal(estimateCart(pl, catalog))).toBeLessThanOrEqual(p.budgetWeekly);
+    });
+
+    it("quick, cheap dishes without meat get their turn", () => {
+      const seen = new Set(live(home({})).flat().flatMap(cooked));
+      for (const id of ["noquis-con-filetto", "fideos-con-pesto", "crema-de-calabaza"]) expect(seen).toContain(id);
+    });
+
+    it("a pool smaller than two weeks repeats, and still fills every week", () => {
+      const p = home({ diet: "vegano" });
+      for (const pl of live(p).flat()) expect(cooked(pl)).toHaveLength(5);
+    });
+  });
+
+  it("planning the week again keeps away from last week's dishes in the budget pass too", () => {
+    const p = profile({ days: 5, time: "normal" });
+    const tight = { ...p, budgetWeekly: budgetScale(p, cheapestPlanCost(p)).normal };
+    // A dear dish kept by hand: the other days have to make up for it.
+    const dear = "bife-con-ensalada";
+    for (const seed of SEEDS) {
+      const last = cooked(plan(tight, seed)).filter((id) => id !== dear);
+      const now = generatePlan(tight, catalog, { seed: seed + 1, startDate: MONDAY, recent: [last] });
+      const next = replan(replaceMeal(now, 0, "cena", dear, true), tight, catalog, 0, [last]);
+      expect(cooked(next).filter((id) => last.includes(id))).toEqual([]);
+      expect(cartTotal(estimateCart(next, catalog))).toBeLessThanOrEqual(tight.budgetWeekly);
+    }
+  });
+
+  it("the budget comes before the variety: what was eaten lately never makes a week go over", () => {
+    const p = profile({ days: 5, time: "normal" });
+    const tight = { ...p, budgetWeekly: budgetScale(p, cheapestPlanCost(p)).normal };
+    const total = (pl: Plan) => cartTotal(estimateCart(pl, catalog));
+    // One portion of risotto opens a whole pack of several dear things: the hardest dish to make up for.
+    for (const seed of SEEDS) {
+      const held = replaceMeal(plan(tight, seed), 0, "cena", "risotto-de-hongos", true);
+      const free = total(replan(held, tight, catalog, 0));
+      const varied = total(replan(held, tight, catalog, 0, [cooked(held)]));
+      if (free <= tight.budgetWeekly) expect(varied).toBeLessThanOrEqual(tight.budgetWeekly);
+    }
   });
 
   it("steers away from last week's dishes", () => {

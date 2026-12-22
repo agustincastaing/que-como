@@ -8,10 +8,10 @@
 // week are its `tailOf`: the week screen and the reminders still show them.
 
 import { HISTORY_MAX } from "./app-state-schema";
-import { recipesById } from "./catalog";
+import { catalog, recipesById } from "./catalog";
 import { dayDate } from "./calendar";
 import { planDate, todayIndex } from "./derive";
-import { fullWeekDays } from "./planner";
+import { eligibleRecipes, fullWeekDays } from "./planner";
 import type { Plan, Profile } from "./types";
 
 /** "Planear la que viene" shows in the plan's last two days (and once it's over). */
@@ -84,6 +84,19 @@ export function historyWhenReplaced({ plan, history }: { plan: Plan | null; hist
 /** Recipe ids per past week, newest first: what the planner penalises. */
 export function recentRecipeIds(history: Plan[]): string[][] {
   return history.map(cookedRecipeIds);
+}
+
+/**
+ * How many recipes the household can eat, when they are too few for two different weeks and this one
+ * brings back dishes of the last: what Semana explains. Null when the pool is roomy (a week repeated on
+ * purpose, or a dish picked by hand, is no surprise).
+ */
+export function smallPoolRepeats(plan: Plan, history: Plan[], profile: Profile): number | null {
+  const last = history[0] ? cookedRecipeIds(history[0]) : [];
+  const back = plan.meals.some((m) => !m.fromLeftovers && !m.picked && last.includes(m.recipeId));
+  if (!back) return null;
+  const pool = eligibleRecipes(profile, catalog).length;
+  return pool < last.length + plan.meals.filter((m) => !m.fromLeftovers).length ? pool : null;
 }
 
 /**

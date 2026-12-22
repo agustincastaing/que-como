@@ -5,7 +5,7 @@ import { HISTORY_MAX } from "@/lib/app-state-schema";
 import { catalog, recipes } from "@/lib/catalog";
 import { generatePlan } from "@/lib/planner";
 import type { Plan, Profile } from "@/lib/types";
-import { archive, canPlanNext, cookedRecipeIds, isUpcoming, lastDay, nextWeekStart, planNextReminder, recentRecipeIds, tailOf } from "@/lib/weeks";
+import { archive, canPlanNext, cookedRecipeIds, isUpcoming, lastDay, nextWeekStart, planNextReminder, recentRecipeIds, smallPoolRepeats, tailOf } from "@/lib/weeks";
 
 const profile: Profile = {
   adults: 2,
@@ -86,6 +86,27 @@ describe("history", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([...new Set(week.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))]);
     expect(recentRecipeIds([week, week])).toEqual([ids, ids]);
+  });
+});
+
+describe("smallPoolRepeats", () => {
+  const dinners: Profile = { ...profile, meals: ["cena"], leftovers: false };
+  const vegan: Profile = { ...dinners, diet: "vegano" };
+  const last = generatePlan(vegan, catalog, { seed: 1, startDate: on(2) });
+  const now = generatePlan(vegan, catalog, { seed: 2, startDate: on(9), recent: recentRecipeIds([last]) });
+
+  it("says how many recipes there are when they don't make two different weeks", () => {
+    expect(smallPoolRepeats(now, [last], vegan)).toBe(recipes.filter((r) => r.diets.includes("vegano")).length);
+  });
+
+  it("says nothing on the first week, nor when the dishes that came back were picked by hand", () => {
+    expect(smallPoolRepeats(now, [], vegan)).toBeNull();
+    expect(smallPoolRepeats({ ...now, meals: now.meals.map((m) => ({ ...m, picked: true })) }, [last], vegan)).toBeNull();
+  });
+
+  it("says nothing with a roomy pool, even when the same week is repeated", () => {
+    const usual = generatePlan(dinners, catalog, { seed: 1, startDate: on(2) });
+    expect(smallPoolRepeats(usual, [usual], dinners)).toBeNull();
   });
 });
 
