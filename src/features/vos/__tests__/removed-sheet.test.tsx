@@ -16,25 +16,47 @@ jest.mock("@/components/ui/Toaster", () => ({ Toaster: () => null }));
 const [a, b] = recipes;
 const profile: Profile = { adults: 2, kids: 0, budgetWeekly: 60000, diet: "omnivoro", avoidAllergens: [], dislikedProteins: [], dislikedIngredients: [], time: "normal", meals: ["cena"], days: 5, leftovers: false, store: "coto" };
 
-function Vos() {
+function Vos({ open }: { open: boolean }) {
   const app = useAppState();
-  return app?.profile ? <RemovedSheet open onClose={() => {}} profile={app.profile} onDislikes={() => {}} /> : null;
+  return app?.profile ? <RemovedSheet open={open} onClose={() => {}} profile={app.profile} onDislikes={() => {}} /> : null;
 }
 
-it("lists them last one first, and «Sumar» brings one back", async () => {
+let root: ReturnType<typeof createRoot>;
+const render = (open: boolean) => act(async () => root.render(<Vos open={open} />));
+const buttons = () => root.container.queryAll((n) => n.props.accessibilityRole === "button" && /^(Sumar|Deshacer)/.test(n.props.accessibilityLabel ?? ""));
+const labels = () => buttons().map((n) => n.props.accessibilityLabel as string);
+const texts = () => root.container.queryAll((n) => n.type === "Text").map((n) => n.children.filter((c) => typeof c === "string").join(""));
+const press = (label: string) => act(async () => buttons().find((n) => n.props.accessibilityLabel === label)!.props.onClick({}));
+
+beforeEach(async () => {
+  root = createRoot();
   resetAppStateForTests();
   await hydrateAppState();
+});
+afterEach(() => act(async () => root.unmount()));
+
+it("last one first; one added back keeps its row, with its undo, until the sheet closes", async () => {
   setState({ profile: { ...profile, removedRecipes: [a.id, b.id] } });
-  const root = createRoot();
-  await act(async () => root.render(<Vos />));
-  const buttons = () => root.container.queryAll((n) => typeof n.props.accessibilityLabel === "string" && n.props.accessibilityLabel.startsWith("Volver a sumar"));
-  const labels = () => [...new Set(buttons().map((n) => n.props.accessibilityLabel as string))];
-  expect(labels()).toEqual([`Volver a sumar ${b.name}`, `Volver a sumar ${a.name}`]);
-  const press = buttons().find((n) => typeof n.props.onClick === "function")!;
-  await act(async () => press.props.onClick({}));
+  await render(true);
+  expect(labels()).toEqual([`Sumar ${b.name}`, `Sumar ${a.name}`]);
+  await press(`Sumar ${b.name}`);
   expect(getState().profile!.removedRecipes).toEqual([a.id]);
-  expect(labels()).toEqual([`Volver a sumar ${a.name}`]);
-  await act(async () => root.unmount());
+  expect(labels()).toEqual([`Deshacer: ${b.name}`, `Sumar ${a.name}`]);
+  expect(texts()).toContain("Puede volver a salir");
+  await press(`Deshacer: ${b.name}`);
+  expect(getState().profile!.removedRecipes).toEqual([a.id, b.id]);
+  await press(`Sumar ${b.name}`);
+  await render(false);
+  await render(true);
+  expect(labels()).toEqual([`Sumar ${a.name}`]);
+});
+
+it("a dish the diet leaves out anyway isn't promised", async () => {
+  const meat = recipes.find((r) => r.protein === "vacuna")!;
+  setState({ profile: { ...profile, diet: "vegano", removedRecipes: [meat.id] } });
+  await render(true);
+  await press(`Sumar ${meat.name}`);
+  expect(texts()).toContain("No entra en lo que comen");
 });
 
 it("the row in Vos counts them; «no comen» counts apart, without what an allergy leaves out", () => {

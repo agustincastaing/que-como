@@ -73,7 +73,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 |---|---|---|---|
 | `Meal Swapped` | `applySwap` | `plan_id`, `from_recipe`, `to_recipe`, `day`, `meal`, `source` (row, menu, recipe), `price_delta` (solo con precios del súper, no estimados) | `plan/actions.ts` |
 | `Swap Undone` | «Deshacer» de un cambio | — | `plan/actions.ts` |
-| `Recipe Removed` | `removeRecipe`, «No proponerlo más» | `recipe_id`, `source` (menu, swap) | `plan/removed.ts` |
+| `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos | `recipe_id`, `source` (menu, swap, vos) | `plan/removed.ts` |
 | `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
 | `Week Rebuilt` | `regenerateWeek` | — | `plan/actions.ts` |
 | `Next Week Planned` | `startNextWeek`, por «Planear la que viene» o «Repetir» | `mode` (new, repeat), `weeks_planned` | `plan/actions.ts` |

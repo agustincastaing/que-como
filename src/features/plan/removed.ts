@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { getState, setState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
 import { isEaten, slotKey } from "@/lib/derive";
-import { dropRecipe, eligibleRecipes, isEligible } from "@/lib/planner";
+import { dropRecipe, eligibleRecipes } from "@/lib/planner";
 import { overridesAfter } from "@/lib/swap-cost";
 import type { PlannedMeal, Profile } from "@/lib/types";
 import { markFresh, pushHistory, showToast } from "@/lib/ui-store";
@@ -73,18 +73,14 @@ export function removeRecipe(recipeId: string, source: "menu" | "swap", slot?: P
 
 /** «Sumar» in Vos: the dish can be planned again. The week already planned stays as it is. */
 export function restoreRecipe(recipeId: string) {
-  const recipe = recipesById.get(recipeId);
   tapHaptic();
   setRemoved(recipeId, false);
   track("Recipe Restored", { recipe_id: recipeId });
-  const { profile } = getState();
-  // Its diet or an ingredient may still leave it out.
-  const fits = !!recipe && !!profile && isEligible(recipe, profile);
-  showToast(fits ? `${recipe.name} puede volver a salir.` : "Listo, pero no va a salir: no entra en lo que comen.", {
-    label: "Deshacer",
-    onClick: () => {
-      tapHaptic();
-      setRemoved(recipeId, true);
-    },
-  });
+}
+
+/** «Deshacer» next to a dish just added back in Vos. */
+export function undoRestore(recipeId: string) {
+  tapHaptic();
+  setRemoved(recipeId, true);
+  track("Recipe Removed", { recipe_id: recipeId, source: "vos" });
 }

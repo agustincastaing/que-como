@@ -9,7 +9,7 @@ import { cartTotal, eligibleRecipes, estimateCart, generatePlan, planBudget, rep
 import type { Plan, Profile } from "@/lib/types";
 import { showToast } from "@/lib/ui-store";
 import { planNextWeek, repeatWeek } from "../actions";
-import { removeRecipe, restoreRecipe } from "../removed";
+import { removeRecipe, restoreRecipe, undoRestore } from "../removed";
 
 jest.mock("@/lib/ui-store", () => ({ ...jest.requireActual("@/lib/ui-store"), showToast: jest.fn() }));
 
@@ -89,7 +89,7 @@ it("adding one back leaves the rest out and the week as it is; its undo takes it
   restoreRecipe(monday);
   expect(getState().profile!.removedRecipes).toEqual([thursday]);
   expect(getState().plan).toBe(week);
-  undo();
+  undoRestore(monday);
   expect(getState().profile!.removedRecipes).toEqual([thursday, monday]);
 });
 
@@ -113,13 +113,6 @@ it("taken out again from a day already eaten: nothing to undo", () => {
   removeRecipe(monday, "menu");
   expect(toast()).toHaveLength(1);
   expect(getState().profile!.removedRecipes).toEqual([monday]);
-});
-
-it("added back when the diet leaves it out anyway: says so instead of promising it", () => {
-  const meat = catalog.recipes.find((r) => r.protein === "vacuna")!.id;
-  setState({ profile: { ...profile, diet: "vegano", removedRecipes: [meat] } });
-  restoreRecipe(meat);
-  expect(toast()[0]).toMatch(/no va a salir/);
 });
 
 it("on a tight budget, what takes its place neither repeats a dish of the week nor goes over the budget when it can be helped", () => {
