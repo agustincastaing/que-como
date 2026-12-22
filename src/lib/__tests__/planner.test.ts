@@ -446,8 +446,8 @@ describe("variety across weeks", () => {
           const recent = [cooked(generatePlan(floor, catalog, { seed: seed + 1, startDate: MONDAY }))];
           const week = (p: Profile, r?: string[][]) => cost(generatePlan(p, catalog, { seed, startDate: MONDAY, recent: r }));
           if (week(floor) <= floor.budgetWeekly) expect(week(floor, recent)).toBeLessThanOrEqual(floor.budgetWeekly);
-          // Up to 5 % dearer: less than that isn't worth eating the same again.
-          expect(week(cheapest, recent) * 0.95).toBeLessThanOrEqual(week(cheapest));
+          // Up to 10 % dearer: less than that isn't worth eating the same again.
+          expect(week(cheapest, recent) * 0.9).toBeLessThanOrEqual(week(cheapest));
         }
       }
     });

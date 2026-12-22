@@ -436,8 +436,9 @@ export function quickEnough(recipes: Recipe[], profile: Profile): Recipe[] {
   return recipes.filter((r) => r.timeMinutes <= maxMinutes(profile, false));
 }
 
-/** The saving that makes up for eating the same as last week. */
+/** The saving that makes up for eating the same as last week: to get closer to the budget, and in «Lo más barato posible». */
 const CHEAPER_ENOUGH = 0.05;
+const CHEAPEST_ENOUGH = 0.1;
 
 const planCost = (plan: Plan, catalog: Catalog) => cartTotal(estimateCart(plan, catalog));
 
@@ -455,7 +456,7 @@ export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateO
   // "Lo más barato posible" is about price: the same dishes come back when that is cheaper by enough to notice.
   if (profile.cheapest) {
     const other = o.recent?.length ? anyDish() : week;
-    return planCost(other, catalog) < planCost(week, catalog) * (1 - CHEAPER_ENOUGH) ? other : week;
+    return planCost(other, catalog) < planCost(week, catalog) * (1 - CHEAPEST_ENOUGH) ? other : week;
   }
 
   const budget = planBudget(profile);
@@ -468,7 +469,8 @@ export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateO
   if (planCost(week, catalog) <= budget) return week;
   // Over the budget (most often one near the floor): any dish goes, then the week ranked by cost alone.
   const others: Plan[] = [];
-  for (const build of [...(o.recent?.length ? [anyDish] : []), () => generatePlan({ ...profile, cheapest: true }, catalog, o)]) {
+  const cheapest = (recent?: string[][]) => () => generatePlan({ ...profile, cheapest: true }, catalog, { ...o, recent });
+  for (const build of o.recent?.length ? [anyDish, cheapest(o.recent), cheapest()] : [cheapest()]) {
     const other = build();
     if (planCost(other, catalog) <= budget) return other;
     others.push(other);
