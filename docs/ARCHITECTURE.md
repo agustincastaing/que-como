@@ -4,7 +4,7 @@ Native app (Expo SDK 58, React Native 0.88, Expo Router) with no accounts and no
 
 ## 1. What it solves
 
-The person answers a short onboarding (who eats, budget, allergies, diet, dislikes, cooking time, meals and days, payment methods, supermarket) and the app decides **what is eaten each day** and builds **the cart with real products and prices** from the chosen supermarket. After that, any dish can be swapped with a tap and the cart can be sent to the supermarket.
+The person answers a short onboarding (who eats, budget, allergies, diet, dislikes, cooking time, meals and days, payment methods, supermarket) and the app decides **what is eaten each day** and builds **the cart with real products and prices** from the chosen supermarket. After that, any dish can be swapped with a tap, or taken out of every week to come (and added back from Vos), and the cart can be sent to the supermarket.
 
 ## 2. Overview
 
@@ -66,7 +66,7 @@ Input: a `Profile` and the catalog. Output: a `Plan` (a list of `PlannedMeal` pe
    - kids → dishes tagged `para-chicos`;
    - **budget**: cost per serving against the target. Going over is penalized hard; landing well under is penalized lightly, so a generous budget buys better dishes;
    - **pantry** (`pantry`, from `planFor`): a dish that uses something already at home gets +0.6 per ingredient, and +0.6 more if it expires within 4 days (only on the days it is still good), capped at +1.5 per dish. Quantities are spent as dishes are picked; an item marked without a quantity ("I have enough") only pulls when it is about to expire. Soft on purpose, like reuse;
-   - **variety across weeks**: a dish from last week loses 3 and one from two weeks ago loses 1 (`RECENT_PENALTY`, from `history`). Soft on purpose: with a small pool (vegan has 6 recipes) it repeats anyway.
+   - **variety across weeks**: a dish loses 10 points if it was on last week, then 6, 4 and 2 for two, three and four weeks ago (`RECENT_PENALTY`, from `history`). Last week's outweighs every other soft rule except the household's time limit and not cooking a dish once its ingredients have gone off, and the budget pass counts it too, so trimming the week doesn't bring back the same cheapest dish every time. If a week still brings back last week's dishes, one without them is tried; if history makes it go over the budget, it is planned without history. «Lo más barato posible» is the exception: there price decides, and a week that avoids them stays only while the other isn't 10 % cheaper. Soft on purpose: with a small pool (vegan has 6 recipes) it repeats anyway, and Semana says why (`smallPoolRepeats`).
 4. **Budget fitting** (`fitBudget`): if the estimated cart exceeds the budget, it swaps the most expensive dish for one at least 20 % cheaper, up to 12 times.
 5. **Repeating a week** (`prefer`): the requested dishes get +20 and are placed with the usual rules; the ones that can no longer be eaten are left out and the gaps are filled as usual. It skips budget fitting, which would swap them.
 6. **Estimated cart** (`estimateCart`): sums per ingredient and rounds to real packs (weighed items to a multiple of 100 g), with the estimated price. It gives the instant total and is the fallback when the supermarket fails. Pantry items are subtracted before rounding (`estimateFor`): a line disappears only when the pantry covers it.

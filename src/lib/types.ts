@@ -129,6 +129,8 @@ export interface Profile {
   cheapest?: boolean;
   /** "No quiero poner tope": budgetWeekly holds the slider's maximum (what the planner aims under), and no screen measures the week against it. */
   noCap?: boolean;
+  /** Dishes taken out one by one («No proponerlo más»), oldest first: never planned until they're added back in Vos. Absent: none. */
+  removedRecipes?: string[];
 }
 
 export interface PlannedMeal {

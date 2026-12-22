@@ -10,7 +10,7 @@ import Animated, { FadeIn, ReduceMotion, useAnimatedStyle } from "react-native-r
 import { Joined, JOIN_GAP, Button, DishPhoto, Doodle, IconButton, landHaptic, Screen, T, Tag, Tappable, tapHaptic, useSelect } from "@/components/ui";
 import { recipesById } from "@/lib/catalog";
 import { dayDate, isoDay } from "@/lib/calendar";
-import { fullWeekDays, planBudget } from "@/lib/planner";
+import { fullWeekDays, isEligible, planBudget } from "@/lib/planner";
 import { type AppState, takeRefilledMeals, useAppState } from "@/lib/app-state";
 import { useCart } from "@/lib/cart-client";
 import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
@@ -18,7 +18,7 @@ import { storeMeta } from "@/lib/store-meta";
 import { useNow } from "@/lib/use-now";
 import type { MealType, Plan, PlannedMeal, Profile, Recipe } from "@/lib/types";
 import { servingFor, showToast, takeServing, useFresh, useServing } from "@/lib/ui-store";
-import { canPlanNext, isUpcoming, lastDay, nextWeekStart, profileForWeek, tailOf } from "@/lib/weeks";
+import { canPlanNext, isUpcoming, lastDay, nextWeekStart, profileForWeek, smallPoolRepeats, tailOf } from "@/lib/weeks";
 import { HIT, makeStyles, radius, softLayout, useColors } from "@/theme";
 import { afterSheet, planNextWeek, repeatWeek, startsPhrase } from "./actions";
 import { planFor } from "@/features/onboarding/draft";
@@ -178,13 +178,27 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   // A small pool (vegan + allergies) repeats dishes: say so instead of letting it look like a bug.
   const cooked = plan.meals.filter((m) => !m.fromLeftovers);
   const distinct = new Set(cooked.map((m) => m.recipeId)).size;
+  const smallPool = useMemo(() => smallPoolRepeats(plan, app.history, profile), [plan, app.history, profile]);
+  const repeats =
+    distinct < cooked.length
+      ? "Algunas recetas se repiten."
+      : smallPool
+        ? `${smallPool.quick ? "Con ese tiempo para cocinar tenemos" : "Tenemos"} ${plural(smallPool.recipes, "receta", "recetas")} para tu casa: algunas se repiten de una semana a la otra.`
+        : null;
+  const removedFit = profile.removedRecipes?.some((id) => {
+    const r = recipesById.get(id);
+    return !!r && isEligible(r, { ...profile, removedRecipes: undefined });
+  });
   // The link opens the step that can actually widen the pool: an empty "no comen" list fixes nothing.
-  const narrowedBy =
-    profile.dislikedProteins.length || profile.dislikedIngredients.length
-      ? { label: "Revisar lo que no comen", step: "no-comen" }
-      : profile.avoidAllergens.length
-        ? { label: "Revisar lo que no pueden comer", step: "alergias" }
-        : { label: "Revisar cómo comen", step: "dieta" };
+  const narrowedBy = smallPool?.quick
+    ? { label: "Revisar el tiempo para cocinar", step: "tiempo" }
+    : removedFit
+      ? { label: "Revisar los platos que sacaste" }
+      : profile.dislikedProteins.length || profile.dislikedIngredients.length
+        ? { label: "Revisar lo que no comen", step: "no-comen" }
+        : profile.avoidAllergens.length
+          ? { label: "Revisar lo que no pueden comer", step: "alergias" }
+          : { label: "Revisar cómo comen", step: "dieta" };
 
   const featuredKey = featured ? slotKey(featured) : null;
   // What's already been eaten folds into one line: opening the app at seven shows tonight's dish, not Monday's.
@@ -255,11 +269,11 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
           </Tappable>
         )}
 
-        {!finished && distinct < cooked.length && (
-          <Tappable accessibilityRole="link" accessibilityLabel={`Algunas recetas se repiten. ${narrowedBy.label}`} onPress={() => router.push(`/empezar?paso=${narrowedBy.step}&editar=1`)} style={s.note}>
+        {!finished && repeats && (
+          <Tappable accessibilityRole="link" accessibilityLabel={`${repeats} ${narrowedBy.label}`} onPress={() => (narrowedBy.step ? router.push(`/empezar?paso=${narrowedBy.step}&editar=1`) : router.navigate("/vos?sacados=1"))} style={s.note}>
             <Info size={18} color={c.inkMuted} />
             <T v="bodySm" tone="muted" style={s.fill}>
-              Algunas recetas se repiten.{" "}
+              {repeats}{" "}
               <T v="bodySm" tone="accent" weight="semibold" style={s.underline}>
                 Revisar
               </T>

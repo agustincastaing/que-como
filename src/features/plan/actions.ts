@@ -94,7 +94,7 @@ export function regenerateWeek(profile: Profile, before: Plan) {
   const today = todayIndex(before);
   // The dishes being replaced count as the most recent week: "otras" means they don't come straight back.
   const replaced = before.meals.filter((m) => !m.fromLeftovers && m.day >= today).map((m) => m.recipeId);
-  // Together with last week's (the planner weighs two lists back): neither comes back in their place.
+  // Together with last week's (the planner weighs the newest list the most): neither comes back in their place.
   const recent = recentRecipeIds(st.history);
   const plan = replan(before, profile, catalog, today, [[...replaced, ...(recent[0] ?? [])], ...recent.slice(1)], {
     seed: newSeed(),
@@ -149,7 +149,7 @@ export function startsPhrase(start: Date) {
   return start.getTime() <= startOfToday().getTime() ? "arranca hoy" : `arranca ${startPhrase(start)}`;
 }
 
-/** "Planear la que viene": new dishes, steering clear of the last two weeks'. `later`: start after the natural day ("¿Cuándo arrancamos?"). */
+/** "Planear la que viene": new dishes, steering clear of the last weeks'. `later`: start after the natural day ("¿Cuándo arrancamos?"). */
 export function planNextWeek(profile: Profile, later?: Date) {
   startNextWeek(profile, "new", (opts, p) => planFor(p, newSeed(), opts), (start) => `Armamos la semana nueva: ${startsPhrase(start)}.`, later);
 }
