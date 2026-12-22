@@ -9,10 +9,12 @@ import type { PantryItem } from "@/lib/pantry";
 import { isoDay } from "@/lib/calendar";
 import { boughtAmount, effectiveShelfLife, generatePlan } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
+import { askForReview } from "@/lib/store-review";
 import { showToast } from "@/lib/ui-store";
 import { cookedRecipeIds, tailOf } from "@/lib/weeks";
 import { applySwap, mealsToRebuild, overridesAfter, planNextWeek, regenerateWeek, repeatWeek } from "../actions";
 
+jest.mock("@/lib/store-review", () => ({ askForReview: jest.fn() }));
 jest.mock("@/lib/ui-store", () => ({ ...jest.requireActual("@/lib/ui-store"), showToast: jest.fn() }));
 
 const profile: Profile = {
@@ -52,6 +54,14 @@ afterEach(() => {
 });
 
 describe("planNextWeek", () => {
+  it("asks for a review while the new week is the one on screen, not once it's undone", () => {
+    planNextWeek(profile);
+    const still = (askForReview as jest.Mock).mock.lastCall![0] as () => boolean;
+    expect(still()).toBe(true);
+    undo();
+    expect(still()).toBe(false);
+  });
+
   it("a week planned before the Monday row (7 days from a Thursday) is followed by one cut at Sunday, and the toast says so", () => {
     const week = { ...profile, days: 7 };
     // Thursday 29 of October to Wednesday 4 of November; today is Thursday 5.
