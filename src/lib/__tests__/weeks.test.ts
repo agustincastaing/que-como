@@ -96,7 +96,7 @@ describe("smallPoolRepeats", () => {
   const now = generatePlan(vegan, catalog, { seed: 2, startDate: on(9), recent: recentRecipeIds([last]) });
 
   it("says how many recipes there are when they don't make two different weeks", () => {
-    expect(smallPoolRepeats(now, [last], vegan)).toBe(recipes.filter((r) => r.diets.includes("vegano")).length);
+    expect(smallPoolRepeats(now, [last], vegan)).toEqual({ recipes: recipes.filter((r) => r.diets.includes("vegano")).length, quick: false });
   });
 
   it("says nothing on the first week, nor when the dishes that came back were picked by hand", () => {
@@ -104,9 +104,23 @@ describe("smallPoolRepeats", () => {
     expect(smallPoolRepeats({ ...now, meals: now.meals.map((m) => ({ ...m, picked: true })) }, [last], vegan)).toBeNull();
   });
 
+  it("counts what fits the time limit, when that is what leaves so few", () => {
+    const celiac: Profile = { ...dinners, avoidAllergens: ["gluten"], time: "rapido" };
+    const one = generatePlan(celiac, catalog, { seed: 1, startDate: on(2) });
+    const back: Plan = { ...one, startDate: "2026-11-09" };
+    const quick = recipes.filter((r) => !r.allergens.includes("gluten") && r.timeMinutes <= 35).length;
+    expect(quick).toBeLessThan(10);
+    expect(smallPoolRepeats(back, [one], celiac)).toEqual({ recipes: quick, quick: true });
+    expect(smallPoolRepeats(back, [one], { ...celiac, time: "normal" })).toBeNull();
+  });
+
+  it("a week redone on its own first day doesn't count as the one before", () => {
+    expect(smallPoolRepeats({ ...now, startDate: last.startDate }, [last], vegan)).toBeNull();
+  });
+
   it("says nothing with a roomy pool, even when the same week is repeated", () => {
     const usual = generatePlan(dinners, catalog, { seed: 1, startDate: on(2) });
-    expect(smallPoolRepeats(usual, [usual], dinners)).toBeNull();
+    expect(smallPoolRepeats({ ...usual, startDate: "2026-11-09" }, [usual], dinners)).toBeNull();
   });
 });
 

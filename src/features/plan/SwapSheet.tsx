@@ -16,6 +16,7 @@ import { isEligible, swapCandidates } from "@/lib/planner";
 import { swapCost, swapLines } from "@/lib/swap-cost";
 import type { MealType, Plan, Profile, Recipe } from "@/lib/types";
 import { useSwapHistory } from "@/lib/ui-store";
+import { recentRecipeIds } from "@/lib/weeks";
 import { HIT, makeStyles, radius } from "@/theme";
 import { formatMinutes } from "@/lib/format";
 import { afterSheet, applySwap } from "./actions";
@@ -60,7 +61,7 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
   // Each opening passes a new slot object, so reopening the same slot recomputes.
   const [cached, setCached] = useState<{ slot: Slot | null; seed: number; list: Recipe[] }>({ slot: null, seed: 0, list: [] });
   if (slot && open && (cached.slot !== slot || cached.seed !== plan.seed)) {
-    setCached({ slot, seed: plan.seed, list: swapCandidates(plan, slot.day, slot.meal, profile, catalog, 12) });
+    setCached({ slot, seed: plan.seed, list: swapCandidates(plan, slot.day, slot.meal, profile, catalog, 12, recentRecipeIds(getState().history)) });
     setShown(FIRST);
   }
   const candidates = cached.slot === slot ? cached.list : [];

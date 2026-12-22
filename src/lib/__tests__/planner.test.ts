@@ -361,6 +361,10 @@ describe("swapCandidates", () => {
 });
 
 describe("variety across weeks", () => {
+  // The proposed budgets are worked out on a week that starts today (weekends allow longer dishes): pin it.
+  beforeAll(() => void jest.useFakeTimers({ now: MONDAY }));
+  afterAll(() => void jest.useRealTimers());
+
   const cooked = (pl: Plan) => [...new Set(pl.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))];
 
   it("recentPenalties: the more recent the week the more it weighs, past the fourth not at all", () => {
@@ -427,8 +431,23 @@ describe("variety across weeks", () => {
     it("on a tight budget a dish comes back the next week only now and then, and the week still fits", () => {
       const p = home({}, "ajustado");
       const homes = live(p);
-      expect(backToBack(homes)).toBeLessThan(0.15);
+      expect(backToBack(homes)).toBeLessThan(0.1);
       for (const pl of homes.flat()) expect(cartTotal(estimateCart(pl, catalog))).toBeLessThanOrEqual(p.budgetWeekly);
+    });
+
+    it("at the lowest budget, or with «lo más barato», what was eaten lately doesn't make the week dearer", () => {
+      const cost = (pl: Plan) => cartTotal(estimateCart(pl, catalog));
+      for (const over of [{}, { diet: "vegano", time: "rapido" }, { avoidAllergens: ["gluten", "lactosa"] }] as Partial<Profile>[]) {
+        const base = home(over);
+        const floor = { ...base, budgetWeekly: budgetScale(base, cheapestPlanCost(base)).min };
+        const cheapest = { ...base, cheapest: true };
+        for (const seed of SEEDS.slice(0, 20)) {
+          const recent = [cooked(generatePlan(floor, catalog, { seed: seed + 1, startDate: MONDAY }))];
+          const week = (p: Profile, r?: string[][]) => cost(generatePlan(p, catalog, { seed, startDate: MONDAY, recent: r }));
+          if (week(floor) <= floor.budgetWeekly) expect(week(floor, recent)).toBeLessThanOrEqual(floor.budgetWeekly);
+          expect(week(cheapest, recent)).toBeLessThanOrEqual(week(cheapest));
+        }
+      }
     });
 
     it("quick, cheap dishes without meat get their turn", () => {
@@ -440,6 +459,15 @@ describe("variety across weeks", () => {
       const p = home({ diet: "vegano" });
       for (const pl of live(p).flat()) expect(cooked(pl)).toHaveLength(5);
     });
+  });
+
+  it("the dishes offered for a swap leave last week's for the end", () => {
+    const p = profile({ days: 5, time: "normal" });
+    for (const seed of SEEDS.slice(0, 15)) {
+      const last = cooked(plan(p, seed));
+      const now = generatePlan(p, catalog, { seed: seed + 1, startDate: MONDAY, recent: [last] });
+      for (const r of swapCandidates(now, 2, "cena", p, catalog, 6, [last])) expect(last).not.toContain(r.id);
+    }
   });
 
   it("planning the week again keeps away from last week's dishes in the budget pass too", () => {

@@ -11,7 +11,7 @@ import { HISTORY_MAX } from "./app-state-schema";
 import { catalog, recipesById } from "./catalog";
 import { dayDate } from "./calendar";
 import { planDate, todayIndex } from "./derive";
-import { eligibleRecipes, fullWeekDays } from "./planner";
+import { eligibleRecipes, fullWeekDays, quickEnough } from "./planner";
 import type { Plan, Profile } from "./types";
 
 /** "Planear la que viene" shows in the plan's last two days (and once it's over). */
@@ -87,16 +87,21 @@ export function recentRecipeIds(history: Plan[]): string[][] {
 }
 
 /**
- * How many recipes the household can eat, when they are too few for two different weeks and this one
- * brings back dishes of the last: what Semana explains. Null when the pool is roomy (a week repeated on
- * purpose, or a dish picked by hand, is no surprise).
+ * How many recipes the household has, when they are too few for two different weeks and this one brings back
+ * dishes of the last: what Semana explains. `quick`: it's the time limit that leaves so few. Null when the
+ * pool is roomy, or when the dishes that came back were picked by hand.
  */
-export function smallPoolRepeats(plan: Plan, history: Plan[], profile: Profile): number | null {
-  const last = history[0] ? cookedRecipeIds(history[0]) : [];
-  const back = plan.meals.some((m) => !m.fromLeftovers && !m.picked && last.includes(m.recipeId));
-  if (!back) return null;
-  const pool = eligibleRecipes(profile, catalog).length;
-  return pool < last.length + plan.meals.filter((m) => !m.fromLeftovers).length ? pool : null;
+export function smallPoolRepeats(plan: Plan, history: Plan[], profile: Profile): { recipes: number; quick: boolean } | null {
+  // A week redone on its own first day (the onboarding again) replaces one nobody ate.
+  const before = history.find((p) => p.startDate < plan.startDate);
+  const last = before ? cookedRecipeIds(before) : [];
+  const cooked = plan.meals.filter((m) => !m.fromLeftovers);
+  if (!cooked.some((m) => !m.picked && last.includes(m.recipeId))) return null;
+  const need = last.length + cooked.length;
+  const pool = eligibleRecipes(profile, catalog);
+  if (pool.length < need) return { recipes: pool.length, quick: false };
+  const inTime = quickEnough(pool, profile).length;
+  return inTime < need ? { recipes: inTime, quick: true } : null;
 }
 
 /**

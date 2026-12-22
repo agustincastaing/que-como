@@ -419,11 +419,72 @@ export function eligibleRecipes(profile: Profile, catalog: Catalog): Recipe[] {
   return catalog.recipes.filter((r) => isEligible(r, profile));
 }
 
+/** Recipes that fit the household's time limit on a weekday. */
+export function quickEnough(recipes: Recipe[], profile: Profile): Recipe[] {
+  return recipes.filter((r) => r.timeMinutes <= maxMinutes(profile, false));
+}
+
+const planCost = (plan: Plan, catalog: Catalog) => cartTotal(estimateCart(plan, catalog));
+
+/**
+ * The week for a household. One pass (`buildWeek`) is usually it; when it brings back last week's dishes or goes
+ * over the budget, other ways to build the same week are tried, in this order of what matters: the budget, then
+ * not eating the same as last week.
+ */
 export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateOptions = {}): Plan {
-  const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
-  const start = opts.startDate ?? new Date();
+  const o = { ...opts, seed: opts.seed ?? Math.floor(Math.random() * 2 ** 31), startDate: opts.startDate ?? new Date() };
+  const week = buildWeek(profile, catalog, o);
+  if (o.prefer?.length) return week;
+  const anyDish = () => buildWeek(profile, catalog, { ...o, recent: undefined });
+
+  // "Lo más barato posible" is about price alone: what was eaten lately only counts while it costs nothing.
+  if (profile.cheapest) return o.recent?.length ? cheapestOf([week, anyDish()], catalog) : week;
+
+  const budget = planBudget(profile);
+  const last = new Set(o.recent?.[0]);
+  if (week.meals.some((m) => last.has(m.recipeId))) {
+    // Swapping dish by dish can miss a week that avoids them all: try one without them.
+    const fresh = buildWeek(profile, catalog, o, last);
+    if (planCost(fresh, catalog) <= budget && keepsUp(fresh, week, profile, catalog)) return fresh;
+  }
+  if (planCost(week, catalog) <= budget) return week;
+  // Over the budget (most often one near the floor): any dish goes, then the week ranked by cost alone.
+  const others: Plan[] = [];
+  for (const build of [...(o.recent?.length ? [anyDish] : []), () => generatePlan({ ...profile, cheapest: true }, catalog, o)]) {
+    const other = build();
+    if (planCost(other, catalog) <= budget) return other;
+    others.push(other);
+  }
+  return cheapestOf([week, ...others], catalog);
+}
+
+/** The cheapest of some plans; the first one on a tie. */
+function cheapestOf(plans: Plan[], catalog: Catalog): Plan {
+  return plans.reduce((best, p) => (planCost(p, catalog) < planCost(best, catalog) ? p : best));
+}
+
+/** `plan` fills the week as well as `other`: as many meals, no more dishes twice nor over the household's time limit. */
+function keepsUp(plan: Plan, other: Plan, profile: Profile, catalog: Catalog): boolean {
+  const byId = new Map(catalog.recipes.map((r) => [r.id, r]));
+  const flaws = (p: Plan) => {
+    const cooked = p.meals.filter((m) => !m.fromLeftovers);
+    const late = cooked.filter((m) => byId.get(m.recipeId)!.timeMinutes > maxMinutes(profile, isWeekend(dayDate(p.startDate), m.day)));
+    return { twice: cooked.length - new Set(cooked.map((m) => m.recipeId)).size, late: late.length };
+  };
+  const [a, b] = [flaws(plan), flaws(other)];
+  return plan.meals.length === other.meals.length && a.twice <= b.twice && a.late <= b.late;
+}
+
+/** One pass: the best dish for each slot in turn, then fitted to the budget. `without`: recipe ids left out. */
+function buildWeek(
+  profile: Profile,
+  catalog: Catalog,
+  opts: GenerateOptions & Required<Pick<GenerateOptions, "seed" | "startDate">>,
+  without?: Set<string>,
+): Plan {
+  const { seed, startDate: start } = opts;
   const rng = mulberry32(seed);
-  const pool = eligibleRecipes(profile, catalog);
+  const pool = eligibleRecipes(profile, catalog).filter((r) => !without?.has(r.id));
   const slots = buildSlots(profile, start);
 
   const cookedSlots = slots.filter((s) => !s.fromLeftovers);
@@ -470,14 +531,7 @@ export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateO
   };
 
   if (prefer) return plan;
-  const fitted = fitBudget(plan, profile, catalog, pool, start, { recent: ctx.recent });
-  // Whenever the usual pass (which also looks after variety) lands above the budget, most often with a budget
-  // near the floor: the week ranked by cost alone takes its place if it is cheaper.
-  if (!profile.cheapest && cartTotal(estimateCart(fitted, catalog)) > planBudget(profile)) {
-    const frugal = generatePlan({ ...profile, cheapest: true }, catalog, { ...opts, seed, startDate: start });
-    if (cartTotal(estimateCart(frugal, catalog)) < cartTotal(estimateCart(fitted, catalog))) return frugal;
-  }
-  return fitted;
+  return fitBudget(plan, profile, catalog, pool, start, { recent: ctx.recent });
 }
 
 function pickBest(pool: Recipe[], slot: Slot, ctx: Context): Recipe | undefined {
@@ -662,9 +716,10 @@ export function replan(plan: Plan, after: Profile, catalog: Catalog, todayIdx: n
   // What was kept may cost more than the new budget allows: the free days make up for it.
   const fitted = fitBudget(next, after, catalog, eligibleRecipes(after, catalog), start, { fixed, recent: recent && recentPenalties(recent) });
   // Still over it: the budget comes before what was eaten lately, so those dishes are back in play.
-  if (recent && !after.cheapest && cartTotal(estimateCart(fitted, catalog)) > planBudget(after)) {
+  // Only if that gets the week inside it, or closer by enough to be worth eating the same again.
+  if (recent && !after.cheapest && planCost(fitted, catalog) > planBudget(after)) {
     const anyDish = replan(plan, after, catalog, todayIdx, undefined, { seed, keepPicked, pantry });
-    if (cartTotal(estimateCart(anyDish, catalog)) < cartTotal(estimateCart(fitted, catalog))) return anyDish;
+    if (planCost(anyDish, catalog) <= Math.max(planBudget(after), planCost(fitted, catalog) * 0.95)) return anyDish;
   }
   return fitted;
 }

@@ -183,11 +183,12 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
     distinct < cooked.length
       ? "Algunas recetas se repiten."
       : smallPool
-        ? `Tenemos ${plural(smallPool, "receta", "recetas")} para tu casa: algunas se repiten de una semana a la otra.`
+        ? `${smallPool.quick ? "Con ese tiempo para cocinar tenemos" : "Tenemos"} ${plural(smallPool.recipes, "receta", "recetas")} para tu casa: algunas se repiten de una semana a la otra.`
         : null;
   // The link opens the step that can actually widen the pool: an empty "no comen" list fixes nothing.
-  const narrowedBy =
-    profile.dislikedProteins.length || profile.dislikedIngredients.length
+  const narrowedBy = smallPool?.quick
+    ? { label: "Revisar el tiempo para cocinar", step: "tiempo" }
+    : profile.dislikedProteins.length || profile.dislikedIngredients.length
       ? { label: "Revisar lo que no comen", step: "no-comen" }
       : profile.avoidAllergens.length
         ? { label: "Revisar lo que no pueden comer", step: "alergias" }
