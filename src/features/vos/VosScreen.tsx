@@ -27,7 +27,8 @@ import { seedDemo } from "./demo";
 import { PantrySheet, pantrySummary } from "./PantrySheet";
 import { RemovedSheet, removedSummary } from "./RemovedSheet";
 import { PaymentMethodsSheet, useWalletSummary } from "@/features/promos/PaymentMethodsSheet";
-import { openInApp } from "@/lib/open-link";
+import { openInApp, openInSystem } from "@/lib/open-link";
+import { REVIEW_URL } from "@/lib/store-review";
 import { warnInDev } from "@/lib/log";
 import { NOT_AFFILIATED, SUPPORT_EMAIL } from "@/lib/legal";
 
@@ -179,6 +180,7 @@ export function VosScreen() {
         </Disclosure>
         <Credits />
         <Row label="Privacidad" hint="Abre la política de privacidad" onPress={() => router.push("/privacidad")} />
+        {Platform.OS === "ios" && <Row label="Calificar Qué Como" hint="Abre el App Store para escribir una reseña" onPress={() => openInSystem(REVIEW_URL)} />}
         {SUPPORT_EMAIL && <Row label="Ayuda y contacto" hint="Abre un mail para escribirnos" onPress={() => writeToUs(SUPPORT_EMAIL!)} />}
       </Section>
 

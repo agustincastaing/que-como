@@ -43,6 +43,10 @@ pnpm ota:rollback:prod "reason"         # App Store
 - **After a rollback, fix or revert on the branch before merging anything else.** What is live no longer matches HEAD, so the next merge, even a docs-only one, publishes whatever is on the branch again.
 - `expo-updates` only recovers on its own if the update crashes within the first 10 s of its first launch. A later crash, or one on another screen, stays until the rollback or the fix arrives.
 
+- The script rolls back every runtime at once. For a single one: `pnpm exec eas update:rollback <group> --platform ios`.
+
+**A fix for people still on the previous version.** Once `version` is bumped, merges only publish for the new one. A hotfix for the old one goes from a branch at its last commit in `main`, published by hand. Never lower `version` on code that has a newer native module: those phones don't have it and the app wouldn't start.
+
 **Drill (do it once on preview, before there are real users):**
 1. Merge a small, visible change to `staging` (a string in Vos).
 2. On an iPhone with the TestFlight build, cold-start twice: it has to show up.
@@ -53,7 +57,7 @@ pnpm ota:rollback:prod "reason"         # App Store
 ## Adoption
 
 ```bash
-pnpm exec eas channel:insights --channel production --runtime-version 1.0.1   # who runs what on the channel
+pnpm exec eas channel:insights --channel production --runtime-version 1.0.2   # who runs what on the channel
 pnpm exec eas update:list --branch production --platform ios --limit 5        # group ids
 pnpm exec eas update:insights <group> --platform ios                          # launches, crashes and users of a group
 ```
@@ -91,3 +95,16 @@ pnpm exec eas build -p ios --profile production --auto-submit
 ```
 
 `--auto-submit` uploads the binary to App Store Connect / TestFlight. Submitting it for App Store review is done by hand in App Store Connect, choosing a `production`-profile build.
+
+## The App Store header
+
+On iOS 27 the product page opens with a video that plays by itself, muted and in a loop. Ours is the onboarding's table turning one place per day: the loop is the week.
+
+```bash
+node scripts/store-header.mjs --draft   # dist/store/header-draft.mp4, to look at
+node scripts/store-header.mjs           # dist/store/header.mp4 (3840 × 1646, 60 fps) and header.png, its poster
+```
+
+The week it shows and the crop of each photo are at the top of the script; the motion is in `scripts/store-header/scene.html`. The script stops if the end of the loop isn't its beginning. [Apple's rules](https://developer.apple.com/app-store/asset-best-practices/) for it: no prices, no logos of others, one idea.
+
+It doesn't need a build or a version. In App Store Connect: **Asset Library** → + → *Upload Creative Assets*, set the poster frame to the first one, submit it for review, and once it's approved choose it in the live version's *Header and Search Results* tab. Look at it in the Preview tool first, on iPhone and iPad, in light and dark mode.
