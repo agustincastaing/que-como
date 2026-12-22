@@ -45,6 +45,8 @@ const api = {
   useAnimatedRef: () => React.useRef(null),
   useAnimatedKeyboard: () => ({ height: sharedValue(0), state: sharedValue(0) }),
   useReducedMotion: () => false,
+  useFrameCallback: () => ({ setActive: () => {}, isActive: false }),
+  useAnimatedReaction: () => {},
   withTiming: (v) => v,
   withSpring: (v) => v,
   withDelay: (_, v) => v,
