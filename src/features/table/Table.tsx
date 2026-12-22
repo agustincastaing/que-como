@@ -332,7 +332,7 @@ export function MiddleFigure({ figure, caption, short, big, r = FULL }: { figure
   const [size, line, spacing] = big ? [30, 32, -1] : [22, 24, -0.6];
   return (
     <>
-      <T weight="heavy" center tabular numberOfLines={3} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ fontSize: size * k, lineHeight: line * k, letterSpacing: spacing * k }}>
+      <T weight="heavy" center tabular numberOfLines={3} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={[s.figure, { fontSize: size * k, lineHeight: line * k, letterSpacing: spacing * k }]}>
         {figure}
       </T>
       {caption && r >= SMALLEST ? (
@@ -373,6 +373,8 @@ const useStyles = makeStyles((c) => ({
   flagText: { fontSize: 25, lineHeight: 29, color: c.enamel },
   chair: { position: "absolute", top: 0, left: 0, width: CHAIR_W, height: CHAIR_H, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderBottomLeftRadius: 9, borderBottomRightRadius: 9, borderWidth: 2.4, borderColor: c.doodleInk, backgroundColor: c.enamelRaised },
   place: { position: "absolute", top: 0, left: 0, width: PLACE, height: PLACE },
+  // iOS cuts what sticks out of the text's own box, and the tilde of «Ñoquis» does: room above, given back outside.
+  figure: { paddingTop: 6, marginTop: -6 },
   middle: { position: "absolute", top: 0, left: 0, width: BOX, height: BOX, alignItems: "center", justifyContent: "center" },
   middleContent: { position: "absolute", alignItems: "center", justifyContent: "center" },
   caption: { marginTop: 2 },
