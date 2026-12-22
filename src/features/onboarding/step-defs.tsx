@@ -2,6 +2,7 @@
 // and the control it shows (steps/*). Onboarding.tsx walks this list.
 
 import type { DoodleName } from "@/components/ui";
+import { WalletCloud } from "@/features/promos/WalletCloud";
 import { WalletCounter, WalletStep } from "@/features/promos/WalletStep";
 import { catalog } from "@/lib/catalog";
 import { eligibleRecipes } from "@/lib/planner";
@@ -53,13 +54,13 @@ export const STEPS: StepDef[] = [
     align: "center",
     blocked: (d) => (d.meals.length ? null : "Elegí al menos una comida."),
   },
-  { id: "presupuesto", name: "Presupuesto", doodle: "ticket", question: () => "¿Cuánto querés gastar por semana?", helper: () => "Solo lo del súper.", align: "center" },
+  { id: "presupuesto", name: "Presupuesto", doodle: "ticket", question: () => "¿Cuánto por semana?", helper: () => "Solo lo del súper.", align: "center" },
   {
     id: "alergias",
     name: "Restricciones",
     doodle: "espiga",
     question: () => "¿Alguien no puede comer algo?",
-    helper: () => "Lo sacamos de las recetas y de la lista. Igual revisá las etiquetas.",
+    helper: () => "Lo sacamos de todo. Igual revisá las etiquetas.",
     noneLabel: (d) => (d.avoidAllergens.length ? null : "No, nadie"),
     // An allergy can leave no recipe at all (with the diet, and when editing with what they don't eat): the week would be empty.
     blocked: (d, editing) => (noRecipes(editing ? d : { ...d, dislikedProteins: [], dislikedIngredients: [] }) ? "Con estas restricciones no tenemos recetas todavía. Sacá alguna para seguir." : null),
@@ -82,7 +83,7 @@ export const STEPS: StepDef[] = [
     id: "no-comen",
     name: "Lo que no comen",
     doodle: "sarten",
-    question: () => "¿Algo que no quieran ver en el plato?",
+    question: () => "¿Algo que no quieran ver?",
         noneLabel: (d) => (d.dislikedIngredients.length || d.dislikedProteins.length ? null : "Saltear"),
     blocked: (d) => (noRecipes(d) ? "No queda ninguna receta: sacá algo." : null),
     align: "top",
@@ -91,8 +92,8 @@ export const STEPS: StepDef[] = [
     id: "pago",
     name: "Medios de pago",
     doodle: "ticket",
-    question: () => "¿Con qué pagás en el súper?",
-    helper: () => "Te decimos qué día te conviene comprar. Nunca te pedimos números de tarjeta.",
+    question: () => "¿Con qué pagás?",
+    helper: () => "Nunca te pedimos números de tarjeta.",
     // Skippable without guilt: "Prefiero no decirlo" is kept apart from "no tengo tarjetas".
     noneLabel: (d) => (hasPicks(d.wallet) || d.wallet.none ? null : "Prefiero no decirlo"),
     footerNote: (d, today, now) => <WalletCounter picks={d.wallet} today={today} now={now} />,
@@ -102,8 +103,9 @@ export const STEPS: StepDef[] = [
     id: "super",
     name: "Súper",
     doodle: "changuito",
-    question: () => "¿Dónde hacés las compras?",
-    helper: () => "Usamos sus precios y productos.",
+    question: () => "¿Dónde comprás?",
+    // With cards picked, the step itself says what the promos ask for (SuperStep).
+    helper: (d) => (hasPicks(d.wallet) ? "" : "Usamos sus precios y productos."),
     validate: (d, facts) =>
       d.postalCode && !/^\d{4}$/.test(d.postalCode)
         ? "Son 4 números, ej.: 1414."
@@ -136,7 +138,8 @@ export const STEP_COMPONENTS: Record<StepId, (p: StepProps) => React.ReactNode> 
   alergias: AlergiasStep,
   dieta: DietaStep,
   "no-comen": NoComenStep,
-  pago: ({ d, set, reveal }) => <WalletStep picks={d.wallet} onChange={(wallet) => set({ wallet })} onSearch={reveal} />,
+  // The first run only asks which ones; what card of each is asked from Vos, where a promo makes it matter.
+  pago: ({ d, set, reveal, table }) => (table ? <WalletCloud picks={d.wallet} onChange={(wallet) => set({ wallet })} onSearch={reveal} /> : <WalletStep picks={d.wallet} onChange={(wallet) => set({ wallet })} onSearch={reveal} />),
   super: SuperStep,
   tiempo: TiempoStep,
   casa: CasaStep,

@@ -18,7 +18,7 @@
 
 | Welcome | Your week | Recipe (dark) |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/welcome.png" width="230" alt="Welcome screen: a dish photo, the headline “La semana resuelta” and the Empezar button"> | <img src="docs/screenshots/week.png" width="230" alt="Weekly plan: one dish per day with its photo, cooking time and cost per serving"> | <img src="docs/screenshots/recipe-dark.png" width="230" alt="Recipe screen in dark mode with allergen tags, kitchen mode and the ingredient list"> |
+| <img src="docs/screenshots/welcome.png" width="230" alt="Welcome screen: a round table with a checked cloth and seven dishes, the headline “La semana resuelta” and the Empezar button"> | <img src="docs/screenshots/week.png" width="230" alt="Weekly plan: one dish per day with its photo, cooking time and cost per serving"> | <img src="docs/screenshots/recipe-dark.png" width="230" alt="Recipe screen in dark mode with allergen tags, kitchen mode and the ingredient list"> |
 
 | Shopping list | Compare supermarkets | Best day to shop |
 |:---:|:---:|:---:|
@@ -129,7 +129,7 @@ The EAS project, the update URL and the App Store Connect app in `app.json` and 
 ```
 src/
   app/              Routes only (Expo Router): welcome, onboarding, generating, tabs, recipe
-  features/         Screens and their components: onboarding, plan, recipe, cart, promos, vos
+  features/         Screens and their components: onboarding, table, plan, recipe, cart, promos, vos
   components/ui/    Shared primitives (text, buttons, sheets, doodles, controls)
   theme/            "Mesa" tokens (light and dark) and the Hanken Grotesk type roles
   lib/              Pure domain logic

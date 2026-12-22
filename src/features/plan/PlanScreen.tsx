@@ -2,27 +2,28 @@
 // two days it offers planning the next week; once that one is planned ahead,
 // the screen shows it, after what's left of the current one (weeks.ts).
 
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { ChevronDown, Info, SlidersHorizontal } from "@/components/ui/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle } from "react-native-reanimated";
 import { Joined, JOIN_GAP, Button, DishPhoto, Doodle, IconButton, landHaptic, Screen, T, Tag, Tappable, tapHaptic, useSelect } from "@/components/ui";
 import { recipesById } from "@/lib/catalog";
 import { dayDate, isoDay } from "@/lib/calendar";
 import { fullWeekDays, planBudget } from "@/lib/planner";
 import { type AppState, takeRefilledMeals, useAppState } from "@/lib/app-state";
 import { useCart } from "@/lib/cart-client";
-import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
+import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
 import { storeMeta } from "@/lib/store-meta";
 import { useNow } from "@/lib/use-now";
 import type { MealType, Plan, PlannedMeal, Profile, Recipe } from "@/lib/types";
-import { showToast, takeServing, useFresh, useServing } from "@/lib/ui-store";
+import { servingFor, showToast, takeServing, useFresh, useServing } from "@/lib/ui-store";
 import { canPlanNext, isUpcoming, lastDay, nextWeekStart, profileForWeek, tailOf } from "@/lib/weeks";
 import { HIT, makeStyles, radius, softLayout, useColors } from "@/theme";
 import { afterSheet, planNextWeek, repeatWeek, startsPhrase } from "./actions";
 import { planFor } from "@/features/onboarding/draft";
 import { AdjustSheet } from "./AdjustSheet";
+import { endFlight, useFlight } from "@/features/table/flight";
 import { FeaturedMeal, MealRow, PortionCost, setDown, Viewport } from "./meals";
 import { EmptyPlan, NoRecipesPlan, PlanSkeleton } from "./states";
 import { ShoppingDayHint } from "@/features/promos/ShoppingDayHint";
@@ -40,6 +41,8 @@ const POP_MS = 400;
 /** A new week is served: its first days set down 60 ms apart (DESIGN.md › Motion); the rest are simply there. */
 const SERVE_STAGGER_MS = 60;
 const SERVE_MAX = 5;
+/** Coming from the table each day's words appear as its plate lands: only a fade, so its photo is already where it will be. */
+const FLIGHT_IN = Array.from({ length: SERVE_MAX }, (_, i) => FadeIn.delay(420 + i * 130).duration(300).reduceMotion(ReduceMotion.System));
 const SERVE_IN = Array.from({ length: SERVE_MAX }, (_, i) => setDown(12, i * SERVE_STAGGER_MS));
 
 /**
@@ -54,6 +57,36 @@ export function useServedWeek(planId: string) {
     if (s && !s.quiet) landHaptic();
   }, [planId]);
   return serving;
+}
+
+/** «Tu lista ya está» comes once the plates have landed. */
+const LIST_TOAST_MS = 1900;
+
+/**
+ * The first time a week arrives from the generating screen: where most people stop is before opening the
+ * list, so it says it's done, one tap away. Leaving the screen meanwhile cancels it, and the plates still
+ * on their way.
+ */
+export function useArrival(plan: Plan, app: Pick<AppState, "tweaks">) {
+  // Read before useServedWeek consumes it; only the generating screen serves quietly.
+  const [arrived] = useState(() => servingFor(plan.id)?.quiet === true);
+  const focused = useIsFocused();
+  const here = useRef(false);
+  const said = useRef(false);
+  const n = estimateFor(plan, app.tweaks.pantry).length;
+  useEffect(() => {
+    if (here.current && !focused) endFlight();
+    here.current = focused;
+    if (!arrived || !focused || said.current || !n) return;
+    const t = setTimeout(() => {
+      said.current = true;
+      showToast(`Tu lista ya está: ${plural(n, "producto", "productos")}.`, { label: "Ver la lista", onClick: () => router.navigate("/compras") });
+    }, LIST_TOAST_MS);
+    return () => {
+      clearTimeout(t);
+      said.current = true;
+    };
+  }, [arrived, focused, n]);
 }
 
 export function PlanScreen() {
@@ -162,6 +195,8 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   // Day sections are keyed by plan: a new week mounts fresh ones, so their set-down (an entering
   // animation, played once on mount) needs no pending state, and nothing replays on re-render.
   const served = useServedWeek(plan.id);
+  const flying = !!useFlight();
+  useArrival(plan, app);
   // The days already eaten (kept by a rebuilt week) don't arrive again.
   const servedDays = served ? [...new Set(plan.meals.map((m) => m.day))].filter((d) => d >= tIdx).slice(0, SERVE_MAX) : [];
 
@@ -282,7 +317,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
               const date = planDate(plan, day);
               const isToday = day === tIdx;
               const order = servedDays.indexOf(day);
-              const entering = order >= 0 ? SERVE_IN[order] : undefined;
+              const entering = order >= 0 ? (flying ? FLIGHT_IN : SERVE_IN)[order] : undefined;
               return (
                 <Day key={`${plan.id}:${day}`} date={date} isToday={isToday} entering={entering}>
                   {meals.map((m) => {

@@ -7,7 +7,14 @@ import { type StyleProp, View, type ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle, FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, IconButton, T, tapHaptic } from "@/components/ui";
-import { EASE_OUT_EXPO, makeStyles, radius, useColors } from "@/theme";
+import { EASE_OUT_EXPO, HIT, makeStyles, radius, useColors } from "@/theme";
+
+const topInset = (inset: number) => Math.max(inset, 12);
+const bottomInset = (inset: number) => Math.max(inset, 16);
+
+/** What the header and the footer (without a note) take, for whoever lays something out between them. */
+export const headerHeight = (inset: number) => topInset(inset) + HIT + 12;
+export const footerHeight = (inset: number) => 1 + 16 + 56 + bottomInset(inset);
 
 interface HeaderProps {
   editing: boolean;
@@ -33,7 +40,7 @@ export function OnboardingHeader({ editing, title, index, total, onBack }: Heade
   const fillStyle = useAnimatedStyle(() => ({ opacity: trackW.get() ? 1 : 0, transform: [{ translateX: (progress.get() - 1) * trackW.get() }] }));
 
   return (
-    <View style={[s.header, { paddingTop: Math.max(insets.top, 12) }]}>
+    <View style={[s.header, { paddingTop: topInset(insets.top) }]}>
       <IconButton
         label={editing ? "Cancelar" : index === 0 ? "Volver al inicio" : "Volver al paso anterior"}
         onPress={() => {
@@ -80,7 +87,7 @@ export function OnboardingFooter({ note, label, onPress, disabled, blockedReason
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+    <View style={[s.footer, { paddingBottom: bottomInset(insets.bottom) }]}>
       {note}
       {/* No tick of its own: onPress decides between the tick of going on and the warning of a refusal. */}
       <Animated.View style={shakeStyle}>

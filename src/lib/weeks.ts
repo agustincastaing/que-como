@@ -76,6 +76,11 @@ export function cookedRecipeIds(plan: Pick<Plan, "meals">): string[] {
   return [...new Set(plan.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))];
 }
 
+/** The past weeks once the current one is replaced: it joins them, unless nobody ate any of it yet. */
+export function historyWhenReplaced({ plan, history }: { plan: Plan | null; history: Plan[] }): Plan[] {
+  return plan && !isUpcoming(plan) ? archive(history, plan) : history;
+}
+
 /** Recipe ids per past week, newest first: what the planner penalises. */
 export function recentRecipeIds(history: Plan[]): string[][] {
   return history.map(cookedRecipeIds);

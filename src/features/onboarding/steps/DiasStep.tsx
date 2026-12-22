@@ -50,7 +50,7 @@ function editAnchor(plan: Plan | null): string {
   return plan && !weekOver(plan) ? plan.startDate : isoDay(nextWeekStart(plan));
 }
 
-export function DiasStep({ d, set, editing }: StepProps) {
+export function DiasStep({ d, set, editing, table }: StepProps) {
   const s = useStyles();
   const today = todayIso();
   // Editing from Vos: the week already has its first day; only how far it goes changes. A week that's
@@ -131,7 +131,7 @@ export function DiasStep({ d, set, editing }: StepProps) {
   return (
     <View>
       {!planStart && (
-        <View style={s.weeks}>
+        <View style={table ? s.weeksTight : s.weeks}>
           <Segmented label="Qué semana planeamos" value={week} options={[...WEEK_OPTIONS]} onChange={changeWeek} />
         </View>
       )}
@@ -166,9 +166,12 @@ export function DiasStep({ d, set, editing }: StepProps) {
         </View>
       </Animated.View>
 
-      <T v="titleLg" style={s.marginTop28}>
-        {summary}
-      </T>
+      {/* On the first run the middle of the table says it. */}
+      {!table && (
+        <T v="titleLg" style={s.marginTop28}>
+          {summary}
+        </T>
+      )}
       {/* From which day to which is the strip right above (VoiceOver hears it): written out only for a week that runs past its Sunday. */}
       {rolling && (
         <T tone="muted" style={s.phrase}>
@@ -190,7 +193,7 @@ export function DiasStep({ d, set, editing }: StepProps) {
       )}
 
       {/* The row for the next weeks comes and goes (and the phrase may wrap): the meals slide instead of jumping. */}
-      <Animated.View layout={LinearTransition.duration(DUR.state).reduceMotion(ReduceMotion.System)} style={s.meals}>
+      <Animated.View layout={LinearTransition.duration(DUR.state).reduceMotion(ReduceMotion.System)} style={table ? s.mealsTight : s.meals}>
         <Segmented
           label="Comidas"
           value={choice}
@@ -198,7 +201,7 @@ export function DiasStep({ d, set, editing }: StepProps) {
           onChange={(c) => set({ meals: c === "ambas" ? ["almuerzo", "cena"] : [c], ...(c === "ambas" ? {} : { leftovers: false }) })}
         />
         {/* Reserved room (a two-line row): this step is vertically centred, so a row that appears must not shift the days and the meals above it. */}
-        <View style={s.minHeight98}>
+        <View style={table ? undefined : s.minHeight98}>
           {bothMeals(d) && (
             <Animated.View entering={fadeIn} style={s.marginTop8}>
               <Switch checked={d.leftovers} onChange={(leftovers) => set({ leftovers })} label="Cocinar de más a la noche" description="La cena alcanza para el almuerzo de mañana" />
@@ -268,6 +271,7 @@ function DayToggle({ letter, date, today, label, hint, on, closed, size, slop, i
 
 const useStyles = makeStyles((c) => ({
   weeks: { marginBottom: 24 },
+  weeksTight: { marginBottom: 16 },
   days: { flexDirection: "row", gap: DAY_GAP, justifyContent: "center" },
   dayCol: { flex: 1, alignItems: "center", gap: 6 },
   // Behind the circles, from the first chosen day's centre to the last one's.
@@ -286,6 +290,7 @@ const useStyles = makeStyles((c) => ({
   phrase: { marginTop: 4 },
   later: { marginTop: 16 },
   meals: { marginTop: 12 },
+  mealsTight: { marginTop: 18 },
   minHeight98: { minHeight: 98 },
   marginTop8: { marginTop: 8 },
 }));

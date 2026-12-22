@@ -34,6 +34,6 @@ it("opens the first run, not the edit of one step", async () => {
   expect(labels).not.toContain("Guardar");
   // The link asked for the store step, past the allergies: the first run opens no further than those.
   expect(labels).toContain("No, nadie");
-  expect(JSON.stringify(root.container.toJSON())).not.toContain("¿Dónde hacés las compras?");
+  expect(JSON.stringify(root.container.toJSON())).not.toContain("¿Dónde comprás?");
   await act(async () => root.unmount());
 });
