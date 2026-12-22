@@ -147,7 +147,7 @@ const CHEAPEST_MAX = 16;
 export function cheapestPlanCost(profile: Profile): number {
   // What the plans depend on: the household's answers, and today (weekend slots start from it). Not the store or budget.
   const p = profile;
-  const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.time, p.meals, p.days, p.leftovers, todayIso()]);
+  const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.removedRecipes, p.time, p.meals, p.days, p.leftovers, todayIso()]);
   const hit = cheapestCache.get(key);
   if (hit !== undefined) return hit;
   let min = Infinity;

@@ -42,6 +42,12 @@ it("a second run in progress is resumed", async () => {
   expect(await loadDraft()).toMatchObject({ adults: 4, fromProfile: true });
 });
 
+it("a second run in progress takes the dishes taken out from the profile: no step asks for them", async () => {
+  setState({ profile: { ...profile, removedRecipes: ["guiso-de-lentejas"] } });
+  await AsyncStorage.setItem("que-como:draft", JSON.stringify({ ...newDraft(), adults: 4, fromProfile: true }));
+  expect((await loadDraft()).removedRecipes).toEqual(["guiso-de-lentejas"]);
+});
+
 it("without a profile, the first-run draft is resumed as before", async () => {
   await AsyncStorage.setItem("que-como:draft", JSON.stringify({ ...newDraft(), adults: 1 }));
   expect((await loadDraft()).adults).toBe(1);

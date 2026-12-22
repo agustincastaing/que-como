@@ -62,6 +62,8 @@ export interface EventProps {
   // Engagement
   "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
   "Swap Undone": NoProps;
+  "Recipe Removed": { recipe_id: string; source: "menu" | "swap" };
+  "Recipe Restored": { recipe_id: string };
   "Week Rebuilt": NoProps;
   "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number };
   "Recipe Viewed": { recipe_id: string; from_plan: boolean };
@@ -110,6 +112,8 @@ export const EVENT_NAMES = [
   "Plan Generation Failed",
   "Meal Swapped",
   "Swap Undone",
+  "Recipe Removed",
+  "Recipe Restored",
   "Week Rebuilt",
   "Next Week Planned",
   "Recipe Viewed",

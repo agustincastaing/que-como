@@ -6,7 +6,7 @@ import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import { router, useIsFocused } from "expo-router";
 import * as Updates from "expo-updates";
-import { Ban, CalendarDays, Carrot, Clock, CreditCard, Package, Store, Users, CookingPot, Wallet, WheatOff } from "@/components/ui/icons";
+import { Ban, CalendarDays, Carrot, Clock, CreditCard, Package, Store, Users, UtensilsCrossed, CookingPot, Wallet, WheatOff } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, AppState as RNAppState, Linking, Platform, Pressable, View } from "react-native";
 import { Button, Disclosure, Doodle, notifyHaptic, Row, Screen, Segmented, Switch, T, Tappable, tapHaptic } from "@/components/ui";
@@ -25,6 +25,7 @@ import { getAppearance, makeStyles, setAppearance, softLayout, useColors, type A
 import { afterSheet, repeatWeek, startsPhrase } from "@/features/plan/actions";
 import { seedDemo } from "./demo";
 import { PantrySheet, pantrySummary } from "./PantrySheet";
+import { RemovedSheet, removedSummary } from "./RemovedSheet";
 import { PaymentMethodsSheet, useWalletSummary } from "@/features/promos/PaymentMethodsSheet";
 import { openInApp } from "@/lib/open-link";
 import { warnInDev } from "@/lib/log";
@@ -56,6 +57,7 @@ export function VosScreen() {
   const p = app?.profile;
   const [pantryOpen, setPantryOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [removedOpen, setRemovedOpen] = useState(false);
   const walletValue = useWalletSummary(app?.wallet ?? null);
 
   const week = p ? weekSummary(p, store.name) : null;
@@ -74,6 +76,7 @@ export function VosScreen() {
               href: edit("no-comen"),
               icon: Ban,
             },
+            { label: "Platos que sacaste", value: removedSummary(p), onPress: () => setRemovedOpen(true), hint: "Muestra los platos que no te proponemos más", icon: UtensilsCrossed },
             { label: "Tiempo para cocinar", value: TIME_LABEL[p.time], href: edit("tiempo"), icon: Clock },
           ],
         },
@@ -184,6 +187,18 @@ export function VosScreen() {
           onAdd={() => {
             setPantryOpen(false);
             afterSheet(() => router.push(edit("casa")));
+          }}
+        />
+      )}
+
+      {p && (
+        <RemovedSheet
+          open={removedOpen}
+          onClose={() => setRemovedOpen(false)}
+          profile={p}
+          onDislikes={() => {
+            setRemovedOpen(false);
+            afterSheet(() => router.push(edit("no-comen")));
           }}
         />
       )}

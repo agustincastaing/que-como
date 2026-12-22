@@ -4,7 +4,7 @@ Native app (Expo SDK 58, React Native 0.88, Expo Router) with no accounts and no
 
 ## 1. What it solves
 
-The person answers a short onboarding (who eats, budget, allergies, diet, dislikes, cooking time, meals and days, payment methods, supermarket) and the app decides **what is eaten each day** and builds **the cart with real products and prices** from the chosen supermarket. After that, any dish can be swapped with a tap and the cart can be sent to the supermarket.
+The person answers a short onboarding (who eats, budget, allergies, diet, dislikes, cooking time, meals and days, payment methods, supermarket) and the app decides **what is eaten each day** and builds **the cart with real products and prices** from the chosen supermarket. After that, any dish can be swapped with a tap, or taken out of every week to come (and added back from Vos), and the cart can be sent to the supermarket.
 
 ## 2. Overview
 

@@ -48,6 +48,7 @@ export function mulberry32(seed: number): () => number {
 export function isEligible(recipe: Recipe, profile: Profile): boolean {
   if (!recipe.diets.includes(profile.diet)) return false;
   if (recipe.allergens.some((a) => profile.avoidAllergens.includes(a))) return false;
+  if (profile.removedRecipes?.includes(recipe.id)) return false;
   if (profile.dislikedProteins.includes(recipe.protein)) return false;
   if (recipe.ingredients.some((i) => profile.dislikedIngredients.includes(i.ingredientId))) {
     return false;
@@ -720,7 +721,8 @@ export function replan(plan: Plan, after: Profile, catalog: Catalog, todayIdx: n
     if (!past && !(keepPicked && old.picked)) continue;
     const slot = next.meals.find((m) => m.day === old.day && m.meal === old.meal);
     const recipe = byId.get(old.recipeId);
-    if (!slot || slot.fromLeftovers || !recipe || !isEligible(recipe, after)) continue;
+    // A dish taken out after eating it was still eaten: its day keeps it.
+    if (!slot || slot.fromLeftovers || !recipe || !isEligible(recipe, past ? { ...after, removedRecipes: undefined } : after)) continue;
     fixed.add(slotKey(old));
     next = replaceMeal(next, old.day, old.meal, old.recipeId, old.picked);
   }
