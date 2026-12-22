@@ -27,30 +27,35 @@ export function wantReview(planId: string) {
   wanted.set(planId);
 }
 
-/** For Semana: `free` says it's the screen in front, with nothing open over it. */
-export function useReviewAsk(planId: string, free: boolean) {
+/** The person is doing something else: not over it, nor after it. Every sheet calls it as it opens. */
+export function dropReview() {
+  wanted.set(null);
+}
+
+/** For Semana: `focused`, it's the screen in front. */
+export function useReviewAsk(planId: string, focused: boolean) {
   const asking = useStore(wanted, null) === planId;
   /** The week that was already on screen: planned from Vos, it waits for Semana to come up. */
   const shown = useRef<string | null>(null);
   useEffect(() => {
     if (!asking) return;
-    if (!free) {
-      if (shown.current === planId) wanted.set(null);
+    if (!focused) {
+      if (shown.current === planId) dropReview();
       return;
     }
     shown.current = planId;
     const t = setTimeout(() => {
-      wanted.set(null);
+      dropReview();
       ask().catch(warnInDev("no pudimos pedir la reseña"));
     }, REVIEW_DELAY_MS);
     const sub = RNAppState.addEventListener("change", (state) => {
-      if (state !== "active") wanted.set(null);
+      if (state !== "active") dropReview();
     });
     return () => {
       clearTimeout(t);
       sub.remove();
     };
-  }, [asking, free, planId]);
+  }, [asking, focused, planId]);
 }
 
 async function ask() {

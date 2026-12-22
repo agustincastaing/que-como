@@ -212,8 +212,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   const served = useServedWeek(plan.id);
   const flying = !!useFlight();
   useArrival(plan, app);
-  const focused = useIsFocused();
-  useReviewAsk(plan.id, focused && !swapOpen && !adjustOpen && !startOffer);
+  useReviewAsk(plan.id, useIsFocused());
   // The days already eaten (kept by a rebuilt week) don't arrive again.
   const servedDays = served ? [...new Set(plan.meals.map((m) => m.day))].filter((d) => d >= tIdx).slice(0, SERVE_MAX) : [];
 

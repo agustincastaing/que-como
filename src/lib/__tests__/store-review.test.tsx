@@ -1,24 +1,23 @@
-// The App Store review: asked a while after another week arrives, with Semana in front and nothing
-// open; anything the person does first drops it, and it isn't asked again for months.
+// The App Store review: asked a while after another week arrives, with Semana in front; anything the person does first drops it, and it isn't asked again for months.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act } from "react";
 import * as StoreReview from "expo-store-review";
 import { AppState, type AppStateStatus } from "react-native";
 import { createRoot } from "test-renderer";
-import { REVIEW_DELAY_MS, REVIEW_EVERY_MS, useReviewAsk, wantReview } from "@/lib/store-review";
+import { dropReview, REVIEW_DELAY_MS, REVIEW_EVERY_MS, useReviewAsk, wantReview } from "@/lib/store-review";
 
 jest.mock("expo-store-review", () => ({ isAvailableAsync: jest.fn(), requestReview: jest.fn() }));
 const available = jest.mocked(StoreReview.isAvailableAsync);
 const request = jest.mocked(StoreReview.requestReview);
 
-function Week({ id, free }: { id: string; free: boolean }) {
-  useReviewAsk(id, free);
+function Week({ id, focused }: { id: string; focused: boolean }) {
+  useReviewAsk(id, focused);
   return null;
 }
 let root: ReturnType<typeof createRoot>;
 let changeApp: (s: AppStateStatus) => void;
-const show = (id: string, free = true) => act(async () => root.render(<Week id={id} free={free} />));
+const show = (id: string, focused = true) => act(async () => root.render(<Week id={id} focused={focused} />));
 const plan = (id: string) => act(async () => wantReview(id));
 const wait = (ms = REVIEW_DELAY_MS) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
@@ -67,6 +66,7 @@ it("planned from Vos, it waits for Semana to come up", async () => {
 
 it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
   ["opened a dish or went to another tab", () => show("a", false), () => show("a")],
+  ["opened a sheet", () => act(async () => dropReview()), () => show("a")],
   ["left the app", () => act(async () => changeApp("background")), () => act(async () => changeApp("active"))],
   ["undid the week", () => show("before"), () => show("before")],
 ])("drops it for good when they %s first", async (_, away, back) => {

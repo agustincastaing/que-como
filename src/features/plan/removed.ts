@@ -7,6 +7,7 @@ import { getState, setState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
 import { isEaten, slotKey } from "@/lib/derive";
 import { dropRecipe, eligibleRecipes } from "@/lib/planner";
+import { dropReview } from "@/lib/store-review";
 import { overridesAfter } from "@/lib/swap-cost";
 import type { PlannedMeal, Profile } from "@/lib/types";
 import { markFresh, pushHistory, showToast } from "@/lib/ui-store";
@@ -31,6 +32,7 @@ function setRemoved(recipeId: string, removed: boolean) {
  * undo. `slot`: the meal it was asked from in the swap sheet, which changes at any hour.
  */
 export function removeRecipe(recipeId: string, source: "menu" | "swap", slot?: Pick<PlannedMeal, "day" | "meal">) {
+  dropReview();
   const { profile, plan, tweaks, history } = getState();
   const recipe = recipesById.get(recipeId);
   if (!profile || !recipe) return;
