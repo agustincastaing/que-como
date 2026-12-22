@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useStat
 import { Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, { type SharedValue, Easing, LayoutAnimationConfig, ReduceMotion, SlideInDown, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
+import { dropReview } from "@/lib/store-review";
 import { DUR, makeStyles, radius, useColors } from "@/theme";
 import { IconButton } from "./Button";
 import { T } from "./Text";
@@ -67,6 +68,9 @@ export function Sheet({ open, onClose, title, children, footer, noScroll, fit, n
   // function before going on), so the frame that closes the sheet still has it.
   const [last, setLast] = useState<Content>({ title, children, footer, noScroll, fit, noDrag });
   if (open && (last.title !== title || last.children !== children || last.footer !== footer || last.noScroll !== noScroll || last.fit !== fit || last.noDrag !== noDrag)) setLast({ title, children, footer, noScroll, fit, noDrag });
+  useEffect(() => {
+    if (open) dropReview();
+  }, [open]);
   const shown: Content = open ? { title, children, footer, noScroll, fit, noDrag } : last;
   if (shown.fit) {
     return (

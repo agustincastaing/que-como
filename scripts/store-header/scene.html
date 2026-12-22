@@ -1,0 +1,355 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>App Store header</title>
+<style>
+  body { margin: 0; background: #888; }
+  canvas { display: block; width: 100vw; height: auto; }
+</style>
+<canvas id="c"></canvas>
+<script>
+  // The onboarding's table (src/features/table/Table.tsx) seen up close, turning one place per day: the loop is the
+  // week, so it starts over where a week does. On one day the dish is changed, as in the app.
+  // Everything is a function of `t`: the same t draws the same picture, and draw(LENGTH) is draw(0).
+  // Driven by scripts/store-header.mjs, which passes the week, the palette, the photos and the font.
+
+  const W = 3840;
+  const H = 1646;
+  const TAU = Math.PI * 2;
+
+  // The table. Its centre is above the frame; the front place is at the bottom, where the person sits.
+  const SEATS = 14; // two weeks around it: half a turn is one loop, and the check looks the same after half a turn
+  const RING = 2075; // from the centre to the plates
+  const EDGE = 2880; // from the centre to the edge of the cloth
+  const CX = W / 2;
+  const FRONT_Y = 706; // the front plate: Apple's safe area is x 1097–2743, y 493–1154
+  const CY = FRONT_Y - RING;
+  const CHECK = 156;
+  const FRONT = 730; // diameter of the front plate
+  const SIDE = 560; // and of the others
+
+  // Time, in seconds.
+  const MOVE = 1.6; // from one day to the next
+  const HOLD = 1.7; // a day at the front
+  const DRIFT = 0.012; // the table never stops dead: places per second while a day is at the front
+  const SWAP_HOLD = 4.2; // the day whose dish changes
+  const PRESS = 1.2; // into that day, the finger lands on the button
+  const LEAVE = 0.6; // the dish taken away
+  const LAND = 0.8; // after the press, the new one lands
+
+  let week, c, font, photos, cloth, days, LENGTH;
+  const canvas = document.getElementById("c");
+  // Drawn by the page itself: every pixel is read back, and without a GPU the shared one is a queue.
+  const g = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const smooth = (k) => ((k = clamp(k)), k * k * k * (k * (k * 6 - 15) + 10));
+  const outExpo = (k) => (k >= 1 ? 1 : 1 - 2 ** (-10 * clamp(k)));
+  /** The app's landing spring (mass 1, stiffness 170, damping 19), from 0 to 1. */
+  const spring = (t) => {
+    if (t <= 0) return 0;
+    const z = 9.5;
+    const w = Math.sqrt(170 - z * z);
+    return 1 - Math.exp(-z * t) * (Math.cos(w * t) + (z / w) * Math.sin(w * t));
+  };
+
+  async function setup(cfg) {
+    ({ week, palette: c } = cfg);
+    canvas.width = W * cfg.scale;
+    canvas.height = 2 * Math.round((H * cfg.scale) / 2); // video wants it even
+    g.scale(cfg.scale, cfg.scale);
+    const load = async (weight, url) => document.fonts.add(await new FontFace("Hanken", `url(${url})`, { weight }).load());
+    await Promise.all([load("500", cfg.fonts.medium), load("800", cfg.fonts.heavy)]);
+    font = (size, weight) => `${weight} ${size}px Hanken`;
+    photos = {};
+    await Promise.all(
+      week.flatMap((d) => [d.dish, d.instead].filter(Boolean)).map(async (dish) => {
+        const img = new Image();
+        img.src = dish.photo;
+        await img.decode();
+        photos[dish.id] = served(round(img, dish));
+      }),
+    );
+    cloth = drawCloth();
+    let at = 0;
+    days = week.map((d) => {
+      const start = at;
+      const hold = d.instead ? SWAP_HOLD : HOLD;
+      at += hold + MOVE;
+      return { start, hold };
+    });
+    LENGTH = at;
+    return LENGTH;
+  }
+
+  /** A photo cut to a circle once, at the size of the front plate; the small ones scale from it. */
+  function round(img, { focus = [0.5, 0.5], zoom = 1 }) {
+    const size = 860;
+    const o = new OffscreenCanvas(size, size);
+    const x = o.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.beginPath();
+    x.arc(size / 2, size / 2, size / 2 - 1, 0, TAU);
+    x.clip();
+    const s = Math.min(img.width, img.height) / zoom;
+    x.drawImage(img, (img.width - s) * focus[0], (img.height - s) * focus[1], s, s, 0, 0, size, size);
+    return o;
+  }
+
+  /** The plate with its dish and its shadow, drawn once: a blur per plate and frame is most of the work. */
+  function served(photo) {
+    const size = FRONT * 1.6;
+    const o = new OffscreenCanvas(size, size);
+    const x = o.getContext("2d");
+    const k = FRONT / 140; // the app draws a plate at 140
+    x.shadowColor = "rgba(0,0,0,0.22)";
+    x.shadowBlur = k * 20;
+    x.shadowOffsetY = k * 8;
+    x.fillStyle = c.white;
+    x.beginPath();
+    x.arc(size / 2, size / 2, FRONT / 2, 0, TAU);
+    x.fill();
+    x.shadowColor = "transparent";
+    x.imageSmoothingQuality = "high";
+    const food = FRONT * 0.88;
+    x.drawImage(photo, (size - food) / 2, (size - food) / 2, food, food);
+    return o;
+  }
+
+  /** The cloth, once: checks centred on the table, so half a turn leaves them where they were. */
+  function drawCloth() {
+    const size = EDGE * 2;
+    const o = new OffscreenCanvas(size, size);
+    const x = o.getContext("2d");
+    x.translate(EDGE, EDGE);
+    x.beginPath();
+    x.arc(0, 0, EDGE, 0, TAU);
+    x.clip();
+    x.fillStyle = c.cloth;
+    x.fillRect(-EDGE, -EDGE, size, size);
+    x.fillStyle = c.clothCheck;
+    const n = Math.ceil(EDGE / CHECK / 2);
+    for (let i = -n; i <= n; i++) x.fillRect((i * 2 - 0.5) * CHECK, -EDGE, CHECK, size);
+    for (let i = -n; i <= n; i++) x.fillRect(-EDGE, (i * 2 - 0.5) * CHECK, size, CHECK);
+    const r = EDGE - 62;
+    const stitches = 230; // even: half a turn is a whole number of them
+    const step = (TAU * r) / stitches;
+    x.beginPath();
+    x.arc(0, 0, r, 0, TAU);
+    x.lineWidth = 11;
+    x.setLineDash([step * 0.58, step * 0.42]);
+    x.strokeStyle = c.clothStitch;
+    x.stroke();
+    return o;
+  }
+
+  /** Which place is at the front, as a continuous number: 0 on Monday, 7 when it's Monday again. */
+  function turned(t) {
+    let i = days.length - 1;
+    while (i > 0 && t < days[i].start) i--;
+    const { start, hold } = days[i];
+    const at = t - start;
+    // Slow drift through the hold, centred on the day, and one soft push to the next. Speed is continuous throughout.
+    const before = DRIFT * (hold / 2);
+    const after = DRIFT * (days[(i + 1) % days.length].hold / 2);
+    if (at <= hold) return i - before + DRIFT * at;
+    const k = (at - hold) / MOVE;
+    const push = 1 - before - after - DRIFT * MOVE;
+    return i + before + DRIFT * (at - hold) + push * (k - Math.sin(TAU * k) / TAU);
+  }
+
+  function draw(t) {
+    t = ((t % LENGTH) + LENGTH) % LENGTH;
+    const pos = turned(t);
+    g.imageSmoothingQuality = "low"; // the cloth is drawn at its own size
+    g.fillStyle = c.enamel;
+    g.fillRect(0, 0, W, H + 2);
+
+    g.save();
+    g.translate(CX, CY);
+    // Clockwise seen from the front would bring yesterday: the days come in from the right, as they read.
+    g.rotate((pos * TAU) / SEATS);
+    g.drawImage(cloth, -EDGE, -EDGE);
+    g.restore();
+    g.imageSmoothingQuality = "high";
+
+    const shown = [];
+    for (let seat = 0; seat < SEATS; seat++) {
+      const off = ((((seat - pos + SEATS / 2) % SEATS) + SEATS) % SEATS) - SEATS / 2;
+      if (Math.abs(off) < 3.4) shown.push({ seat, off });
+    }
+    // The one at the front goes over its neighbours.
+    shown.sort((a, b) => Math.abs(b.off) - Math.abs(a.off));
+    for (const s of shown) place(s, t);
+  }
+
+  function place({ seat, off }, t) {
+    const day = week[seat % 7];
+    const a = Math.PI / 2 - (off * TAU) / SEATS;
+    const x = CX + Math.cos(a) * RING;
+    const y = CY + Math.sin(a) * RING;
+    const near = smooth(1 - Math.abs(off) / 0.95);
+    const d = lerp(SIDE, FRONT, near);
+
+    // Seconds since the finger pressed; only for the first week's plate, the other one is out of the frame by then.
+    const pressed = day.instead && seat < 7 ? t - days[seat].start - PRESS : -1;
+    if (pressed <= 0.08) plate(photos[day.dish.id], x, y, d, 1);
+    else {
+      // One leaves, there's an empty place, the other lands: never two dishes on top of each other.
+      const out = clamp((pressed - 0.08) / LEAVE);
+      const land = pressed - LAND;
+      if (out < 1) plate(photos[day.dish.id], x, y + 640 * out ** 2.2, d, 1 - smooth((out - 0.6) / 0.4));
+      if (land > 0) plate(photos[day.instead.id], x, y - 40 * (1 - spring(land)), d * (1 + 0.12 * (1 - spring(land))), clamp(land / 0.08));
+    }
+    label(day, x, y + d / 2 + lerp(-12, 8, near), off, near, pressed);
+  }
+
+  function plate(served, x, y, d, opacity) {
+    if (opacity <= 0) return;
+    g.globalAlpha = opacity;
+    const size = d * 1.6;
+    g.drawImage(served, x - size / 2, y - size / 2, size, size);
+    g.globalAlpha = 1;
+  }
+
+  const spin = new Path2D("M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16 M8 16H3v5"); // lucide refresh-cw
+
+  /**
+   * The day under the plate, as on the app's table ("Mar"). At the front it opens and says the rest: the short name is
+   * how the long one starts, so nothing is swapped, only uncovered.
+   */
+  function label(day, x, y, off, near, pressed) {
+    const open = smooth((0.44 - Math.abs(off)) / 0.36);
+    const size = lerp(74, 90, near);
+    const h = size * 1.62;
+    const pad = size * 0.52;
+    g.save();
+    g.textBaseline = "alphabetic";
+    bold(size);
+    const short = g.measureText(day.name.slice(0, 3)).width;
+    const full = g.measureText(day.name).width;
+    plain(size);
+    const gap = size * 0.34;
+    const first = g.measureText(day.dish.name).width;
+    const changed = pressed > 0 ? smooth((pressed - LAND + 0.3) / 0.45) : 0;
+    const dish = day.instead ? lerp(first, g.measureText(day.instead.name).width, changed) : first;
+    const button = day.instead ? size * 1.3 : 0;
+    const end = day.instead ? gap * 0.9 + button + size * 0.16 : pad;
+    const w = lerp(short + pad * 2, pad + full + gap + dish + end, open);
+    const left = x - w / 2;
+
+    g.shadowColor = "rgba(0,0,0,0.16)";
+    g.shadowBlur = size * 0.32;
+    g.shadowOffsetY = size * 0.1;
+    g.fillStyle = c.enamel;
+    g.beginPath();
+    g.roundRect(left, y - h / 2, w, h, h / 2);
+    g.fill();
+    g.shadowColor = "transparent";
+
+    const base = y + size * 0.345;
+    bold(size);
+    g.fillStyle = c.ink;
+    g.fillText(day.name.slice(0, 3), left + pad, base);
+    if (open > 0) {
+      // The rest of the name comes out of a soft edge, so no letter is ever cut.
+      const from = left + pad + short;
+      const to = Math.max(from + 1, left + w - pad * 0.7);
+      const soft = g.createLinearGradient(Math.max(from, to - 130), 0, to, 0);
+      soft.addColorStop(0, c.ink);
+      soft.addColorStop(1, `${c.ink}00`);
+      g.save();
+      g.beginPath();
+      g.rect(from, y - h / 2, w, h);
+      g.clip();
+      if (open < 1) g.fillStyle = soft;
+      g.fillText(day.name, left + pad, base);
+      g.restore();
+
+      plain(size);
+      g.fillStyle = c.inkMuted;
+      const shown = smooth((open - 0.78) / 0.22);
+      if (day.instead) {
+        // «Cambiar», the round button each row of the week has in the app.
+        g.save();
+        const down = pressed > -0.12 ? bump(pressed) : 0;
+        g.globalAlpha = shown;
+        g.translate(left + w - size * 0.16 - button / 2, y);
+        g.scale(1 - 0.1 * down, 1 - 0.1 * down);
+        g.fillStyle = mix(c.line, c.lineStrong, down * 0.35);
+        g.beginPath();
+        g.arc(0, 0, button / 2, 0, TAU);
+        g.fill();
+        if (pressed > 0) g.rotate(TAU * smooth(pressed / 1));
+        const k = (size * 0.76) / 24;
+        g.scale(k, k);
+        g.translate(-12, -12);
+        g.strokeStyle = c.ink;
+        g.lineWidth = 2.6;
+        g.lineCap = g.lineJoin = "round";
+        g.stroke(spin);
+        g.restore();
+      }
+
+      const words = (name, alpha, dy) => {
+        g.globalAlpha = alpha * shown;
+        g.fillText(name, left + pad + full + gap, base + dy * size);
+      };
+      if (day.instead && pressed > 0) {
+        const go = clamp((pressed - 0.3) / 0.25);
+        const come = clamp((pressed - LAND + 0.1) / 0.25);
+        if (go < 1) words(day.dish.name, 1 - go, 0);
+        if (come > 0) words(day.instead.name, come, 0.22 * (1 - outExpo(come)));
+      } else words(day.dish.name, 1, 0);
+    }
+    g.restore();
+    if (day.instead && pressed > -0.75 && pressed < 0.6) finger(left + w - size * 0.16 - button / 2, y, pressed);
+  }
+
+  function bold(size) {
+    g.font = font(size, 800);
+    g.letterSpacing = `${-0.015 * size}px`;
+  }
+  function plain(size) {
+    g.font = font(size, 500);
+    g.letterSpacing = `${-0.01 * size}px`;
+  }
+
+  /** How far down the button is, around the press. */
+  const bump = (p) => (p < 0 ? smooth((p + 0.12) / 0.12) : 1 - smooth(p / 0.28));
+
+  /** Where the finger touches: it comes from below, presses and goes. */
+  function finger(x, y, p) {
+    const come = smooth((p + 0.7) / 0.55);
+    const go = smooth((p - 0.12) / 0.4);
+    const r = lerp(92, 74, bump(clamp(p, -0.12, 1)) * (p > -0.12 ? 1 : 0));
+    g.save();
+    g.globalAlpha = come * (1 - go);
+    g.translate(x + lerp(70, 0, come), y + lerp(190, 0, come));
+    g.fillStyle = "rgba(21,23,27,0.2)";
+    g.strokeStyle = "rgba(255,255,255,0.95)";
+    g.lineWidth = 9;
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function mix(a, b, k) {
+    const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const [x, y] = [p(a), p(b)];
+    return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], k))).join(",")})`;
+  }
+
+  /** One frame as PNG, in base64. */
+  async function frame(t) {
+    draw(t);
+    const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+    return new Promise((done) => {
+      const r = new FileReader();
+      r.onload = () => done(r.result.slice(r.result.indexOf(",") + 1));
+      r.readAsDataURL(blob);
+    });
+  }
+</script>

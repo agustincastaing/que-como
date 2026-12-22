@@ -8,6 +8,7 @@ import { catalog, recipesById } from "@/lib/catalog";
 import { planDate, slotKey, startOfToday, todayIndex, weekdayName } from "@/lib/derive";
 import { pantryForPlanner } from "@/lib/pantry";
 import { fullWeekDays, replan, replaceMeal } from "@/lib/planner";
+import { wantReview } from "@/lib/store-review";
 import { overridesAfter } from "@/lib/swap-cost";
 import type { MealType, Plan, Profile, Recipe } from "@/lib/types";
 import { clearHistory, markFresh, pushHistory, serveWeek, showToast } from "@/lib/ui-store";
@@ -138,6 +139,8 @@ function startNextWeek(profile: Profile, mode: "new" | "repeat", build: (opts: P
   setState({ plan, history, tweaks, profile: weekProfile });
   // A week planned ahead and planned again is still one week.
   track("Next Week Planned", { mode, weeks_planned: replacing ? (analyticsFacts()?.weeksPlanned ?? 0) : countWeekPlanned() });
+  // Only after a week that was lived: one planned today and followed by the next says nothing yet.
+  if (current && !replacing && planDate(current, 0).getTime() < startOfToday().getTime()) wantReview(plan.id);
   clearHistory();
   // Cut at Sunday (it started mid-week): say it, so a shorter week isn't a surprise.
   const cut = weekProfile.days < fullWeekDays(weekProfile) ? " Va hasta el domingo y la que sigue arranca el lunes." : "";

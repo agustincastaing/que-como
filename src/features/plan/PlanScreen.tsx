@@ -15,6 +15,7 @@ import { type AppState, takeRefilledMeals, useAppState } from "@/lib/app-state";
 import { useCart } from "@/lib/cart-client";
 import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
 import { storeMeta } from "@/lib/store-meta";
+import { useReviewAsk } from "@/lib/store-review";
 import { useNow } from "@/lib/use-now";
 import type { MealType, Plan, PlannedMeal, Profile, Recipe } from "@/lib/types";
 import { servingFor, showToast, takeServing, useFresh, useServing } from "@/lib/ui-store";
@@ -211,6 +212,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   const served = useServedWeek(plan.id);
   const flying = !!useFlight();
   useArrival(plan, app);
+  useReviewAsk(plan.id, useIsFocused());
   // The days already eaten (kept by a rebuilt week) don't arrive again.
   const servedDays = served ? [...new Set(plan.meals.map((m) => m.day))].filter((d) => d >= tIdx).slice(0, SERVE_MAX) : [];
 

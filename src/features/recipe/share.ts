@@ -5,6 +5,7 @@ import { track } from "@/lib/analytics";
 import { ingredientsById } from "@/lib/catalog";
 import { formatMinutes, formatNumber, formatQty } from "@/lib/format";
 import type { Recipe, RecipeIngredient } from "@/lib/types";
+import { dropReview } from "@/lib/store-review";
 import { showToast } from "@/lib/ui-store";
 import { difficultyLabel } from "@/features/plan/actions";
 
@@ -35,6 +36,7 @@ export function recipeAsText(recipe: Recipe, portions: number) {
 
 /** The system share sheet with the recipe for `portions` (the recipe screen and the week's long-press menu). */
 export async function shareRecipe(recipe: Recipe, portions: number) {
+  dropReview();
   track("Recipe Shared", { recipe_id: recipe.id });
   try {
     await Share.share({ title: recipe.name, message: recipeAsText(recipe, portions) }, { subject: recipe.name, dialogTitle: "Compartir receta" });

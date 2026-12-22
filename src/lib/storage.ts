@@ -40,6 +40,8 @@ export const STORAGE_KEYS = {
   analyticsQueue: "que-como:analytics:queue",
   /** The PMF question was answered or put off (pmf-survey.ts). */
   pmfSurvey: "que-como:pmf-survey",
+  /** When the App Store review was last asked for, in epoch ms (store-review.ts). */
+  reviewAsked: "que-como:review-asked",
 } as const;
 
 /**
