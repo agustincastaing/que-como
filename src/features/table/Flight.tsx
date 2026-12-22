@@ -36,8 +36,7 @@ export function FlightLayer() {
   const all = !!f && f.landed.length >= f.plates.length;
   useEffect(() => {
     if (!all) return;
-    // One more frame with both on screen, so the photo is painted before its plate goes.
-    const t = setTimeout(endFlight, 60);
+    const t = setTimeout(endFlight, 100);
     return () => clearTimeout(t);
   }, [all]);
   if (!f) return null;
@@ -60,42 +59,63 @@ function Flying({ plate, to, unseen, go, delay }: { plate: FlyingPlate; to: Land
   const seen = useSharedValue(1);
   const recipe = recipesById.get(plate.recipeId);
   const { slot } = plate;
-  // The landing it left for: a later measure doesn't bend its way.
-  const [target, setTarget] = useState<Landing | null>(null);
+  // Where it's going, on the UI thread: a photo that turns out to be elsewhere bends its way instead of making it jump at the end.
+  const gx = useSharedValue(plate.x);
+  const gy = useSharedValue(plate.y);
+  const gw = useSharedValue(plate.size);
+  const gh = useSharedValue(plate.size);
+  const [aimed, setAimed] = useState(false);
   const [fades, setFades] = useState(false);
   const [left, setLeft] = useState(false);
+  const [done, setDone] = useState(false);
   if (go && !left) {
     setLeft(true);
-    setTarget(to);
+    setAimed(!!to);
     setFades(unseen);
   }
   useEffect(() => {
+    if (!to) return;
+    // Before it leaves there's no way to bend.
+    const still = t.get() === 0;
+    const go = (v: number) => (still ? v : withTiming(v, { duration: 160, reduceMotion: ReduceMotion.System }));
+    gx.set(go(to.x + to.width / 2));
+    gy.set(go(to.y + to.height / 2));
+    gw.set(go(to.width));
+    gh.set(go(to.height));
+  }, [to, t, gx, gy, gw, gh]);
+  useEffect(() => {
     if (!left) return;
-    if (!target) {
+    if (!aimed) {
       seen.set(withDelay(delay / 2, withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System }), ReduceMotion.System));
       const h = setTimeout(() => land(slot), delay / 2 + 220);
       return () => clearTimeout(h);
     }
+    // A moment with both on screen, so the photo is painted before its plate goes.
+    const gone = setTimeout(() => setDone(true), delay + LAND_MS + 80);
     t.set(withDelay(delay, withSpring(1, { mass: 1, stiffness: 105, damping: 17.5, reduceMotion: ReduceMotion.System }), ReduceMotion.System));
     const h = setTimeout(() => {
       land(slot);
       if (!fades) landHaptic();
     }, delay + LAND_MS);
-    return () => clearTimeout(h);
-  }, [left, target, fades, delay, slot, t, seen]);
+    return () => {
+      clearTimeout(h);
+      clearTimeout(gone);
+    };
+  }, [left, aimed, fades, delay, slot, t, seen]);
 
+  const corner = to?.radius ?? 0;
   const box = useAnimatedStyle(() => {
     const p = t.get();
     const m = Math.max(0, Math.min(1, p));
-    const w = target ? plate.size + (target.width - plate.size) * p : plate.size;
-    const h = target ? plate.size + (target.height - plate.size) * p : plate.size;
-    const x = target ? plate.x + (target.x + target.width / 2 - plate.x) * p : plate.x;
-    const y = target ? plate.y + (target.y + target.height / 2 - plate.y) * p : plate.y;
+    const w = plate.size + (gw.get() - plate.size) * p;
+    const h = plate.size + (gh.get() - plate.size) * p;
+    const x = plate.x + (gx.get() - plate.x) * p;
+    const y = plate.y + (gy.get() - plate.y) * p;
     return {
       opacity: seen.get() * (fades ? Math.max(0, 1 - m * 1.8) : 1),
       width: w,
       height: h,
-      borderRadius: target ? (Math.min(w, h) / 2) * (1 - m) + target.radius * m : plate.size / 2,
+      borderRadius: (Math.min(w, h) / 2) * (1 - m) + corner * m,
       padding: plate.size * 0.06 * (1 - m),
       shadowOpacity: 0.22 * (1 - m),
       transform: [{ translateX: x - w / 2 }, { translateY: y - h / 2 }],
@@ -103,13 +123,13 @@ function Flying({ plate, to, unseen, go, delay }: { plate: FlyingPlate; to: Land
   });
   const photo = useAnimatedStyle(() => {
     const m = Math.max(0, Math.min(1, t.get()));
-    return { borderRadius: target ? (plate.size / 2) * (1 - m) + target.radius * m : plate.size / 2 };
+    return { borderRadius: (plate.size / 2) * (1 - m) + corner * m };
   });
-  if (!recipe) return null;
+  if (!recipe || done) return null;
   return (
     <Animated.View style={[s.plate, box]}>
       <Animated.View style={[s.photo, photo]}>
-        <DishPhoto recipe={recipe} decorative style={s.photo} transition={0} thumb={!target || target.width < 150} />
+        <DishPhoto recipe={recipe} decorative style={s.photo} transition={0} thumb={!to || to.width < 150} />
       </Animated.View>
     </Animated.View>
   );

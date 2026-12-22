@@ -15,14 +15,14 @@ import { angleOf, dishesOf, ringFor } from "@/features/table/plates";
 import { MiddleFigure, Table } from "@/features/table/Table";
 import { fitsProfile } from "@/features/table/week-preview";
 import { isoDay, todayIso } from "@/lib/calendar";
-import { cartTotal, planBudget } from "@/lib/planner";
-import { estimateFor, mealsPhrase, planDate, slotKey, weekdayShort } from "@/lib/derive";
+import { planBudget } from "@/lib/planner";
+import { mealsPhrase, planDate, slotKey, weekdayShort } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
 import { countWeekPlanned, track } from "@/lib/analytics";
 import { planGeneratedProps } from "@/lib/analytics/props";
 import { type AppState, getState, setState, useAppState } from "@/lib/app-state";
 import { storeHealth } from "@/lib/cart";
-import { answeredSince, buildRequest, type CartRequestBody, fetchCart } from "@/lib/cart-client";
+import { answeredSince, buildRequest, type CartRequestBody, fetchCart, useCart } from "@/lib/cart-client";
 import { storeMeta } from "@/lib/store-meta";
 import { serveWeek } from "@/lib/ui-store";
 import type { Plan, Profile } from "@/lib/types";
@@ -93,8 +93,9 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
   const [served, setServed] = useState(false);
   const camera = useCamera({ x: width / 2, y: served ? height + r : y, r, hub: 0.41, spin: stage < 4 ? SPIN : 0 }, placed, !failed);
   const dishes = useMemo(() => dishesOf(plan.meals, (day) => cap(weekdayShort(planDate(plan, day)))), [plan]);
-  const [toBuy] = useState(() => estimateFor(plan, app.tweaks.pantry));
-  const total = useCountUp(cartTotal(toBuy), !reduced);
+  // The figure Semana opens with: our estimate at first, the store's prices as they come in. The fetch is the sequence's, below.
+  const cart = useCart(useMemo(() => ({ ...app, plan }), [app, plan]), undefined, { enabled: false });
+  const total = useCountUp(cart.total, !reduced);
 
   /** Every plate leaves from where it is on the table right now. */
   const takeOff = () => {
@@ -294,21 +295,25 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** The estimate adding up, quick at first and slower as it gets there; whole at once with Reduce Motion. Ends rounded to the hundred. */
-function useCountUp(to: number, on: boolean) {
+/**
+ * The total adding up, quick at first and slower as it gets there; whole at once with Reduce Motion. It follows
+ * `to` when a price moves it, and ends rounded to the hundred.
+ */
+export function useCountUp(to: number, on: boolean) {
   const end = Math.round(to / 100) * 100;
-  const [v, setV] = useState(on ? 0 : end);
+  const [v, setV] = useState(0);
+  const [startedAt] = useState(() => Date.now());
   useEffect(() => {
     if (!on) return;
-    const t0 = Date.now();
     const id = setInterval(() => {
-      const p = Math.min(1, (Date.now() - t0) / COUNT_MS);
-      setV(p === 1 ? end : Math.round((end * (1 - Math.pow(1 - p, 2.2))) / 10) * 10);
+      const p = Math.min(1, (Date.now() - startedAt) / COUNT_MS);
+      const goal = end * (1 - Math.pow(1 - p, 2.2));
       if (p === 1) clearInterval(id);
+      setV(p === 1 ? end : Math.round(goal / 10) * 10);
     }, 80);
     return () => clearInterval(id);
-  }, [end, on]);
-  return v;
+  }, [end, on, startedAt]);
+  return on ? v : end;
 }
 
 function Frame({ children }: { children: ReactNode }) {

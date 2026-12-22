@@ -167,7 +167,7 @@ export function FeaturedMeal({ meal, showMeal, isToday, onSwap }: MealProps) {
   const portionCost = useContext(PortionCost);
   const big = useWindowDimensions().fontScale >= BIG_TEXT;
   const swap = useSpin();
-  const { ref: photo, onLayout: onPhoto, hidden } = useLanding(slotKey(meal), meal.recipeId, radius.lg);
+  const { ref: photo, hidden } = useLanding(slotKey(meal), meal.recipeId, radius.lg);
   if (!recipe) return null;
   const mealLabel = meal.fromLeftovers ? "Almuerzo" : MEAL_LABEL[meal.meal];
   const cost = formatArs(portionCost(recipe));
@@ -183,7 +183,7 @@ export function FeaturedMeal({ meal, showMeal, isToday, onSwap }: MealProps) {
           accessibilityHint="Abre la receta"
         >
           <Link.AppleZoom>
-            <View ref={photo} onLayout={onPhoto} style={hidden && s.away}>
+            <View ref={photo} style={hidden && s.away}>
               <Animated.View key={recipe.id} entering={isFresh ? SET_DOWN : SWAPPED_IN}>
                 <DishPhoto recipe={recipe} decorative style={s.hero} transition={200} />
                 <Rim on={isFresh} radius={radius.lg} />
@@ -263,7 +263,7 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
   const swap = useSpin();
   const c = useColors();
   // The rows of another week (readOnly) share slot names with this one's: no plate is theirs.
-  const { ref: photo, onLayout: onPhoto, hidden } = useLanding(readOnly ? "" : slotKey(meal), meal.recipeId, radius.md);
+  const { ref: photo, hidden } = useLanding(readOnly ? "" : slotKey(meal), meal.recipeId, radius.md);
   if (!recipe) return null;
   const mealLabel = meal.fromLeftovers ? "Almuerzo" : MEAL_LABEL[meal.meal];
   const cost = formatArs(portionCost(recipe));
@@ -283,7 +283,7 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
           style={s.rowMain}
         >
           <Link.AppleZoom>
-            <View ref={photo} onLayout={onPhoto} style={hidden && s.away}>
+            <View ref={photo} style={hidden && s.away}>
               <Animated.View key={recipe.id} entering={isFresh ? SET_DOWN : SWAPPED_IN}>
                 {/* A plain wrapper: the entering animation owns the outer view's opacity. */}
                 <View style={past && s.pastPhoto}>
