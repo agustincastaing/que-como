@@ -143,7 +143,8 @@ async function readDraft(): Promise<Draft> {
     if (parsed && resumable) {
       // A draft from before "¿Con qué pagás?" starts from the saved wallet, if any.
       const hasWallet = isRecord(parsed) && "wallet" in parsed;
-      return sanitizeDraft(hasWallet ? parsed : { ...(parsed as object), wallet: savedWalletPicks() });
+      // No step asks for the dishes taken out by hand: they're the profile's, also the ones taken out since the draft was left.
+      return sanitizeDraft({ ...(parsed as object), ...(hasWallet ? {} : { wallet: savedWalletPicks() }), ...(st.profile ? { removedRecipes: st.profile.removedRecipes } : {}) });
     }
   } catch (e) {
     console.warn("[draft] no pudimos leer el borrador", e);
@@ -205,6 +206,7 @@ export function baseProfile(d: Draft): Profile {
     cheapest: d.cheapest,
     // Only when set, so a profile saved before this field existed still compares equal to itself.
     ...(d.noCap && !d.cheapest ? { noCap: true } : {}),
+    ...(d.removedRecipes?.length ? { removedRecipes: d.removedRecipes } : {}),
   };
 }
 

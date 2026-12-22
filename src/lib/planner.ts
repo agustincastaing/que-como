@@ -48,6 +48,7 @@ export function mulberry32(seed: number): () => number {
 export function isEligible(recipe: Recipe, profile: Profile): boolean {
   if (!recipe.diets.includes(profile.diet)) return false;
   if (recipe.allergens.some((a) => profile.avoidAllergens.includes(a))) return false;
+  if (profile.removedRecipes?.includes(recipe.id)) return false;
   if (profile.dislikedProteins.includes(recipe.protein)) return false;
   if (recipe.ingredients.some((i) => profile.dislikedIngredients.includes(i.ingredientId))) {
     return false;
@@ -695,6 +696,26 @@ export function swapCandidates(
     .map((x) => x.r);
 }
 
+/**
+ * The week without a dish taken out, in the slots `open` lets change. In its place, the best dish that isn't in the
+ * week, is in time and keeps the week inside the budget (or no dearer than it was); if none is, the best one in
+ * time, then the best one. A dish already in the week only when the household has no other.
+ */
+export function dropRecipe(plan: Plan, recipeId: string, profile: Profile, catalog: Catalog, open: (m: PlannedMeal) => boolean, recent?: string[][]): Plan {
+  let next = plan;
+  for (const { day, meal } of plan.meals.filter((m) => m.recipeId === recipeId && !m.fromLeftovers && open(m))) {
+    const week = next;
+    const inWeek = new Set(week.meals.map((m) => m.recipeId));
+    const all = swapCandidates(week, day, meal, profile, catalog, catalog.recipes.length, recent);
+    const others = all.filter((r) => !inWeek.has(r.id));
+    const inTime = others.filter((r) => r.timeMinutes <= maxMinutes(profile, isWeekend(dayDate(week.startDate), day)));
+    const cap = Math.max(planBudget(profile), planCost(week, catalog));
+    const best = inTime.find((r) => planCost(replaceMeal(week, day, meal, r.id), catalog) <= cap) ?? inTime[0] ?? others[0] ?? all[0];
+    if (best) next = replaceMeal(week, day, meal, best.id);
+  }
+  return next;
+}
+
 export interface ReplanOptions {
   /** A new seed plans the free days again with other dishes ("Rearmar toda la semana"). Default: the plan's own. */
   seed?: number;
@@ -720,7 +741,8 @@ export function replan(plan: Plan, after: Profile, catalog: Catalog, todayIdx: n
     if (!past && !(keepPicked && old.picked)) continue;
     const slot = next.meals.find((m) => m.day === old.day && m.meal === old.meal);
     const recipe = byId.get(old.recipeId);
-    if (!slot || slot.fromLeftovers || !recipe || !isEligible(recipe, after)) continue;
+    // A dish taken out after eating it was still eaten: its day keeps it.
+    if (!slot || slot.fromLeftovers || !recipe || !isEligible(recipe, past ? { ...after, removedRecipes: undefined } : after)) continue;
     fixed.add(slotKey(old));
     next = replaceMeal(next, old.day, old.meal, old.recipeId, old.picked);
   }

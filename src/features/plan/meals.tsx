@@ -15,6 +15,7 @@ import type { PlannedMeal, Recipe } from "@/lib/types";
 import { clearFresh, useFresh } from "@/lib/ui-store";
 import { EASE_OUT_EXPO, HIT, makeStyles, radius, useColors } from "@/theme";
 import { difficultyLabel, recipeHref } from "./actions";
+import { removeRecipe } from "./removed";
 
 /**
  * Bumped by the week's scroll view when scrolling settles; `paused` while a sheet
@@ -132,7 +133,7 @@ const MENU_CLOSE_MS = 300;
 /**
  * A dish that opens its recipe. On iOS 18+ the photo (`Link.AppleZoom` inside `children`) zooms into
  * the recipe's hero; a long press peeks at the recipe with a menu: Ver receta, Cambiar este plato
- * (`onSwap`, only where the row can swap), Compartir. Elsewhere (Android, older iOS) it is a plain
+ * (`onSwap`, only where the row can swap), No proponerlo más, Compartir. Elsewhere (Android, older iOS) it is a plain
  * push and no menu. `children` is the single pressable: Link passes it onPress, so it must not
  * navigate on its own, and its `style` must be one object (Slot merges it; an array throws in dev).
  */
@@ -150,6 +151,9 @@ function DishLink({ href, recipe, portions, onSwap, children }: { href: Href; re
             Cambiar este plato
           </Link.MenuAction>
         ) : null}
+        <Link.MenuAction icon="nosign" onPress={() => setTimeout(() => removeRecipe(recipe.id, "menu"), MENU_CLOSE_MS)}>
+          No proponerlo más
+        </Link.MenuAction>
         <Link.MenuAction icon="square.and.arrow.up" onPress={() => setTimeout(() => shareRecipe(recipe, portions), MENU_CLOSE_MS)}>
           Compartir
         </Link.MenuAction>

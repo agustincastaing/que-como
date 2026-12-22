@@ -32,6 +32,7 @@
 // `tweaks.notBought` (ingredients of the shopped week that never reached the
 // cart) is optional without a version bump: absent reads as none, and an older
 // bundle that drops it only credits those leftovers as before.
+// `profile.removedRecipes` (dishes taken out by hand) is optional the same way: an older bundle proposes them again.
 
 import { ALLERGEN_LABEL, DIET_LABEL, MEAL_LABEL, PROTEIN_LABEL, TIME_LABEL } from "./derive";
 import { catalog, ingredientsById, recipesById } from "./catalog";
@@ -159,6 +160,8 @@ export function profileFields(raw: unknown): ProfileFields {
   if (typeof r.postalCode === "string" && /^\d{4}$/.test(r.postalCode)) f.postalCode = r.postalCode;
   if (typeof r.cheapest === "boolean") f.cheapest = r.cheapest;
   if (r.noCap === true && !f.cheapest) f.noCap = true;
+  const removed = knownIds<string>(r.removedRecipes, (id) => recipesById.has(id));
+  if (removed?.ids.length) f.removedRecipes = removed.ids;
 
   for (const k of REQUIRED) if (f[k] === undefined) missing.push(k);
   return { fields: f, missing, lostAllergen: !!allergens?.dropped };
