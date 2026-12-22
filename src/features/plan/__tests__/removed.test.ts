@@ -108,6 +108,17 @@ it("tonight's dinner changes until it's been eaten, and at any hour when asked f
   expect(ids(getState().plan)).not.toContain(tonight);
 });
 
+it("tonight's, taken out once eaten, still goes from its own swap sheet; that undo brings back only the week", () => {
+  const tonight = ids(plan)[2];
+  jest.setSystemTime(new Date(2026, 10, 4, 23));
+  removeRecipe(tonight, "menu");
+  removeRecipe(tonight, "swap", { day: 2, meal: "cena" });
+  expect(ids(getState().plan)).not.toContain(tonight);
+  undo();
+  expect(getState().plan).toBe(plan);
+  expect(getState().profile!.removedRecipes).toEqual([tonight]);
+});
+
 it("taken out again from a day already eaten: nothing to undo", () => {
   removeRecipe(monday, "menu");
   removeRecipe(monday, "menu");

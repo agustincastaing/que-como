@@ -37,22 +37,24 @@ export function removeRecipe(recipeId: string, source: "menu" | "swap", slot?: P
   const before = profile.removedRecipes ?? [];
   // It leaves the weeks to come, but it's still on screen: a day already eaten, or what's left of the week before.
   const outOnly = `${recipe.name} no sale más. Lo recuperás en Vos.`;
-  if (before.includes(recipeId)) {
-    showToast(outOnly);
-    return;
-  }
-  const after = withRemoved(profile, [...before, recipeId]);
+  const already = before.includes(recipeId);
+  const after = already ? profile : withRemoved(profile, [...before, recipeId]);
   if (!eligibleRecipes(after, catalog).length) {
     showToast("Es el único plato que queda para tu casa.");
     return;
   }
   const open = (m: PlannedMeal) => (slot?.day === m.day && slot.meal === m.meal) || !isEaten(plan!, m);
   const next = plan && dropRecipe(plan, recipeId, after, catalog, open, recentRecipeIds(history));
+  // Already out, and still there on purpose: tonight's, once eaten, goes only from its own swap sheet.
   const changed = plan && next ? next.meals.filter((m, i) => !m.fromLeftovers && m.recipeId !== plan.meals[i].recipeId) : [];
+  if (already && !changed.length) {
+    showToast(outOnly);
+    return;
+  }
   // Amounts set by hand stay for what the week still uses the same way.
   const nextTweaks = changed.length ? { ...tweaks, qtyOverride: overridesAfter(tweaks.qtyOverride, plan!, next!) } : tweaks;
   setState({ profile: after, ...(changed.length ? { plan: next, tweaks: nextTweaks } : {}) });
-  track("Recipe Removed", { recipe_id: recipeId, source });
+  if (!already) track("Recipe Removed", { recipe_id: recipeId, source });
   landHaptic();
   for (const m of changed) {
     markFresh(slotKey(m));
@@ -63,8 +65,10 @@ export function removeRecipe(recipeId: string, source: "menu" | "swap", slot?: P
     onClick: () => {
       tapHaptic();
       const st = getState();
-      setRemoved(recipeId, false);
-      track("Recipe Restored", { recipe_id: recipeId });
+      if (!already) {
+        setRemoved(recipeId, false);
+        track("Recipe Restored", { recipe_id: recipeId });
+      }
       // The week too, unless it changed since.
       if (changed.length && st.plan === next) setState({ plan, ...(st.tweaks === nextTweaks ? { tweaks } : {}) });
     },

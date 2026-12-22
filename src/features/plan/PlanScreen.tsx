@@ -10,7 +10,7 @@ import Animated, { FadeIn, ReduceMotion, useAnimatedStyle } from "react-native-r
 import { Joined, JOIN_GAP, Button, DishPhoto, Doodle, IconButton, landHaptic, Screen, T, Tag, Tappable, tapHaptic, useSelect } from "@/components/ui";
 import { recipesById } from "@/lib/catalog";
 import { dayDate, isoDay } from "@/lib/calendar";
-import { fullWeekDays, planBudget } from "@/lib/planner";
+import { fullWeekDays, isEligible, planBudget } from "@/lib/planner";
 import { type AppState, takeRefilledMeals, useAppState } from "@/lib/app-state";
 import { useCart } from "@/lib/cart-client";
 import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
@@ -185,10 +185,14 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
       : smallPool
         ? `${smallPool.quick ? "Con ese tiempo para cocinar tenemos" : "Tenemos"} ${plural(smallPool.recipes, "receta", "recetas")} para tu casa: algunas se repiten de una semana a la otra.`
         : null;
+  const removedFit = profile.removedRecipes?.some((id) => {
+    const r = recipesById.get(id);
+    return !!r && isEligible(r, { ...profile, removedRecipes: undefined });
+  });
   // The link opens the step that can actually widen the pool: an empty "no comen" list fixes nothing.
   const narrowedBy = smallPool?.quick
     ? { label: "Revisar el tiempo para cocinar", step: "tiempo" }
-    : profile.removedRecipes?.length
+    : removedFit
       ? { label: "Revisar los platos que sacaste" }
       : profile.dislikedProteins.length || profile.dislikedIngredients.length
         ? { label: "Revisar lo que no comen", step: "no-comen" }
