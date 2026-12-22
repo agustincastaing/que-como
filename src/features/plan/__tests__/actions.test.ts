@@ -9,12 +9,12 @@ import type { PantryItem } from "@/lib/pantry";
 import { isoDay } from "@/lib/calendar";
 import { boughtAmount, effectiveShelfLife, generatePlan } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
-import { askForReview } from "@/lib/store-review";
+import { wantReview } from "@/lib/store-review";
 import { showToast } from "@/lib/ui-store";
 import { cookedRecipeIds, tailOf } from "@/lib/weeks";
 import { applySwap, mealsToRebuild, overridesAfter, planNextWeek, regenerateWeek, repeatWeek } from "../actions";
 
-jest.mock("@/lib/store-review", () => ({ askForReview: jest.fn() }));
+jest.mock("@/lib/store-review", () => ({ wantReview: jest.fn() }));
 jest.mock("@/lib/ui-store", () => ({ ...jest.requireActual("@/lib/ui-store"), showToast: jest.fn() }));
 
 const profile: Profile = {
@@ -54,12 +54,17 @@ afterEach(() => {
 });
 
 describe("planNextWeek", () => {
-  it("asks for a review while the new week is the one on screen, not once it's undone", () => {
+  it("asks for a review after a week that was lived, not after one that started today nor when one planned ahead is planned again", () => {
+    const want = wantReview as jest.Mock;
+    want.mockClear();
+    setState({ plan: generatePlan({ ...profile, days: 1 }, catalog, { seed: 1, startDate: new Date(2026, 10, 5, 12) }) });
     planNextWeek(profile);
-    const still = (askForReview as jest.Mock).mock.lastCall![0] as () => boolean;
-    expect(still()).toBe(true);
-    undo();
-    expect(still()).toBe(false);
+    expect(want).not.toHaveBeenCalled();
+    setState({ plan: current });
+    planNextWeek(profile);
+    expect(want.mock.calls).toEqual([[getState().plan!.id]]);
+    planNextWeek(profile);
+    expect(want).toHaveBeenCalledTimes(1);
   });
 
   it("a week planned before the Monday row (7 days from a Thursday) is followed by one cut at Sunday, and the toast says so", () => {

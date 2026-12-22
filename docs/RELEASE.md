@@ -43,6 +43,10 @@ pnpm ota:rollback:prod "reason"         # App Store
 - **After a rollback, fix or revert on the branch before merging anything else.** What is live no longer matches HEAD, so the next merge, even a docs-only one, publishes whatever is on the branch again.
 - `expo-updates` only recovers on its own if the update crashes within the first 10 s of its first launch. A later crash, or one on another screen, stays until the rollback or the fix arrives.
 
+- The script rolls back every runtime at once. For a single one: `pnpm exec eas update:rollback <group> --platform ios`.
+
+**A fix for people still on the previous version.** Once `version` is bumped, merges only publish for the new one. A hotfix for the old one goes from a branch at its last commit in `main`, published by hand. Never lower `version` on code that has a newer native module: those phones don't have it and the app wouldn't start.
+
 **Drill (do it once on preview, before there are real users):**
 1. Merge a small, visible change to `staging` (a string in Vos).
 2. On an iPhone with the TestFlight build, cold-start twice: it has to show up.
