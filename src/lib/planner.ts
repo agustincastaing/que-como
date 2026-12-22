@@ -101,6 +101,12 @@ function minShelfLife(recipe: Recipe, catalog: Catalog): number {
   return min;
 }
 
+/** Points lost by a dish on a day its freshest ingredient no longer keeps (0 = it does). */
+function pastShelf(recipe: Recipe, day: number, catalog: Catalog): number {
+  const late = day + 1 - minShelfLife(recipe, catalog);
+  return late > 0 ? PAST_SHELF + late * PAST_SHELF_DAY : 0;
+}
+
 /** Consolidated shopping needs for a plan, with packs rounded the way a store sells them. */
 export function estimateCart(plan: Pick<Plan, "meals">, catalog: Catalog): CartLineEstimate[] {
   const recipesById = new Map(catalog.recipes.map((r) => [r.id, r]));
@@ -225,8 +231,15 @@ interface PantryStock {
  * only when the household has nothing else it can eat and has time to cook.
  */
 export const RECENT_PENALTY = [10, 6, 4, 2];
-/** Going over the household's time limit: they set it, so it weighs more than having eaten the dish last week. */
-const OVER_TIME = 12;
+/**
+ * Going over the household's time limit. They set it, so it weighs more than having eaten the dish last week; with
+ * nothing eaten lately to weigh it against, it gives way to the budget sooner.
+ */
+const OVER_TIME = 4;
+const OVER_TIME_OR_REPEAT = 12;
+/** A dish planned past the days its freshest ingredient keeps, and what each day more adds: worse than a repeat after two weeks. */
+const PAST_SHELF = 8;
+const PAST_SHELF_DAY = 1;
 /** What breaking each of the week's variety rules costs, when picking a dish and when swapping one for the budget. */
 const SAME_PROTEIN_NEXT = 3;
 const SAME_MAIN = 2;
@@ -316,7 +329,7 @@ function score(recipe: Recipe, slot: Slot, ctx: Context): number {
 
   // Time budget: soft past the limit so a small pool never leaves a slot empty.
   const limit = maxMinutes(profile, slot.weekend);
-  if (recipe.timeMinutes > limit) s -= OVER_TIME + (recipe.timeMinutes - limit) / 15;
+  if (recipe.timeMinutes > limit) s -= (ctx.recent?.size ? OVER_TIME_OR_REPEAT : OVER_TIME) + (recipe.timeMinutes - limit) / 15;
   if (slot.weekend && (recipe.tags.includes("horno") || recipe.timeMinutes >= 60)) s += 0.8;
   if (!slot.weekend && recipe.tags.includes("rapido")) s += 0.6;
 
@@ -349,8 +362,7 @@ function score(recipe: Recipe, slot: Slot, ctx: Context): number {
   if (profile.diet === "pescetariano" && recipe.protein === "pescado") s += 1;
 
   // Perishables early in the week.
-  const shelf = minShelfLife(recipe, catalog);
-  if (shelf < slot.day + 1) s -= 2.5 + (slot.day + 1 - shelf) * 0.5;
+  s -= pastShelf(recipe, slot.day, catalog);
 
   // Tomorrow's lunch is this dinner reheated: stews and bakes travel, salads and steaks don't.
   if (slot.feedsLeftovers) {
@@ -424,6 +436,9 @@ export function quickEnough(recipes: Recipe[], profile: Profile): Recipe[] {
   return recipes.filter((r) => r.timeMinutes <= maxMinutes(profile, false));
 }
 
+/** The saving that makes up for eating the same as last week. */
+const CHEAPER_ENOUGH = 0.05;
+
 const planCost = (plan: Plan, catalog: Catalog) => cartTotal(estimateCart(plan, catalog));
 
 /**
@@ -437,8 +452,11 @@ export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateO
   if (o.prefer?.length) return week;
   const anyDish = () => buildWeek(profile, catalog, { ...o, recent: undefined });
 
-  // "Lo más barato posible" is about price alone: what was eaten lately only counts while it costs nothing.
-  if (profile.cheapest) return o.recent?.length ? cheapestOf([week, anyDish()], catalog) : week;
+  // "Lo más barato posible" is about price: the same dishes come back when that is cheaper by enough to notice.
+  if (profile.cheapest) {
+    const other = o.recent?.length ? anyDish() : week;
+    return planCost(other, catalog) < planCost(week, catalog) * (1 - CHEAPER_ENOUGH) ? other : week;
+  }
 
   const budget = planBudget(profile);
   const last = new Set(o.recent?.[0]);
@@ -571,8 +589,8 @@ function fitBudget(plan: Plan, profile: Profile, catalog: Catalog, pool: Recipe[
     // "Lo más barato posible" has no cap: keep swapping to cheaper dishes while one fits the week.
     const total = cartTotal(estimateCart(current, catalog));
     if (!profile.cheapest && total <= planBudget(profile) * BUDGET_AIM) break;
-    // "Lo más barato posible" is about price alone: there, a cheap dish may come back.
-    const eaten = (id: string) => (profile.cheapest ? 0 : (recent?.get(id) ?? 0));
+    // "Lo más barato posible" is about price: there, what was eaten lately only settles ties between the other rules.
+    const eaten = (id: string) => (recent?.get(id) ?? 0) * (profile.cheapest ? 0.1 : 1);
     const noRepeats = !profile.cheapest && total <= planBudget(profile) * BUDGET_NO_REPEATS;
 
     const used = new Set(current.meals.map((m) => m.recipeId));
@@ -593,7 +611,7 @@ function fitBudget(plan: Plan, profile: Profile, catalog: Catalog, pool: Recipe[
         .filter((r) => !used.has(r.id) && r.mealTypes.includes(m.meal))
         .filter((r) => r.timeMinutes <= maxMinutes(profile, isWeekend(start, m.day)))
         .filter((r) => !noRepeats || eaten(r.id) < RECENT_PENALTY[0])
-        .map((r) => ({ r, c: recipeCostPerPortion(r, catalog), misfit: budgetMisfit(r, m, others, feedsLeftovers) + eaten(r.id) }))
+        .map((r) => ({ r, c: recipeCostPerPortion(r, catalog), misfit: budgetMisfit(r, m, others, feedsLeftovers) + pastShelf(r, m.day, catalog) + eaten(r.id) }))
         .filter((x) => x.c < currentCost * 0.8)
         .sort((a, b) => a.misfit - b.misfit || a.c - b.c)[0];
       if (!cheaper) continue;
@@ -717,9 +735,9 @@ export function replan(plan: Plan, after: Profile, catalog: Catalog, todayIdx: n
   const fitted = fitBudget(next, after, catalog, eligibleRecipes(after, catalog), start, { fixed, recent: recent && recentPenalties(recent) });
   // Still over it: the budget comes before what was eaten lately, so those dishes are back in play.
   // Only if that gets the week inside it, or closer by enough to be worth eating the same again.
-  if (recent && !after.cheapest && planCost(fitted, catalog) > planBudget(after)) {
+  if (recent?.length && !after.cheapest && planCost(fitted, catalog) > planBudget(after)) {
     const anyDish = replan(plan, after, catalog, todayIdx, undefined, { seed, keepPicked, pantry });
-    if (planCost(anyDish, catalog) <= Math.max(planBudget(after), planCost(fitted, catalog) * 0.95)) return anyDish;
+    if (planCost(anyDish, catalog) <= Math.max(planBudget(after), planCost(fitted, catalog) * (1 - CHEAPER_ENOUGH))) return anyDish;
   }
   return fitted;
 }

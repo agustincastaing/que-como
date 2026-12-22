@@ -8,6 +8,7 @@ import { catalog, ingredientsById, recipesById } from "@/lib/catalog";
 import { budgetScale, cheapestPlanCost, costPerPortion, storeCostPerPortion, unitPriceOf } from "@/lib/derive";
 import {
   cartTotal,
+  effectiveShelfLife,
   eligibleRecipes,
   estimateCart,
   generatePlan,
@@ -437,7 +438,7 @@ describe("variety across weeks", () => {
 
     it("at the lowest budget, or with «lo más barato», what was eaten lately doesn't make the week dearer", () => {
       const cost = (pl: Plan) => cartTotal(estimateCart(pl, catalog));
-      for (const over of [{}, { diet: "vegano", time: "rapido" }, { avoidAllergens: ["gluten", "lactosa"] }] as Partial<Profile>[]) {
+      for (const over of [{}, { diet: "vegano", time: "rapido" }, { avoidAllergens: ["gluten", "lacteos"] }] as Partial<Profile>[]) {
         const base = home(over);
         const floor = { ...base, budgetWeekly: budgetScale(base, cheapestPlanCost(base)).min };
         const cheapest = { ...base, cheapest: true };
@@ -445,9 +446,23 @@ describe("variety across weeks", () => {
           const recent = [cooked(generatePlan(floor, catalog, { seed: seed + 1, startDate: MONDAY }))];
           const week = (p: Profile, r?: string[][]) => cost(generatePlan(p, catalog, { seed, startDate: MONDAY, recent: r }));
           if (week(floor) <= floor.budgetWeekly) expect(week(floor, recent)).toBeLessThanOrEqual(floor.budgetWeekly);
-          expect(week(cheapest, recent)).toBeLessThanOrEqual(week(cheapest));
+          // Up to 5 % dearer: less than that isn't worth eating the same again.
+          expect(week(cheapest, recent) * 0.95).toBeLessThanOrEqual(week(cheapest));
         }
       }
+    });
+
+    it("not at the price of cooking a dish once its freshest ingredient has gone off", () => {
+      for (const over of [{ days: 7 }, { days: 7, diet: "vegetariano" }, { days: 7, diet: "pescetariano", time: "rapido" }] as Partial<Profile>[]) {
+        const meals = live(home(over)).flat().flatMap((pl) => pl.meals);
+        const gone = meals.filter((m) => recipesById.get(m.recipeId)!.ingredients.some((i) => effectiveShelfLife(ingredientsById.get(i.ingredientId)!) < m.day + 1));
+        expect(gone.length / meals.length).toBeLessThan(0.01);
+      }
+    });
+
+    it("a first week, with nothing to repeat, gives up the time limit before the budget", () => {
+      const p = profile({ diet: "vegetariano", avoidAllergens: ["gluten"], time: "rapido", days: 7, meals: ["almuerzo", "cena"], leftovers: true, budgetWeekly: 100_000 });
+      for (const seed of SEEDS.slice(0, 20)) expect(cartTotal(estimateCart(plan(p, seed), catalog))).toBeLessThanOrEqual(p.budgetWeekly);
     });
 
     it("quick, cheap dishes without meat get their turn", () => {
