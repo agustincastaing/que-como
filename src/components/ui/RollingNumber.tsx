@@ -49,18 +49,17 @@ export interface RollingNumberProps extends Pick<TProps, "v" | "tone" | "weight"
   accessibilityLabel?: string;
 }
 
-/** Ascent plus descent of Hanken Grotesk, over its size: the line in which no glyph is cut. */
-const NATURAL_LINE = 1.303;
-/** Below this, the round tops and the stroke of the "$" don't fit in the line. */
-const TIGHT_LINE = 1.1;
+/** Hanken Grotesk's "$" is the tallest of a figure: on a line shorter than this, over its size, its stroke and the round tops don't fit. */
+const LEAST_LINE = 1.12;
 
 /**
  * iOS cuts a Text at its own edges, and takes what a tight line lacks from the top. The big figure (72 on a line of
- * 72) is drawn on its natural line instead; this is how much taller that is, for the row to give back above.
+ * 72) is drawn on the least line that holds it; `lift` is how much taller that is, for the row to give back above.
  */
 export function headroom(v: TProps["v"] = "body", style?: StyleProp<TextStyle>) {
   const { fontSize, lineHeight } = StyleSheet.flatten([type[v], style]) as { fontSize: number; lineHeight: number };
-  return lineHeight < fontSize * TIGHT_LINE ? { lineHeight: Math.ceil(fontSize * NATURAL_LINE), lift: Math.ceil(fontSize * NATURAL_LINE) - lineHeight } : null;
+  const least = Math.ceil(fontSize * LEAST_LINE);
+  return lineHeight < fontSize * LEAST_LINE ? { lineHeight: least, lift: least - lineHeight } : null;
 }
 
 export function RollingNumber({ text, v, tone, weight, style, containerStyle, accessibilityLabel }: RollingNumberProps) {
@@ -75,13 +74,15 @@ export function RollingNumber({ text, v, tone, weight, style, containerStyle, ac
   };
   const { fontScale } = useWindowDimensions();
   const room = headroom(v, style);
+  // On top of the margin the caller gave the row.
+  const marginTop = room && Number(StyleSheet.flatten(containerStyle)?.marginTop ?? 0) - room.lift * Math.min(fontScale, MAX_TEXT_SCALE);
   const lined = room ? [style, { lineHeight: room.lineHeight }] : style;
   const textProps = { v, tone, weight, tabular: true, style: [lined, s.bleed] } as const;
   const slots = rollSlots(text);
   const digitCount = slots.filter((x) => x.digit !== null).length;
 
   return (
-    <View style={[s.row, containerStyle, room && { marginTop: -room.lift * Math.min(fontScale, MAX_TEXT_SCALE) }]} accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? text}>
+    <View style={[s.row, containerStyle, marginTop !== null && { marginTop }]} accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? text}>
       <T
         {...textProps}
         style={[lined, s.sizer]}
