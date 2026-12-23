@@ -2,7 +2,7 @@
   "expo": {
     "name": "Que Como",
     "slug": "que-como",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "quecomo",
@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "ar.quecomo.app",
       "supportsTablet": false,
-      "buildNumber": "10",
+      "buildNumber": "11",
       "infoPlist": {
         "CFBundleDisplayName": "Qué Como",
         "ITSAppUsesNonExemptEncryption": false,

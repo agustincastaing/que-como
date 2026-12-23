@@ -3,7 +3,7 @@
 
 import { act } from "react";
 import { createRoot } from "test-renderer";
-import { RollingNumber, rollSlots, rollStep } from "@/components/ui/RollingNumber";
+import { headroom, RollingNumber, rollSlots, rollStep } from "@/components/ui/RollingNumber";
 
 jest.mock("react-native-worklets", () => ({}));
 jest.mock("react-native-reanimated", () => require("../../../../jest/reanimated-mock"));
@@ -40,6 +40,14 @@ it("a digit rolls the short way round", () => {
   expect(rollStep(2, 8)).toBe(-4);
   expect(rollStep(3, 3)).toBe(0);
   expect(rollStep(0, 5)).toBe(-5);
+});
+
+it("a figure on a line as tall as its type is drawn on the natural line, so iOS doesn't cut its top", () => {
+  // Hanken Grotesk: 1.0 above the baseline, 0.303 below.
+  expect(headroom("priceXl")).toEqual({ lineHeight: 94, lift: 22 });
+  expect(headroom("priceXl", { fontSize: 50, lineHeight: 50 })).toEqual({ lineHeight: 66, lift: 16 });
+  // The rest of the scale has room already: untouched.
+  for (const v of ["titleLg", "figure", "bodySm", "body"] as const) expect(headroom(v)).toBeNull();
 });
 
 it("renders the plain figure until it knows the line height, then one column per digit", async () => {

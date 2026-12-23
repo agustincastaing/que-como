@@ -75,10 +75,22 @@ describe("planNextWeek", () => {
     const st = getState();
     expect(st.plan!.startDate).toBe("2026-11-05");
     expect(st.profile).toMatchObject({ days: 4, weekDays: 7 });
-    expect((showToast as jest.Mock).mock.lastCall![0]).toBe("Armamos la semana nueva: arranca hoy. Va hasta el domingo y la que sigue arranca el lunes.");
+    expect((showToast as jest.Mock).mock.lastCall![0]).toBe("Armamos la semana nueva, de hoy al domingo.");
     // Undo brings the old profile back too.
     undo();
     expect(getState().profile).toEqual(week);
+  });
+
+  it.each([
+    ["2026-10-28", "Armamos la semana nueva, del viernes 6 al domingo."],
+    ["2026-10-30", "Armamos la semana nueva, solo para el domingo 8."],
+  ])("names the days of a week cut at Sunday, in a line that fits the toast (%s)", (from, said) => {
+    const [y, m, d] = from.split("-").map(Number);
+    const long = { ...profile, days: 7 };
+    const plan = generatePlan(long, catalog, { seed: 1, startDate: new Date(y, m - 1, d, 12) });
+    setState({ profile: long, plan: { ...plan, meals: [...plan.meals, { ...plan.meals[0], day: 8 }] } });
+    planNextWeek(long);
+    expect((showToast as jest.Mock).mock.lastCall![0]).toBe(said);
   });
 
   it("archives the week, starts the Monday after a Monday-to-Friday week and resets the week's tweaks", () => {
