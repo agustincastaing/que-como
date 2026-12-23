@@ -34,6 +34,9 @@ const WEIGHT = {
   heavy: "HankenGrotesk_800ExtraBold",
 } as const;
 
+/** Text grows with the system setting up to this. */
+export const MAX_TEXT_SCALE = 1.6;
+
 /** Every piece of text in the app. Defaults: body role, ink tone. Caps role defaults to accent. */
 export function T({ v = "body", tone, tabular, weight, center, style, ...rest }: TProps) {
   const c = useColors();
@@ -41,7 +44,7 @@ export function T({ v = "body", tone, tabular, weight, center, style, ...rest }:
   return (
     <RNText
       {...rest}
-      maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? 1.6}
+      maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_TEXT_SCALE}
       style={[
         type[v],
         { color },

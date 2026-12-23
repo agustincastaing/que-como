@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { dismissToast, useToasts } from "@/lib/ui-store";
-import { EASE_OUT_EXPO, makeStyles, PRESS_OPACITY, radius, useColors } from "@/theme";
+import { EASE_OUT_EXPO, makeStyles, PRESS_OPACITY, useColors } from "@/theme";
 import { Tappable } from "./Tappable";
 import { T } from "./Text";
 
@@ -11,6 +11,9 @@ const enter = FadeInDown.duration(260).easing(EASE_OUT_EXPO).reduceMotion(Reduce
 const leave = FadeOutDown.duration(160).reduceMotion(ReduceMotion.System);
 /** "Deshacer" answers the finger like every other link: it dims and gives a little, on the UI thread. */
 const ACTION_PRESS = { opacity: PRESS_OPACITY, scale: 0.96 };
+
+/** A pill on one line; taller (large text), corners that stay clear of the words. */
+const RADIUS = 28;
 
 /**
  * One toast at a time, 5 s. Rendered once in the root layout (and inside open
@@ -47,7 +50,7 @@ export function Toaster({ bottomOffset = 16 }: { bottomOffset?: number }) {
       {toast && (
         <Animated.View key="toast" entering={enter} exiting={leave} style={s.slot} accessibilityLiveRegion="polite" accessibilityRole="alert">
           <Animated.View style={[s.toast, nudgeStyle]}>
-            <T v="bodySm" weight="medium" numberOfLines={2} style={{ flex: 1, color: c.onCobalt, paddingVertical: 6 }}>
+            <T v="bodySm" weight="medium" numberOfLines={3} style={{ flex: 1, color: c.onCobalt, paddingVertical: 6 }}>
               {toast.message}
             </T>
             {toast.action && (
@@ -81,7 +84,7 @@ const useStyles = makeStyles((c) => ({
     alignItems: "center",
     gap: 12,
     width: "100%",
-    borderRadius: radius.pill,
+    borderRadius: RADIUS,
     backgroundColor: c.cobalt,
     paddingVertical: 6,
     paddingLeft: 20,

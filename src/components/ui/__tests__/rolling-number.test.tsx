@@ -2,8 +2,9 @@
 // columns it shares instead of shuffling them), and VoiceOver reads the figure, never the columns.
 
 import { act } from "react";
+import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 import { createRoot } from "test-renderer";
-import { RollingNumber, rollSlots, rollStep } from "@/components/ui/RollingNumber";
+import { headroom, RollingNumber, rollSlots, rollStep } from "@/components/ui/RollingNumber";
 
 jest.mock("react-native-worklets", () => ({}));
 jest.mock("react-native-reanimated", () => require("../../../../jest/reanimated-mock"));
@@ -40,6 +41,24 @@ it("a digit rolls the short way round", () => {
   expect(rollStep(2, 8)).toBe(-4);
   expect(rollStep(3, 3)).toBe(0);
   expect(rollStep(0, 5)).toBe(-5);
+});
+
+it("a figure on a line as tall as its type is drawn on a taller one, so iOS doesn't cut its top", () => {
+  expect(headroom("priceXl")).toEqual({ lineHeight: 81, lift: 9 });
+  expect(headroom("priceXl", { fontSize: 48, lineHeight: 48 })).toEqual({ lineHeight: 54, lift: 6 });
+  // The rest of the scale has room already: untouched.
+  for (const v of ["titleLg", "figure", "bodySm", "body"] as const) expect(headroom(v)).toBeNull();
+});
+
+it("the taller line moves nothing: the row gives it back on top of the margin its caller set", async () => {
+  jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 400, height: 800, scale: 3, fontScale: 1 });
+  const root = createRoot();
+  await act(async () => root.render(<RollingNumber v="priceXl" text="$ 2" containerStyle={{ marginTop: 20 }} />));
+  const row = root.container.queryAll((n) => n.props.accessibilityLabel === "$ 2")[0];
+  expect(StyleSheet.flatten(row.props.style as ViewStyle)).toMatchObject({ marginTop: 20 - 9 });
+  const sizer = root.container.queryAll((n) => typeof n.props.onLayout === "function")[0];
+  expect(StyleSheet.flatten(sizer.props.style as TextStyle)).toMatchObject({ fontSize: 72, lineHeight: 81 });
+  await act(async () => root.unmount());
 });
 
 it("renders the plain figure until it knows the line height, then one column per digit", async () => {
