@@ -121,7 +121,7 @@ function startPhrase(d: Date) {
  * Week-scoped cart tweaks reset and the pantry rolls over, with what the
  * week's packs leave over (`tweaksForNewWeek`). One undo restores all of it.
  */
-function startNextWeek(profile: Profile, mode: "new" | "repeat", build: (opts: PlanForOptions, profile: Profile) => Plan, message: (start: Date) => string, later?: Date) {
+function startNextWeek(profile: Profile, mode: "new" | "repeat", build: (opts: PlanForOptions, profile: Profile) => Plan, did: string, later?: Date) {
   const before = getState();
   const current = before.plan;
   const replacing = !!current && isUpcoming(current);
@@ -143,8 +143,8 @@ function startNextWeek(profile: Profile, mode: "new" | "repeat", build: (opts: P
   if (current && !replacing && planDate(current, 0).getTime() < startOfToday().getTime()) wantReview(plan.id);
   clearHistory();
   // Cut at Sunday (it started mid-week): say it, so a shorter week isn't a surprise.
-  const cut = weekProfile.days < fullWeekDays(weekProfile) ? " Va hasta el domingo y la que sigue arranca el lunes." : "";
-  showToast(`${message(startDate)}${cut}`, { label: "Deshacer", onClick: undoTo(plan, { plan: before.plan, history: before.history, profile: before.profile }, before.tweaks, tweaks) });
+  const cut = weekProfile.days < fullWeekDays(weekProfile);
+  showToast(`${did}${cut ? `, ${untilSunday(startDate)}` : `: ${startsPhrase(startDate)}`}.`, { label: "Deshacer", onClick: undoTo(plan, { plan: before.plan, history: before.history, profile: before.profile }, before.tweaks, tweaks) });
 }
 
 /** "arranca hoy" / "arranca el lunes 3" */
@@ -152,15 +152,22 @@ export function startsPhrase(start: Date) {
   return start.getTime() <= startOfToday().getTime() ? "arranca hoy" : `arranca ${startPhrase(start)}`;
 }
 
+/** A week cut at Sunday: "de hoy al domingo" / "del jueves 5 al domingo" / "solo para el domingo 8". Short: it has to fit in a toast. */
+function untilSunday(start: Date) {
+  const today = start.getTime() <= startOfToday().getTime();
+  if (start.getDay() === 0) return `solo para ${today ? "hoy" : startPhrase(start)}`;
+  return `${today ? "de hoy" : `d${startPhrase(start)}`} al domingo`;
+}
+
 /** "Planear la que viene": new dishes, steering clear of the last weeks'. `later`: start after the natural day ("¿Cuándo arrancamos?"). */
 export function planNextWeek(profile: Profile, later?: Date) {
-  startNextWeek(profile, "new", (opts, p) => planFor(p, newSeed(), opts), (start) => `Armamos la semana nueva: ${startsPhrase(start)}.`, later);
+  startNextWeek(profile, "new", (opts, p) => planFor(p, newSeed(), opts), "Armamos la semana nueva", later);
 }
 
 /** "Repetir esta semana": the same dishes as `week`, placed again from the next start date. */
 export function repeatWeek(profile: Profile, week: Plan) {
   const prefer = cookedRecipeIds(week);
-  startNextWeek(profile, "repeat", ({ startDate, pantry }, p) => planFor(p, newSeed(), { startDate, history: [], prefer, pantry }), (start) => `Repetimos esos platos: ${startsPhrase(start)}.`);
+  startNextWeek(profile, "repeat", ({ startDate, pantry }, p) => planFor(p, newSeed(), { startDate, history: [], prefer, pantry }), "Repetimos esos platos");
 }
 
 /** Recipe route for a planned slot (the recipe screen reads `dia` and `comida`). */
