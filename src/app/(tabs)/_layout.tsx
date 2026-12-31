@@ -3,7 +3,7 @@ import { tapHaptic } from "@/components/ui/haptics";
 import { font, useColors } from "@/theme";
 
 /**
- * Semana · Compras · Vos as the platform's own tab bar (UITabBar / Material bottom navigation).
+ * Semana · Recetas · Compras · Vos as the platform's own tab bar (UITabBar / Material bottom navigation).
  * No badge on Compras: it counted estimated lines (21 here, 22 in the list) and iOS draws it as a red
  * "unread" mark, which read as something urgent left undone. The list's size is in Compras itself.
  */
@@ -20,6 +20,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="semana">
         <NativeTabs.Trigger.Label>Semana</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} md="calendar_month" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="recetas">
+        <NativeTabs.Trigger.Label>Recetas</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "book", selected: "book.fill" }} md="menu_book" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="compras">
         <NativeTabs.Trigger.Label>Compras</NativeTabs.Trigger.Label>

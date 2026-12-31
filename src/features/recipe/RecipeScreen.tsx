@@ -16,6 +16,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Button, clear, DishPhoto, Doodle, IconButton, notifyHaptic, Stepper, Switch, T, tapHaptic, Tappable } from "@/components/ui";
 import { difficultyLabel } from "@/features/plan/actions";
 import { setDown } from "@/features/plan/meals";
+import { OutNotice } from "@/features/library/OutNotice";
 import { track } from "@/lib/analytics";
 import { noteSeenWeek } from "@/lib/reminder-offer";
 import { useAppState } from "@/lib/app-state";
@@ -59,11 +60,11 @@ const QTY_IN = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 const DONE_IN = setDown(12);
 
 export function RecipeScreen() {
-  const params = useLocalSearchParams<{ id: string; dia?: string; comida?: string; day?: string; meal?: string }>();
+  const params = useLocalSearchParams<{ id: string; dia?: string; comida?: string; day?: string; meal?: string; desde?: string }>();
   const id = one(params.id) ?? "";
   const recipe = recipesById.get(id);
   if (!recipe) return <RecipeNotFound />;
-  return <RecipeView key={recipe.id} recipe={recipe} day={one(params.dia) ?? one(params.day) ?? null} mealType={one(params.comida) ?? one(params.meal) ?? null} />;
+  return <RecipeView key={recipe.id} recipe={recipe} day={one(params.dia) ?? one(params.day) ?? null} mealType={one(params.comida) ?? one(params.meal) ?? null} from={one(params.desde)} />;
 }
 
 function goBack() {
@@ -74,7 +75,8 @@ function goBack() {
 /** The floating back/share row under the status bar (6 + 44 + 6). */
 const TOP_BAR_H = 56;
 
-function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | null; mealType: string | null }) {
+/** `from`: the tab it was opened from when it isn't the week (analytics). */
+function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: string | null; mealType: string | null; from?: string }) {
   const s = useStyles();
   const c = useColors();
   const scheme = useScheme();
@@ -95,9 +97,9 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
   useEffect(() => {
     if (preview || !focused || viewed.current) return;
     viewed.current = true;
-    track("Recipe Viewed", { recipe_id: id, from_plan: !!planned });
+    track("Recipe Viewed", { recipe_id: id, from_plan: !!planned, ...(from === "library" || from === "search" ? { source: from } : {}) });
     noteSeenWeek();
-  }, [preview, focused, id, planned]);
+  }, [preview, focused, id, planned, from]);
 
   const basePortions = (() => {
     if (planned) {
@@ -275,6 +277,7 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
               </T>
             </View>
           )}
+          {app?.profile && conflict.length === 0 && <OutNotice recipe={recipe} profile={app.profile} />}
 
           <View style={s.cookMode}>
             <Switch

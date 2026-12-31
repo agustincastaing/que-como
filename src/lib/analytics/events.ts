@@ -62,14 +62,16 @@ export interface EventProps {
   // Engagement
   "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
   "Swap Undone": NoProps;
-  "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" };
+  "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" | "recipe" };
   "Recipe Restored": { recipe_id: string };
   "Week Rebuilt": NoProps;
   "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number };
-  "Recipe Viewed": { recipe_id: string; from_plan: boolean };
+  "Recipe Viewed": { recipe_id: string; from_plan: boolean; source?: "library" | "search" };
   "Cooking Mode Started": { recipe_id: string };
   "Recipe Cooked": { recipe_id: string; steps: number };
   "Recipe Shared": { recipe_id: string };
+  "Recipe Library Viewed": NoProps;
+  "Recipe Library Searched": { results: number };
   // Cart and handoff
   "Cart Viewed": { store: StoreId; lines: number; not_found: number; total: number; budget_weekly: number | null; over_budget: boolean | null; estimated: boolean };
   "Store Switched": { from: StoreId; to: StoreId; source: "picker" | "promo" | "onboarding" };
@@ -121,6 +123,8 @@ export const EVENT_NAMES = [
   "Cooking Mode Started",
   "Recipe Cooked",
   "Recipe Shared",
+  "Recipe Library Viewed",
+  "Recipe Library Searched",
   "Cart Viewed",
   "Store Switched",
   "Stores Compared",

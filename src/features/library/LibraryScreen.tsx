@@ -1,0 +1,215 @@
+// Recetas: every dish of the catalog in two columns, photo first, with a search that stays in reach. The ones the
+// planner can't propose to this household go last, with the photo turned down and the reason in words.
+
+import { Link, useIsFocused } from "expo-router";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, FlatList, Platform, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DishPhoto, Doodle, Screen, T, Tappable, TextField } from "@/components/ui";
+import { Info, Search } from "@/components/ui/icons";
+import { track } from "@/lib/analytics";
+import { useAppState } from "@/lib/app-state";
+import { recipes } from "@/lib/catalog";
+import { plural } from "@/lib/derive";
+import { formatMinutes } from "@/lib/format";
+import { makeStyles, radius, useColors } from "@/theme";
+import { type Card, libraryCards, searchCards } from "./library";
+
+/** From this text size on, one column: half the screen would cut «Hamburguesas» (as OptionTile). */
+const ONE_COLUMN = 1.35;
+/** The search has settled: what it found is counted and read aloud. */
+const SETTLED_MS = 1000;
+
+type Row = { key: string; kind: "search" } | { key: string; kind: "cards"; cards: Card[] } | { key: string; kind: "outTitle"; count: number } | { key: string; kind: "empty" };
+
+/** The list's rows. Two cards a row by hand: FlatList's numColumns has no room for a full-width title in the middle. */
+function toRows(fits: Card[], out: Card[], columns: number): Row[] {
+  const inRows = (cards: Card[]): Row[] =>
+    Array.from({ length: Math.ceil(cards.length / columns) }, (_, i) => cards.slice(i * columns, (i + 1) * columns)).map((row) => ({ key: row.map((c) => c.recipe.id).join(), kind: "cards", cards: row }));
+  return [
+    { key: "search", kind: "search" },
+    ...inRows(fits),
+    ...(out.length ? [{ key: "out", kind: "outTitle", count: out.length } as const, ...inRows(out)] : []),
+    ...(fits.length + out.length ? [] : [{ key: "empty", kind: "empty" } as const]),
+  ];
+}
+
+export function LibraryScreen() {
+  const s = useStyles();
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const columns = fontScale >= ONE_COLUMN ? 1 : 2;
+  const profile = useAppState()?.profile;
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState(focused);
+  if (focused && !seen) setSeen(true);
+  useEffect(() => {
+    if (seen) track("Recipe Library Viewed", {});
+  }, [seen]);
+
+  const [query, setQuery] = useState("");
+  // The box answers every key at once; the grid follows as soon as it can.
+  const asked = useDeferredValue(query.trim());
+  const all = useMemo(() => libraryCards(recipes, profile), [profile]);
+  const { rows, found } = useMemo(() => {
+    const fits = searchCards(all.fits, asked);
+    const out = searchCards(all.out, asked);
+    return { rows: toRows(fits, out, columns), found: fits.length + out.length };
+  }, [all, asked, columns]);
+
+  useEffect(() => {
+    if (!asked) return;
+    const t = setTimeout(() => {
+      // Never what was typed: only how many dishes it found (docs/ANALITICA.md › Privacidad).
+      track("Recipe Library Searched", { results: found });
+      AccessibilityInfo.announceForAccessibility(found ? plural(found, "plato", "platos") : "Ningún plato");
+    }, SETTLED_MS);
+    return () => clearTimeout(t);
+  }, [asked, found]);
+
+  // Searching takes the title away and leaves the box at the top, with the results from the first one.
+  const list = useRef<FlatList<Row>>(null);
+  const [titleH, setTitleH] = useState(0);
+  const pinnedAt = Math.max(0, titleH - insets.top);
+  const pinSearch = (animated: boolean) => list.current?.scrollToOffset({ offset: pinnedAt, animated });
+
+  return (
+    <Screen static noTopInset>
+      {/* First child all the way down: tapping the open tab again scrolls the first scroll view it finds there. */}
+      <FlatList
+        ref={list}
+        data={rows}
+        keyExtractor={(r) => r.key}
+        // The title is 0; the search sticks under the status bar.
+        stickyHeaderIndices={STICKY}
+        ListHeaderComponent={
+          <View onLayout={(e) => setTitleH(e.nativeEvent.layout.height)} style={{ paddingTop: Platform.OS === "ios" ? 8 : insets.top + 8, paddingBottom: 12 }}>
+            <T v="headline" accessibilityRole="header">
+              Recetas
+            </T>
+          </View>
+        }
+        // The search row starts a status bar higher, over the title's space: stuck to the top of the screen, its box ends up right below the clock.
+        ListHeaderComponentStyle={{ marginBottom: -insets.top }}
+        renderItem={({ item }) => {
+          switch (item.kind) {
+            case "search":
+              return (
+                <View pointerEvents="box-none" style={{ paddingTop: insets.top }}>
+                  <View style={s.search}>
+                    <TextField
+                      icon={<Search size={18} color={c.inkMuted} />}
+                      value={query}
+                      onChangeText={(t) => {
+                        setQuery(t);
+                        pinSearch(false);
+                      }}
+                      onFocus={() => pinSearch(true)}
+                      placeholder="Buscá un plato o ingrediente"
+                      placeholderTextColor={c.inkMuted}
+                      accessibilityLabel="Buscar un plato o ingrediente"
+                    />
+                  </View>
+                </View>
+              );
+            case "cards":
+              return (
+                <View style={s.row}>
+                  {item.cards.map((card) => (
+                    <DishCard key={card.recipe.id} card={card} wide={columns === 1} source={asked ? "search" : "library"} />
+                  ))}
+                  {item.cards.length < columns && <View style={s.card} />}
+                </View>
+              );
+            case "outTitle":
+              return (
+                <View style={s.outTitle}>
+                  <T v="day" accessibilityRole="header">
+                    No te los proponemos
+                  </T>
+                  <T v="bodySm" tone="muted">
+                    {item.count === 1 ? "1 plato. Abajo dice por qué." : `${item.count} platos. Cada uno dice por qué.`}
+                  </T>
+                </View>
+              );
+            case "empty":
+              return (
+                <View style={s.empty}>
+                  <Doodle name="plato" size={112} />
+                  <T v="body" tone="muted" center>
+                    No tenemos platos con «{asked}». Probá con un ingrediente, como pollo o zapallo.
+                  </T>
+                </View>
+              );
+          }
+        }}
+        // Only the first screen until the tab is opened: it mounts hidden after launch, and photos nobody asked for would be decoded.
+        initialNumToRender={5}
+        windowSize={seen ? 7 : 1}
+        contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        style={s.list}
+        // Room to keep the box at the top with two results as with fifty.
+        contentContainerStyle={[s.content, { minHeight: height + pinnedAt - insets.bottom }]}
+      />
+      <View pointerEvents="none" style={[s.statusBand, { height: insets.top }]} />
+    </Screen>
+  );
+}
+
+const STICKY = [1];
+
+function DishCard({ card: { recipe, out }, wide, source }: { card: Card; wide: boolean; source: "library" | "search" }) {
+  const s = useStyles();
+  const c = useColors();
+  const meta = out?.text ?? formatMinutes(recipe.timeMinutes);
+  return (
+    <Link href={`/receta/${recipe.id}?desde=${source}`} asChild>
+      <Tappable
+        // Link sets role "link" on its child; it's a button, as the dishes of the week.
+        role="button"
+        accessibilityRole="button"
+        accessibilityLabel={out ? `${recipe.name}. ${out.text}. No te lo proponemos` : `${recipe.name}, ${meta}`}
+        accessibilityHint="Abre la receta"
+        style={s.card}
+      >
+        <Link.AppleZoom>
+          <View style={out && s.dim}>
+            <DishPhoto recipe={recipe} decorative fast style={wide ? s.photoWide : s.photo} />
+          </View>
+        </Link.AppleZoom>
+        <T v="title" tone={out ? "muted" : "ink"} style={s.name}>
+          {recipe.name}
+        </T>
+        <View style={s.meta}>
+          {out?.kind === "allergy" && <Info size={14} color={c.inkMuted} />}
+          <T v="meta" tone="muted" style={s.metaText}>
+            {meta}
+          </T>
+        </View>
+      </Tappable>
+    </Link>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  // Edge to edge, so the scroll indicator runs along the screen's side; the content keeps the 20 pt margins.
+  list: { flex: 1, marginHorizontal: -20 },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  search: { backgroundColor: c.enamel, paddingBottom: 12 },
+  row: { flexDirection: "row", gap: 12, paddingTop: 4, paddingBottom: 20 },
+  card: { flex: 1, minWidth: 0 },
+  photo: { width: "100%", aspectRatio: 1, borderRadius: radius.md },
+  photoWide: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md },
+  // Only the photo: the name and the reason stay at full contrast.
+  dim: { opacity: 0.4 },
+  name: { marginTop: 8 },
+  meta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
+  metaText: { flexShrink: 1 },
+  outTitle: { paddingTop: 12, paddingBottom: 12, gap: 2 },
+  empty: { alignItems: "center", gap: 16, paddingTop: 32, paddingHorizontal: 20 },
+  statusBand: { position: "absolute", top: 0, left: -20, right: -20, backgroundColor: c.enamel },
+}));

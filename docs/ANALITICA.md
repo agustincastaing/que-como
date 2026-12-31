@@ -28,6 +28,7 @@ Cada evento responde una de estas cinco preguntas:
 | **Embudo de activación** (gente nueva, ventana de 7 días) | `App Opened` (`is_first_open`) → `Onboarding Started` → `Onboarding Completed` → `Plan Generated` (`is_first_plan`) → `Cart Viewed` → `Cart Sent To Store`. Abandono por paso: `Onboarding Step Viewed` por `step`. |
 | **Tiempo de onboarding** | Mediana de `duration_s` de `Onboarding Completed` (meta de PRODUCT.md: menos de 2 minutos). |
 | **Aceptación de la semana** | `Meal Swapped` / (`Plan Generated` + `Next Week Planned`), es decir, cambios por semana armada (meta: pocos). `plan_id` en `Meal Swapped` permite verlo por semana. |
+| **Recetas** | De las personas con `App Opened` en la semana, cuántas abren alguna receta: usuarios únicos con `Recipe Viewed` / usuarios únicos con `App Opened`. Es el número que tiene que subir con la tab Recetas; `source` = library o search dice cuánto viene de ahí. Búsquedas sin nada: `Recipe Library Searched` con `results` = 0. |
 | **Retención** | D1 y D7: primer evento `App Opened` con `is_first_open` = true, vuelta `App Opened`. W1 y W4: primer evento `Plan Generated` con `is_first_plan` = true, vuelta `Next Week Planned`, `Cart Viewed` o `Recipe Viewed`. |
 | **Calidad del carrito** | `Handoff Follow-Up Answered` con `answer` = all contra missing; `added` y `failed` de `Cart Sent To Store`. |
 | **Salud de los súper** | Por súper y por día: usuarios únicos con `Store Fetch Failed` con `background` = false / usuarios únicos con `Cart Viewed` en ese súper (los dos son el súper que la persona tiene elegido). Las fallas con `background` = true son los carritos de comparación de fondo: se miran aparte, como conteo, sin tasa. No contar eventos: un súper caído se reintenta cada 30 s, y el evento sale a lo sumo una vez cada 10 minutos por súper, tipo y `background`. |
@@ -73,14 +74,16 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 |---|---|---|---|
 | `Meal Swapped` | `applySwap` | `plan_id`, `from_recipe`, `to_recipe`, `day`, `meal`, `source` (row, menu, recipe), `price_delta` (solo con precios del súper, no estimados) | `plan/actions.ts` |
 | `Swap Undone` | «Deshacer» de un cambio | — | `plan/actions.ts` |
-| `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos | `recipe_id`, `source` (menu, swap, vos) | `plan/removed.ts` |
-| `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
+| `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos o en la receta | `recipe_id`, `source` (menu, swap, vos, recipe) | `plan/removed.ts` |
+| `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos, desde la receta o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
 | `Week Rebuilt` | `regenerateWeek` | — | `plan/actions.ts` |
 | `Next Week Planned` | `startNextWeek`, por «Planear la que viene» o «Repetir» | `mode` (new, repeat), `weeks_planned` | `plan/actions.ts` |
-| `Recipe Viewed` | Se abre la receta (no el vistazo del long press) | `recipe_id`, `from_plan` | `recipe/RecipeScreen.tsx` |
+| `Recipe Viewed` | Se abre la receta (no el vistazo del long press) | `recipe_id`, `from_plan`, `source` (library: desde la tab Recetas; search: desde su buscador; sin valor: desde la semana o un aviso) | `recipe/RecipeScreen.tsx` |
 | `Cooking Mode Started` | Prenden el modo cocina | `recipe_id` | `recipe/RecipeScreen.tsx` |
 | `Recipe Cooked` | Tildan el último paso | `recipe_id`, `steps` | `recipe/RecipeScreen.tsx` |
 | `Recipe Shared` | Se abre la hoja de compartir de una receta | `recipe_id` | `recipe/share.ts` |
+| `Recipe Library Viewed` | Se ve la tab Recetas (la primera vez por sesión) | — | `library/LibraryScreen.tsx` |
+| `Recipe Library Searched` | Buscan en Recetas y dejan de escribir por un segundo. Nunca lo que escribieron | `results` (cuántos platos encontró; 0 = falta algo en el catálogo o en el buscador) | `library/LibraryScreen.tsx` |
 
 ### Carrito y súper
 
@@ -134,7 +137,7 @@ La compra en sí no se ve: pasa en el sitio del súper. Lo más cerca es `Handof
 ## Privacidad
 
 - **Anónimo.** Un id al azar que se crea en el primer arranque (sin IDFA, sin cuenta, sin el permiso de rastreo de Apple). `distinct_id` es ese id (sin `$device_id`).
-- **Nunca se manda:** texto libre, código postal, nombres, productos escritos por la persona, datos de tarjetas, cuáles son las alergias o la celiaquía (es dato de salud: solo va `allergens_count`) ni la IP para ubicar a nadie (`ip=0`). Sí: ids de recetas, ingredientes, súper y bancos, la dieta, cantidades, rangos y montos.
+- **Nunca se manda:** texto libre, código postal, nombres, productos escritos por la persona, datos de tarjetas, cuáles son las alergias o la celiaquía (es dato de salud: solo va `allergens_count`; por eso `Recipe Viewed` no dice si el plato estaba fuera de lo que esa casa come, ni `Recipe Library Viewed` cuántos había afuera: de ahí se deduce) ni la IP para ubicar a nadie (`ip=0`). Sí: ids de recetas, ingredientes, súper y bancos, la dieta, cantidades, rangos y montos.
 - **Se puede apagar.** Vos › App › «Compartir datos de uso» (prendido por defecto). Apagado no sale nada y la cola se borra.
 - **«Borrar mis datos»** manda `Data Wiped`, espera hasta 1,5 s a que salga y después cambia el id anónimo y la fecha de primera apertura: el teléfono pasa a ser un usuario nuevo, que manda en el momento `App Opened` con `source` = reset e `is_first_open` = true. Si no hay red, `Data Wiped` queda en la cola con el id viejo y sale después. La elección de «Compartir datos de uso» **sobrevive al borrado**: está en `que-como-keep:analytics-opt-out`, fuera del prefijo `que-como:` que borra `wipeAll` (`src/lib/storage.ts` › `SURVIVES_WIPE`). Quien dijo que no, no vuelve a ser medido por borrar sus datos.
 - **En desarrollo (`__DEV__`) y sin token no sale nada.**
