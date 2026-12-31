@@ -115,7 +115,16 @@ From `src/lib/__tests__/promos-engine.test.ts`, with illustrative promotions rat
 
 Before handing the cart to the store, `riskOf` compares buying today with the best day of the shopping window at the same store. The best day counts only `alta` and unconditional options; today counts everything that might apply, so the difference can only come out smaller. Here it is 49,920 minus 46,800 = 3,120, rounded down to **$3,100**. It is shown only when it reaches the larger of $1,500 and 3% of the cart, and once per week per store.
 
-The shopping window runs from today to the start of the planned week (at most 7 days), or today and tomorrow once the week is running (`src/features/promos/useAdvice.ts`). A notification at 20:00 the evening before the best day is scheduled only for `alta` and a fresh feed. Its text names no bank, card or amount, because it can show on a lock screen.
+The shopping window runs from today to the start of the planned week (at most 7 days), or today and tomorrow once the week is running (`src/features/promos/useAdvice.ts`).
+
+The best day also goes out as a notification, at 10:00 that morning (`src/lib/promos/buy-day.ts`). It is scheduled while the app is open and arrives with it closed, so it only says what will still be true then:
+
+- the person's own store, no conditional options, `alta` or `media` (almost no promotion has the two kinds of source `alta` asks for), and none the person reported;
+- the best of all the days left to shop. If it is too far to announce (the feed, or the promotion as last read from its source, will be over 72 hours old that morning), nothing goes out: a worse day is never announced in its place;
+- a saving of at least the larger of $1,500 and 3% of the cart;
+- an amount only when it is bounded: every promotion in it has its cap in the feed or says it has none. It is always "hasta", rounded down to $100, and says "si te queda tope" when the cap may be used up.
+
+It names the store and the amount, never the bank, wallet or card, because it shows on the lock screen. When several days are worth the same it says "esta semana", not "hoy". If the next launch cannot price the cart, the one scheduled stays as long as the store, the payment methods and the promotion are the same. Without a day like that, the week's list is announced instead (`src/lib/reminder-schedule.ts`).
 
 For a week that starts from nothing, the app can also offer to start the day after the best shopping day (`src/features/promos/start.ts`). It looks 4 days ahead, counts only `alta` and unconditional options, uses estimated totals, and requires the same minimum difference as the warning. A week that follows another keeps its start date.
 

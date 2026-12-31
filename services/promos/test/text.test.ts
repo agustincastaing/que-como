@@ -92,6 +92,8 @@ describe("topes y mínimos", () => {
   it("mínimo de compra", () => {
     expect(readMinPurchase("Mínimo de compra de $15.000")).toBe(15000);
     expect(readMinPurchase("Exclusivo en sucursales en compras a partir de $150.000. (MP3)")).toBe(150000);
+    expect(readMinPurchase("Válido para compras mayores o iguales a $35.000")).toBe(35000);
+    expect(readMinPurchase("en compras iguales o superiores a $ 40.000")).toBe(40000);
   });
   it("cuotas: la mayor de la lista", () => {
     expect(readInstallments("3-6-9-12-18 cuotas sin interés con tarjetas")).toBe(18);

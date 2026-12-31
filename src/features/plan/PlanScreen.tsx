@@ -4,7 +4,7 @@
 
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { ChevronDown, Info, SlidersHorizontal } from "@/components/ui/icons";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle } from "react-native-reanimated";
 import { Joined, JOIN_GAP, Button, DishPhoto, Doodle, IconButton, landHaptic, Screen, T, Tag, Tappable, tapHaptic, useSelect } from "@/components/ui";
@@ -29,7 +29,7 @@ import { FeaturedMeal, MealRow, PortionCost, setDown, Viewport } from "./meals";
 import { EmptyPlan, NoRecipesPlan, PlanSkeleton } from "./states";
 import { ShoppingDayHint } from "@/features/promos/ShoppingDayHint";
 import { PmfCard } from "@/features/pmf/PmfCard";
-import { RemindersLine } from "@/features/reminders/RemindersOffer";
+import { useRemindersCard } from "@/features/reminders/RemindersOffer";
 import { StartSheet } from "@/features/promos/StartSheet";
 import { offerStart, type StartOffer } from "@/features/promos/start";
 import { type Slot, SwapSheet } from "./SwapSheet";
@@ -172,6 +172,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   const upcoming = isUpcoming(plan, now);
   const featured = upcoming ? undefined : featuredMeal(plan, now);
   const finished = !upcoming && !featured;
+  const reminders = useRemindersCard(!finished);
   const tail = useMemo(() => tailOf(app.history, plan, profile, now), [app.history, plan, profile, now]);
   const sub = [rangeLabel(plan, days), planPhrase(profile), ...restrictionPhrase(profile)];
   const showMeal = profile.meals.length > 1;
@@ -285,6 +286,8 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
 
         {!finished && canPlanNext(plan) && <NextWeek plan={plan} profile={profile} last={tIdx >= days - 1} />}
 
+        {reminders.top && reminders.card}
+
         {finished ? (
           <View style={s.finished}>
             <Doodle name="olla" size={128} draw />
@@ -311,6 +314,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
                     </Day>
                   );
                 })}
+                {!reminders.top && reminders.card}
               </View>
             )}
             {tail && (
@@ -329,23 +333,26 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
                 ))}
               </PastDays>
             )}
-            {liveDays.map(({ day, meals }) => {
+            {liveDays.map(({ day, meals }, index) => {
               const date = planDate(plan, day);
               const isToday = day === tIdx;
               const order = servedDays.indexOf(day);
               const entering = order >= 0 ? (flying ? FLIGHT_IN : SERVE_IN)[order] : undefined;
               return (
-                <Day key={`${plan.id}:${day}`} date={date} isToday={isToday} entering={entering}>
-                  {meals.map((m) => {
-                    const key = slotKey(m);
-                    const onSwap = (source: "row" | "menu" = "row") => openSwap({ day: m.day, meal: m.meal, source });
-                    return key === featuredKey ? (
-                      <FeaturedMeal key={key} meal={m} showMeal={showMeal} isToday={isToday} onSwap={onSwap} />
-                    ) : (
-                      <MealRow key={key} meal={m} showMeal={showMeal} onSwap={onSwap} />
-                    );
-                  })}
-                </Day>
+                <Fragment key={`${plan.id}:${day}`}>
+                  <Day date={date} isToday={isToday} entering={entering}>
+                    {meals.map((m) => {
+                      const key = slotKey(m);
+                      const onSwap = (source: "row" | "menu" = "row") => openSwap({ day: m.day, meal: m.meal, source });
+                      return key === featuredKey ? (
+                        <FeaturedMeal key={key} meal={m} showMeal={showMeal} isToday={isToday} onSwap={onSwap} />
+                      ) : (
+                        <MealRow key={key} meal={m} showMeal={showMeal} onSwap={onSwap} />
+                      );
+                    })}
+                  </Day>
+                  {index === 0 && !tail && !reminders.top && reminders.card}
+                </Fragment>
               );
             })}
             <View style={s.end} accessible accessibilityLabel="Eso es todo. Buen provecho.">
@@ -354,7 +361,6 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
                 Eso es todo. Buen provecho.
               </T>
             </View>
-            <RemindersLine />
             <PmfCard />
           </View>
         )}

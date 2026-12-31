@@ -11,7 +11,7 @@ const mockDisable = jest.fn(async () => {
   // Like the real one: it writes the preference before cancelling.
   await AsyncStorage.setItem("que-como:reminders", "0");
 });
-jest.mock("@/lib/notifications", () => ({ disableReminders: () => mockDisable(), setExtraReminders: () => {} }));
+jest.mock("@/lib/notifications", () => ({ disableReminders: () => mockDisable(), resetReminderSources: () => {} }));
 // The theme module pulls in Reanimated; only the appearance reset matters here.
 const mockSetAppearance = jest.fn(async (_pref: string) => {});
 jest.mock("@/theme", () => ({ setAppearance: (pref: string) => mockSetAppearance(pref) }));

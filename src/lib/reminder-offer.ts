@@ -1,7 +1,7 @@
 // Offering the meal reminders where they make sense, once. They are off by
 // default and Vos › «Avisos de la semana» is their home; besides that, the app
 // offers them right after the week's cart reached the store («¿Llegó todo?» ›
-// «Sí, ya está», handoff-followup.ts) and in a quiet line at the end of Semana.
+// «Sí, ya está», handoff-followup.ts) and in a card inside Semana.
 // Never when they're on, when the person already used the switch in Vos (on or
 // off), when the OS permission is denied, or once they answered the offer
 // («Activar avisos» or «Ahora no»): Vos remains the place.
@@ -10,6 +10,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState as RNAppState } from "react-native";
 import { enableReminders, getReminderPermission, type ReminderPermission, useRemindersEnabled } from "./notifications";
+import { thaws } from "./reminder-schedule";
 import { persist, STORAGE_KEYS } from "./storage";
 import { createStore, useStore } from "./store";
 import type { PlannedMeal } from "./types";
@@ -31,22 +32,45 @@ export function canOfferReminders({ enabled, chosen, permission, answered }: Off
   return permission === "undetermined" || permission === "granted";
 }
 
-/**
- * What they get, concretely: the same reminders as Vos › «Avisos de la semana»
- * (notifications.ts), for the meals this week cooks. Lunches cooked that day get
- * theirs at 10:30; leftovers don't.
- */
-export type PitchKind = "cook" | "freezer" | "plan" | "promo";
-export function pitchRows(meals: readonly Pick<PlannedMeal, "meal" | "fromLeftovers">[]): { kind: PitchKind; text: string }[] {
-  const cooks = (m: PlannedMeal["meal"]) => meals.some((x) => x.meal === m && !x.fromLeftovers);
-  const lunch = cooks("almuerzo");
-  const dinner = cooks("cena") || !lunch;
+type PitchMeal = Pick<PlannedMeal, "recipeId" | "fromLeftovers">;
+
+/** Never split across two lines. */
+const ONE_A_DAY = "un aviso por día".replace(/ /g, "\u00a0");
+
+/** The card's one sentence: only what this week can really get. `promosAt`: the store, for who told us what they pay with. */
+export function pitchLine(meals: readonly PitchMeal[], promosAt: string | null): string {
+  const freezer = thaws(meals) ? "qué descongelar, " : "";
+  return `Cuándo comprar${promosAt ? ` y si hay promo en ${promosAt}` : ""}, ${freezer}qué cocinar y cuándo armar la que viene. Como mucho ${ONE_A_DAY}.`;
+}
+
+/** The same, row by row, for the sheet after the handoff. */
+export type PitchKind = "buy" | "freezer" | "cook" | "plan";
+export function pitchRows(meals: readonly PitchMeal[], promosAt: string | null): { kind: PitchKind; text: string }[] {
   return [
-    { kind: "cook", text: lunch && dinner ? "Qué cocinar, a las 10:30 y a las 18" : lunch ? "Qué toca almorzar, a las 10:30" : "Qué cocinar, a las 18" },
-    ...(dinner ? [{ kind: "freezer" as const, text: "Qué sacar del freezer, a la mañana" }] : []),
+    { kind: "buy", text: promosAt ? `Cuándo comprar, y si hay descuento en ${promosAt}` : "Cuándo comprar" },
+    ...(thaws(meals) ? [{ kind: "freezer" as const, text: "Qué sacar del freezer, la noche antes" }] : []),
+    { kind: "cook", text: "Qué toca cocinar, un par de veces por semana" },
     { kind: "plan", text: "Cuándo armar la semana que viene" },
-    { kind: "promo", text: "Cuándo hay descuento en tu súper" },
   ];
+}
+
+// ---------------------------------------------------------------------------
+// This session's marks (memory only).
+
+/** The person has seen their cart or a recipe: Semana moves the card to the top. */
+const seenWeek = createStore(false);
+export const noteSeenWeek = () => {
+  if (!seenWeek.get()) seenWeek.set(true);
+};
+export const useSeenWeek = () => useStore(seenWeek);
+
+export type OfferSurface = "semana_top" | "semana_list" | "follow_up";
+const shownOn = new Set<OfferSurface>();
+/** True the first time the offer is shown on `surface` in this session. */
+export function firstShown(surface: OfferSurface): boolean {
+  if (shownOn.has(surface)) return false;
+  shownOn.add(surface);
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -80,6 +104,8 @@ export function markReminderOfferAnswered() {
 export function resetReminderOffer() {
   loading = null;
   answeredStore.set(null);
+  seenWeek.set(false);
+  shownOn.clear();
   generation.set((g) => g + 1);
 }
 

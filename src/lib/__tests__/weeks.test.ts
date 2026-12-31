@@ -5,7 +5,7 @@ import { HISTORY_MAX } from "@/lib/app-state-schema";
 import { catalog, recipes } from "@/lib/catalog";
 import { generatePlan } from "@/lib/planner";
 import type { Plan, Profile } from "@/lib/types";
-import { archive, canPlanNext, cookedRecipeIds, isUpcoming, lastDay, nextWeekStart, planNextReminder, recentRecipeIds, smallPoolRepeats, tailOf } from "@/lib/weeks";
+import { archive, canPlanNext, cookedRecipeIds, isUpcoming, lastDay, nextWeekStart, recentRecipeIds, smallPoolRepeats, tailOf } from "@/lib/weeks";
 
 const profile: Profile = {
   adults: 2,
@@ -150,20 +150,5 @@ describe("tailOf", () => {
     const withGluten: Plan = { ...week, meals: week.meals.map((m) => (m.day === 4 ? { ...m, recipeId: gluten.id } : m)) };
     const tail = tailOf([withGluten], next, { ...profile, avoidAllergens: ["gluten"] }, on(5))!;
     expect(tail.meals.some((m) => m.recipeId === gluten.id)).toBe(false);
-  });
-});
-
-describe("planNextReminder", () => {
-  it("is the evening before the last day", () => {
-    const { date: d, ended } = planNextReminder(week, on(2, 9))!;
-    expect([...ymd(d), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 5, 20, 30]);
-    expect(ended).toBe(false);
-  });
-
-  it("falls back to the morning after the week ends, then to nothing", () => {
-    const { date: d, ended } = planNextReminder(week, on(5, 21))!;
-    expect([...ymd(d), d.getHours()]).toEqual([2026, 11, 7, 10]);
-    expect(ended).toBe(true);
-    expect(planNextReminder(week, on(7, 11))).toBeNull();
   });
 });
