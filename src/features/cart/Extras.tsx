@@ -4,7 +4,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Keyboard, type TextInputInstance, View } from "react-native";
 import { Chip, IconButton, notifyHaptic, T, tapHaptic, Tappable, TextField } from "@/components/ui";
-import { ChevronRight, Plus, X } from "@/components/ui/icons";
+import { ChevronRight, Plus, WheatOff, X } from "@/components/ui/icons";
 import { track } from "@/lib/analytics";
 import { getState, setState } from "@/lib/app-state";
 import { addExtra, EXTRA_NAME_MAX, EXTRAS_MAX, type Extra, type ExtraSuggestion, extrasPhrase, inSentence, restoreExtra, suggestionsLeft, tickExtra, withExtras } from "@/lib/extras";
@@ -24,6 +24,8 @@ const change = (f: (extras: Extra[]) => Extra[]) => setState((st) => ({ tweaks: 
 
 interface AisleProps {
   extras: Extra[];
+  /** We can't tell what a name typed by hand is: for a celiac household the aisle says to look at the labels. */
+  celiac: boolean;
   /** Everything the recipes need is ticked: the last tick here ends the list. */
   restPicked: boolean;
   /** Opened to add something: goes to the field, ready to type. */
@@ -33,7 +35,7 @@ interface AisleProps {
   onAdd: () => void;
 }
 
-export function ExtrasAisle({ extras, restPicked, focus, scrollTo, onAdd }: AisleProps) {
+export function ExtrasAisle({ extras, celiac, restPicked, focus, scrollTo, onAdd }: AisleProps) {
   const s = useStyles();
   const c = useColors();
   const [text, setText] = useState("");
@@ -121,6 +123,14 @@ export function ExtrasAisle({ extras, restPicked, focus, scrollTo, onAdd }: Aisl
       {extras.map((e) => (
         <ExtraRow key={e.id} id={e.id} name={e.name} picked={e.picked} onTick={onTick} onRemove={onRemove} />
       ))}
+      {celiac && extras.length > 0 && (
+        <View style={s.tacc}>
+          <WheatOff size={16} color={c.yemaInk} style={s.detail} />
+          <T v="bodySm" tone="yema" weight="semibold" style={s.fill}>
+            Si se come, fijate que diga Sin TACC.
+          </T>
+        </View>
+      )}
       <View style={s.field} onLayout={(e) => void (at.current.field = e.nativeEvent.layout.y)}>
         <TextField
           ref={input}
@@ -214,6 +224,7 @@ const useStyles = makeStyles((c) => ({
   struck: { textDecorationLine: "line-through" },
   field: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
   box: { flex: 1, minWidth: 0 },
+  tacc: { flexDirection: "row", gap: 6, marginTop: 12 },
   note: { marginTop: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   link: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: HIT, marginTop: 24, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line },

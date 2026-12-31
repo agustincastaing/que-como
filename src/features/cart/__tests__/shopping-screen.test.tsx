@@ -250,6 +250,15 @@ describe("«Otras cosas»", () => {
     await act(async () => inputProps(root).onSubmitEditing());
   }
 
+  it("a celiac household is told to look at the labels of what it added too", async () => {
+    const NOTE = "Si se come, fijate que diga Sin TACC.";
+    const root = await mount();
+    await press(root, "Sumar pan");
+    expect(text(root)).not.toContain(NOTE);
+    await act(async () => setState({ profile: { ...profile, avoidAllergens: ["gluten"] } }));
+    expect(text(root)).toContain(NOTE);
+  });
+
   it("typed and suggested things join the list and the count; the field is left ready for another", async () => {
     const root = await mount();
     const n = rows(root).length;

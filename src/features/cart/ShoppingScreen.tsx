@@ -194,7 +194,7 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
             </T>
           </View>
         )}
-        <ExtrasAisle extras={extras} restPicked={lines.every((l) => l.picked)} focus={!!sumar} scrollTo={scrollTo} onAdd={stayOn} />
+        <ExtrasAisle extras={extras} celiac={celiac} restPicked={lines.every((l) => l.picked)} focus={!!sumar} scrollTo={scrollTo} onAdd={stayOn} />
         <T v="meta" tone="faint" style={s.footer}>
           Sal, aceite y especias no están en la lista: sumalos acá si te faltan.
         </T>
