@@ -28,7 +28,7 @@ Cada evento responde una de estas cinco preguntas:
 | **Embudo de activación** (gente nueva, ventana de 7 días) | `App Opened` (`is_first_open`) → `Onboarding Started` → `Onboarding Completed` → `Plan Generated` (`is_first_plan`) → `Cart Viewed` → `Cart Sent To Store`. Abandono por paso: `Onboarding Step Viewed` por `step`. |
 | **Tiempo de onboarding** | Mediana de `duration_s` de `Onboarding Completed` (meta de PRODUCT.md: menos de 2 minutos). |
 | **Aceptación de la semana** | `Meal Swapped` / (`Plan Generated` + `Next Week Planned`), es decir, cambios por semana armada (meta: pocos). `plan_id` en `Meal Swapped` permite verlo por semana. |
-| **Rechazo por plato** | Por id de receta: `Meal Swapped` con ese `from_recipe` / veces que aparece en `recipes` de `Plan Generated`, `Next Week Planned` (`mode` = new) y `Week Rebuilt`. Se lee con unas 100 semanas propuestas, y sumando platos parecidos (proteína, tipo): uno solo sale en pocas semanas. |
+| **Rechazo por plato** | Por id de receta: (`Meal Swapped` con ese `from_recipe` y `from_picked` = false + `Recipe Removed`) / veces que aparece en `recipes` de `Plan Generated`, `Next Week Planned` (`mode` = new), `Week Rebuilt` y `Onboarding Step Edited`. Se lee con unas 100 semanas propuestas, y sumando platos parecidos (proteína, tipo): uno solo sale en pocas semanas. |
 | **Retención** | D1 y D7: primer evento `App Opened` con `is_first_open` = true, vuelta `App Opened`. W1 y W4: primer evento `Plan Generated` con `is_first_plan` = true, vuelta `Next Week Planned`, `Cart Viewed` o `Recipe Viewed`. |
 | **Calidad del carrito** | `Handoff Follow-Up Answered` con `answer` = all contra missing; `added` y `failed` de `Cart Sent To Store`. |
 | **Compra en persona** | Usuarios únicos con `Shopping List Used` con `ticking_s` ≥ 60 (cinco tildes en unos segundos es probar) / usuarios únicos con `Cart Viewed` que traiga `picked` (los de una versión con la lista). Se mira con 60 personas: funcionó si 12 o más abren la lista y 6 o más la usan así. |
@@ -66,7 +66,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Onboarding Step Back` | Vuelven un paso | `step`, `index` | `onboarding/Onboarding.tsx` |
 | `Onboarding Blocked` | Aparece el motivo que apaga «Continuar», o una validación lo rechaza | `step`, `reason` (no_meal, no_recipes, invalid) | `onboarding/Onboarding.tsx` |
 | `Onboarding Completed` | `commitOnboarding` | `duration_s`, `is_first`, y el resumen del perfil (las mismas claves que el perfil de usuario, más `household_size`) | `onboarding/commit.ts` |
-| `Onboarding Step Edited` | `saveEditedStep` desde Vos | `step`, `week_rebuilt` | `onboarding/commit.ts` |
+| `Onboarding Step Edited` | `saveEditedStep` desde Vos | `step`, `week_rebuilt`; si rearmó la semana, también `plan_id` y `recipes` (los platos que quedaron) | `onboarding/commit.ts` |
 | `Plan Generated` | La semana se guarda (`goToPlan`) | `is_first_plan`, `with_prices`, `duration_ms`, `meals_count`, `days`, `estimated_total`, `budget_weekly`, `over_budget`, `recipes` (los platos que propone, por id), `plan_id` | `plan/Generating.tsx` |
 | `Plan Generation Failed` | Cada tropiezo de «Armando», en el orden en que pasan: tarda más de lo normal (slow), los precios no llegan (failed) y la persona elige «Ver la semana sin precios» (no_prices). Una misma semana puede mandar dos o tres: se cuentan por `reason`, no como fallas separadas | `reason` (slow, failed, no_prices) | `plan/Generating.tsx` |
 
@@ -74,7 +74,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 
 | Evento | Cuándo | Propiedades | Dónde |
 |---|---|---|---|
-| `Meal Swapped` | `applySwap` | `plan_id`, `from_recipe`, `to_recipe`, `day`, `meal`, `source` (row, menu, recipe), `price_delta` (solo con precios del súper, no estimados) | `plan/actions.ts` |
+| `Meal Swapped` | `applySwap` | `plan_id`, `from_recipe`, `to_recipe`, `from_picked` (el que se va lo había elegido la persona: no es un rechazo nuestro), `day`, `meal`, `source` (row, menu, recipe), `price_delta` (solo con precios del súper, no estimados) | `plan/actions.ts` |
 | `Swap Undone` | «Deshacer» de un cambio | — | `plan/actions.ts` |
 | `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos | `recipe_id`, `source` (menu, swap, vos) | `plan/removed.ts` |
 | `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
@@ -91,7 +91,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 |---|---|---|---|
 | `Cart Viewed` | Una vez por visita a Compras, cuando los precios se asientan (o a los 8 s, con lo que haya) | `store`, `lines`, `not_found`, `total`, `budget_weekly`, `over_budget`, `estimated`, `picked` (tildados en la lista para comprar en persona; un evento sin esta propiedad es de una versión que no la tenía) | `cart/CartView.tsx` |
 | `Store Switched` | Cambian de súper: selector, promo o el paso «súper» desde Vos | `from`, `to`, `source` (picker, promo, onboarding) | `cart/StorePickerSheet.tsx`, `promos/PromoSheet.tsx`, `onboarding/commit.ts` |
-| `Stores Compared` | Abren «Cambiar de súper» (no la comparación silenciosa de fondo) | `stores_ok`, `stores_loading` (los que seguían cargando al abrir: con 0 y 0, no hubo con qué comparar), `cheapest`, `savings_vs_current` | `cart/CartView.tsx` |
+| `Stores Compared` | Abren «Cambiar de súper» (no la comparación silenciosa de fondo) | `stores_ok`, `stores_loading` (los que seguían cargando al abrir: con 0 y 0, no había precios), `cheapest`, `savings_vs_current` | `cart/CartView.tsx` |
 | `Product Chosen` | Eligen un producto a mano | `ingredient_id`, `store` | `cart/CartView.tsx` |
 | `Item Marked At Home` | Tildan «ya tengo» | `ingredient_id` | `cart/CartView.tsx` |
 | `List Shared` | Comparten o copian la lista | `method` (share, copy, copy_missing), `store` | `cart/CartView.tsx`, `cart/sheets.tsx`, `cart/FollowUp.tsx` |

@@ -80,7 +80,7 @@ it("applySwap → Meal Swapped with both dishes and where it came from; its undo
   const slot = plan.meals.find((m) => !m.fromLeftovers)!;
   const other = catalog.recipes.find((r) => r.id !== slot.recipeId)!.id;
   applySwap(plan, slot.day, slot.meal, other, { source: "menu", priceDelta: -1200 });
-  expect(events("Meal Swapped")).toEqual([{ plan_id: plan.id, from_recipe: slot.recipeId, to_recipe: other, day: slot.day, meal: slot.meal, source: "menu", price_delta: -1200 }]);
+  expect(events("Meal Swapped")).toEqual([{ plan_id: plan.id, from_recipe: slot.recipeId, to_recipe: other, from_picked: false, day: slot.day, meal: slot.meal, source: "menu", price_delta: -1200 }]);
   (showToast as jest.Mock).mock.lastCall![1].onClick();
   expect(events("Swap Undone")).toHaveLength(1);
 });

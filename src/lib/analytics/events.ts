@@ -49,7 +49,7 @@ export interface EventProps {
   "Onboarding Step Back": { step: string; index: number };
   "Onboarding Blocked": { step: string; reason: string };
   "Onboarding Completed": { duration_s: number | null; is_first: boolean } & ProfileSummary;
-  "Onboarding Step Edited": { step: string; week_rebuilt: boolean };
+  "Onboarding Step Edited": { step: string; week_rebuilt: boolean; plan_id?: string; recipes?: string[] };
   "Plan Generated": {
     is_first_plan: boolean;
     with_prices: boolean;
@@ -65,7 +65,7 @@ export interface EventProps {
   };
   "Plan Generation Failed": { reason: "failed" | "slow" | "no_prices" };
   // Engagement
-  "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
+  "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; from_picked: boolean; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
   "Swap Undone": NoProps;
   "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" };
   "Recipe Restored": { recipe_id: string };

@@ -39,8 +39,9 @@ export interface SwapMeta {
 /** Apply a swap with the rim, the history entry and an undo toast. */
 export function applySwap(plan: Plan, day: number, meal: MealType, recipeId: string, meta: SwapMeta = { source: "row" }) {
   const before = plan;
-  const oldId = plan.meals.find((m) => m.day === day && m.meal === meal)?.recipeId;
-  track("Meal Swapped", { plan_id: plan.id, from_recipe: oldId ?? "", to_recipe: recipeId, day, meal, source: meta.source, price_delta: meta.priceDelta });
+  const old = plan.meals.find((m) => m.day === day && m.meal === meal);
+  const oldId = old?.recipeId;
+  track("Meal Swapped", { plan_id: plan.id, from_recipe: oldId ?? "", to_recipe: recipeId, from_picked: !!old?.picked, day, meal, source: meta.source, price_delta: meta.priceDelta });
   const next = replaceMeal(plan, day, meal, recipeId, true);
   const tweaksBefore = getState().tweaks;
   const qtyOverride = overridesAfter(tweaksBefore.qtyOverride, before, next);

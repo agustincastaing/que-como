@@ -11,7 +11,7 @@ import type { Plan, Profile } from "@/lib/types";
 import type { Issuer } from "@/lib/promos/types";
 import { walletFromPicks } from "@/lib/promos/wallet";
 import { clearHistory } from "@/lib/ui-store";
-import { historyWhenReplaced, recentRecipeIds, weekOver } from "@/lib/weeks";
+import { cookedRecipeIds, historyWhenReplaced, recentRecipeIds, weekOver } from "@/lib/weeks";
 import { daysBetween, isoDay } from "@/lib/calendar";
 import { clearDraft, type Draft, draftStart, finalProfile, handPlan, handSeed, handStart, perWeek } from "./draft";
 import type { StepId } from "./step-defs";
@@ -63,7 +63,7 @@ export function saveEditedStep(stepId: StepId, draft: Draft, issuers: Issuer[]):
   const before = getState().store;
   const result = applyEditedStep(stepId, draft, issuers);
   const st = getState();
-  track("Onboarding Step Edited", { step: stepId, week_rebuilt: result !== null });
+  track("Onboarding Step Edited", { step: stepId, week_rebuilt: result !== null, ...(result && st.plan ? { plan_id: st.plan.id, recipes: cookedRecipeIds(st.plan) } : {}) });
   if (stepId === "pago") {
     track("Wallet Saved", { issuers_count: issuersCount(st.wallet) });
     setUserProps({ wallet_issuers_count: issuersCount(st.wallet) });
