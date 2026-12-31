@@ -74,10 +74,19 @@ it("«Menos carne roja» is less, not none", () => {
   const less = live({ ...family, lessRedMeat: true }).red;
   expect(less).toBeLessThan(now * 0.75);
   expect(less).toBeGreaterThan(0.6);
-  expect(live({ ...family, lessRedMeat: true, moreVeg: true }).red).toBeGreaterThan(0.15);
+  expect(live({ ...family, lessRedMeat: true, moreVeg: true }).red).toBeGreaterThan(0.3);
   // With more meals there's more to take out: half of it.
   const both = at({ meals: ["almuerzo", "cena"], days: 7 }, "normal");
   expect(live({ ...both, lessRedMeat: true }).red).toBeLessThan(live(both).red * 0.55);
+});
+
+it.each([["two", {}], ["a family", { kids: 2 }]] as [string, Partial<Profile>][])("with both on, %s eat less red meat than with neither, and still see it the first week", (_, over) => {
+  const p = at(over, "normal");
+  const both = { ...p, moreVeg: true, lessRedMeat: true };
+  expect(live(both).red).toBeLessThan(live(p).red * 0.85);
+  // The week on screen while they're tapped: nothing eaten before it.
+  const first = Array.from({ length: 40 }, (_, i) => dishes(generatePlan(both, catalog, { seed: 1 + i * 7919, startDate: monday(0) })).filter(isRedMeat).length);
+  expect(first.filter((n) => n > 0).length / first.length).toBeGreaterThan(0.5);
 });
 
 it("fitting the week to a tight budget doesn't undo it", () => {
