@@ -50,8 +50,9 @@ export interface LogEntry {
 /** Usually four; five when the best day turns up after the list was announced. */
 export const MAX_PER_WEEK = 5;
 const MEALS_PER_WEEK = 2;
-/** Long enough to know what this week and the last one had. */
+/** Long enough to know what this week and the last one had. The last nudge is remembered longer: it promises silence. */
 export const LOG_TTL_MS = 14 * 86_400_000;
+const LAST_TTL_MS = 365 * 86_400_000;
 const SOON_MS = 60_000;
 
 const at = (day: string, hour: number, minute = 0) => {
@@ -159,7 +160,9 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
 
   const taken = () => [...gone, ...chosen.map((r) => ({ kind: r.kind, at: r.date.getTime(), week: r.week }))].map((e) => ({ ...e, day: dayOf(e.at) }));
   const add = (r: ReminderSpec): boolean => {
-    if (r.date.getTime() <= soon) return false;
+    // One about to go out isn't taken back because the app was opened that very minute.
+    const due = coming.some((e) => e.kind === r.kind && e.at === r.date.getTime());
+    if (r.date.getTime() <= (due ? now.getTime() : soon)) return false;
     const day = isoDay(r.date);
     const all = taken();
     if (all.some((e) => e.day === day)) return false;
@@ -182,7 +185,10 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
 
   // The shopping, until it's done: the best day once, even after the list was announced; the list once, without it.
   const said = (kind: ReminderKind) => gone.some((e) => e.kind === kind && e.week === week);
-  if (!shopped && !said("comprar")) {
+  // «Recordámelo» is about this same shopping: the day they chose, not another reminder of it.
+  const end = addDays(week, Math.max(...plan.meals.map((m) => m.day)));
+  const theirs = chosen.some((r) => r.kind === "pedido" && isoDay(r.date) <= end) || gone.some((e) => e.kind === "pedido" && dayOf(e.at) >= addDays(week, -1) && dayOf(e.at) <= end);
+  if (!shopped && !theirs && !said("comprar")) {
     const keep = (kind: ReminderKind) => coming.find((e) => e.kind === kind && e.week === week);
     const kept = keep("comprar");
     const days = (buy?.days ?? []).filter((d) => worthShopping(plan, d) && at(d, 10).getTime() > soon);
@@ -201,7 +207,7 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
   }
 
   // Two meals a week, one of each kind when there is, the soonest first.
-  const shopping = Math.min(Infinity, ...taken().filter((e) => isShopping(e.kind) && e.week === week).map((e) => e.at));
+  const shopping = Math.min(Infinity, ...taken().filter((e) => (isShopping(e.kind) && e.week === week) || (theirs && e.kind === "pedido")).map((e) => e.at));
   // Not today's dish, which is on the screen of someone who has the app open, unless it was already coming.
   const keeps = (d: Date) => isoDay(d) > today || coming.some((e) => e.kind === "cocinar" && e.at === d.getTime());
   const meals = [...(tail ? mealSpecs(tail, { linked: false, thawFrom: 0, keeps }) : []), ...mealSpecs(plan, { linked: true, thawFrom: shopped ? 0 : shopping, keeps })].sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -229,7 +235,7 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
 export function nextLog(log: readonly LogEntry[], chosen: readonly ReminderSpec[], now = new Date()): LogEntry[] {
   const t = now.getTime();
   return [
-    ...log.filter((e) => e.at <= t && t - e.at < LOG_TTL_MS),
+    ...log.filter((e) => e.at <= t && t - e.at < (e.kind === "ultimo" ? LAST_TTL_MS : LOG_TTL_MS)),
     ...chosen.map((r) => ({ kind: r.kind, at: r.date.getTime(), week: r.week, ...(r.buy ? { buy: r.buy } : {}) })),
   ];
 }

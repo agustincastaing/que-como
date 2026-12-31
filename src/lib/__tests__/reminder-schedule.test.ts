@@ -136,6 +136,12 @@ describe("the shopping", () => {
     expect(shopping(chooseReminders(input(plan, { buy: buy("2027-01-07"), log }), at("2027-01-05", 13)))).toEqual(["2027-01-07 10:00 comprar"]);
   });
 
+  it("opening the app every morning doesn't push the list to the next day forever", () => {
+    const first = chooseReminders(input(plan), at(MON, 9));
+    expect(shopping(first)).toEqual(["2027-01-05 12:30 lista"]);
+    expect(shopping(chooseReminders(input(plan, { log: nextLog([], first, at(MON, 9)) }), at("2027-01-05", 9)))).toEqual(["2027-01-05 12:30 lista"]);
+  });
+
   it("the list counts what's left to eat, not the days gone", () => {
     const body = (now: Date) => chooseReminders(input(plan), now).find((r) => r.kind === "lista")!.body;
     expect(body(at("2027-01-01", 13))).toMatch(/^Todo para las 5 cenas de la semana\./);
@@ -166,9 +172,30 @@ describe("the day is one", () => {
     expect(show(got)).toContain("2027-01-09 18:30 planear");
   });
 
+  it("the one they asked for is about the shopping: no second reminder of it, before or after it goes out", () => {
+    const asked: ReminderSpec = { kind: "pedido", date: at("2027-01-06", 20), title: "Mañana conviene comprar", body: "x", url: "/compras", week: "" };
+    const shopping = (rs: ReminderSpec[]) => rs.filter((r) => r.kind === "comprar" || r.kind === "lista");
+    const before = chooseReminders(input(plan, { asked, buy: buy("2027-01-07") }), at(MON, 13));
+    expect(shopping(before)).toEqual([]);
+    const log = nextLog([], before, at(MON, 13));
+    expect(shopping(chooseReminders(input(plan, { log, buy: buy("2027-01-07") }), at("2027-01-06", 21)))).toEqual([]);
+  });
+
+  it("opening the app the minute before one doesn't take it back", () => {
+    const log = nextLog([], chooseReminders(input(plan), at(MON, 13)), at(MON, 13));
+    const eve = new Date(at("2027-01-10", 18, 30).getTime() - 30_000);
+    expect(show(chooseReminders(input(plan, { log }), eve))).toContain("2027-01-10 18:30 planear");
+  });
+
   it("without a plan, only what was asked for", () => {
     expect(chooseReminders({ plan: null, tail: null, shopped: false, buy: null, asked: null, log: [] }, at(MON, 13))).toEqual([]);
   });
+});
+
+it("a week that already had its share gets no more", () => {
+  const plan = mk({ ...base, days: 7 }, MON);
+  const log = Array.from({ length: MAX_PER_WEEK }, (_, i): LogEntry => ({ kind: "ultimo", at: at(addDays(MON, i), 9).getTime(), week: "otra" }));
+  expect(chooseReminders(input(plan, { log }), at("2027-01-08", 13)).every((r) => isoDay(r.date) > "2027-01-10")).toBe(true);
 });
 
 describe("the next week", () => {
@@ -185,6 +212,8 @@ describe("the next week", () => {
     const log = nextLog([], back, at("2027-02-02", 13));
     expect(show(chooseReminders(input(plan, { log }), at("2027-02-06", 13)))).toEqual(["2027-02-07 18:30 ultimo"]);
     expect(chooseReminders(input(plan, { log }), at("2027-02-08", 13))).toEqual([]);
+    const later = nextLog(log, [], at("2027-03-10", 13));
+    expect(chooseReminders(input(plan, { log: later }), at("2027-03-10", 13))).toEqual([]);
   });
 });
 

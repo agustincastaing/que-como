@@ -27,11 +27,10 @@ export function PromoReminderSync() {
     setAskedReminder(asked && copy ? { date: new Date(asked.date), title: copy.title, body: copy.body, url: asked.url } : null);
   }, [asked]);
 
-  const hydrated = !!app;
   const ready = !!app?.plan && !!app.profile && app.wallet?.status === "completo";
   useEffect(() => {
-    if (hydrated && !ready) setBuyDay({ status: "ready", buy: null });
-  }, [hydrated, ready]);
+    if (!ready) setBuyDay({ status: "ready", buy: null });
+  }, [ready]);
   return ready ? <BestDay app={app!} /> : null;
 }
 

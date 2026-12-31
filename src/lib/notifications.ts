@@ -237,7 +237,7 @@ export async function reschedule(input: Pick<ScheduleInput, "plan" | "tail" | "s
   await ensureChannel();
   const now = new Date();
   // Without a log, an older version may have sent today's already: today counts as taken.
-  const log = (await readLog()) ?? [{ kind: "pedido" as const, at: now.getTime(), week: "" }];
+  const log = (await readLog()) ?? [{ kind: "ultimo" as const, at: now.getTime(), week: "" }];
   const chosen = chooseReminders({ ...input, buy: currentBuy(buying.get(), log, input.plan), asked: asked.get(), log }, now);
   const wanted = new Map(chosen.map((r) => [reminderId(r), r]));
   const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch((e: unknown) => {
