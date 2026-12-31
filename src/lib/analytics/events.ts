@@ -7,6 +7,7 @@
 // or card numbers. Ids from the catalog (recipes, ingredients, stores, issuers),
 // counts, buckets and amounts are fine.
 
+import type { ExtraSuggestion } from "../extras";
 import type { Diet, MealType, Profile, StoreId } from "../types";
 
 /** An event without properties. */
@@ -84,8 +85,10 @@ export interface EventProps {
   "Product Chosen": { ingredient_id: string; store: StoreId };
   "Item Marked At Home": { ingredient_id: string };
   "List Shared": { method: "share" | "copy" | "copy_missing"; store: StoreId };
-  "Shopping List Opened": { store: StoreId; source: "cart" | "handoff"; lines: number; picked: number };
+  "Shopping List Opened": { store: StoreId; source: "cart" | "handoff" | "add"; lines: number; picked: number };
   "Shopping List Used": { store: StoreId; lines: number; picked: number; min_since_plan: number; ticking_s: number };
+  /** `suggestion`: the fixed id of the one tapped, null for a typed one. Never what was typed. */
+  "List Item Added": { source: "typed" | "suggested"; suggestion: ExtraSuggestion["id"] | null; extras: number };
   "Handoff Tapped": { store: StoreId; outcome: HandoffOutcome };
   "Store Site Step": { store: StoreId; step: StoreSiteStep; seconds: number };
   "Cart Sent To Store": { store: StoreId; method: CartSendMethod; lines: number; added: number; failed: number; total: number | null; first_for_plan: boolean };
@@ -139,6 +142,7 @@ export const EVENT_NAMES = [
   "List Shared",
   "Shopping List Opened",
   "Shopping List Used",
+  "List Item Added",
   "Handoff Tapped",
   "Store Site Step",
   "Cart Sent To Store",

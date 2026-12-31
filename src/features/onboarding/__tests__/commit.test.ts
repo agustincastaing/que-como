@@ -27,6 +27,14 @@ it("«Lo que ya tenés»: what was ticked goes into the pantry, and the week sta
   expect(Object.keys(getState().tweaks.pantry)).toEqual(["huevos"]);
 });
 
+it("the onboarding again: of what was added to the list by hand, only what wasn't bought stays", () => {
+  resetAppStateForTests();
+  const yerba = { id: "yerba", name: "Yerba", picked: false };
+  setState({ tweaks: { ...getState().tweaks, extras: [{ id: "pan", name: "Pan", picked: true }, yerba] } });
+  commitOnboarding({ ...newDraft(), seed: 4, days: 5, weekDays: 5 }, null, []);
+  expect(getState().tweaks.extras).toEqual([yerba]);
+});
+
 describe("the week on the table is the one the household gets", () => {
   const draft: Draft = { ...newDraft(), seed: 4, days: 5, weekDays: 5 };
   beforeAll(() => jest.useFakeTimers({ now: new Date(2026, 11, 21, 12) }));

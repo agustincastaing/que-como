@@ -5,6 +5,7 @@ import { profileSummary, profileUserProps, setUserProps, track } from "@/lib/ana
 import { getState, setState } from "@/lib/app-state";
 import { catalog } from "@/lib/catalog";
 import { todayIndex } from "@/lib/derive";
+import { withoutPickedExtras } from "@/lib/extras";
 import { pantryFromIds } from "@/lib/pantry";
 import { cartTotal, estimateCart, planBudget, replan } from "@/lib/planner";
 import type { Plan, Profile } from "@/lib/types";
@@ -40,7 +41,8 @@ export function commitOnboarding(draft: Draft, start: Date | null, issuers: Issu
     history,
     store: profile.store,
     // "Lo que ya tenés" isn't in the first run: what's at home stays as it is (leftovers included).
-    tweaks: { ...st.tweaks, productChoice: {}, qtyOverride: {} },
+    // Of what was added to the list by hand, only what wasn't bought yet.
+    tweaks: { ...withoutPickedExtras(st.tweaks), productChoice: {}, qtyOverride: {} },
     wallet,
   });
   clearDraft();
