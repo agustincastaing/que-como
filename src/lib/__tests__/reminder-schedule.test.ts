@@ -2,7 +2,7 @@
 // The households are the ones the app has; the weeks are lived by opening the app at different rhythms.
 
 import { addDays, dayDate, isoDay, mondayOf } from "@/lib/calendar";
-import { catalog, recipesById } from "@/lib/catalog";
+import { catalog, ingredientsById, recipesById } from "@/lib/catalog";
 import { generatePlan, mulberry32 } from "@/lib/planner";
 import { type BuyDay, chooseReminders, type LogEntry, MAX_PER_WEEK, nextLog, parseLog, type ReminderSpec, type ScheduleInput, thaws } from "@/lib/reminder-schedule";
 import type { Plan, Profile } from "@/lib/types";
@@ -99,8 +99,10 @@ describe("living with it", () => {
           const days = out.map((e) => isoDay(new Date(e.at)));
           expect(new Set(days).size).toBe(days.length);
           for (const monday of new Set(days.map(mondayOf))) expect(days.filter((x) => mondayOf(x) === monday).length).toBeLessThanOrEqual(MAX_PER_WEEK);
-          const shopping = out.filter((e) => e.kind === "comprar" || e.kind === "lista").map((e) => e.week);
-          expect(new Set(shopping).size).toBe(shopping.length);
+          const shopping = out.filter((e) => e.kind === "comprar" || e.kind === "lista");
+          // Each once per week, and the list never after the best day.
+          expect(new Set(shopping.map((e) => `${e.kind} ${e.week}`)).size).toBe(shopping.length);
+          for (const c of shopping.filter((e) => e.kind === "comprar")) expect(shopping.some((e) => e.kind === "lista" && e.week === c.week && e.at > c.at)).toBe(false);
           expect(log.length).toBeLessThan(25);
         }
       }
@@ -123,9 +125,21 @@ describe("the shopping", () => {
 
   it("nothing once it's bought, nor twice for the same week, nor when there's almost nothing left to cook", () => {
     expect(shopping(chooseReminders(input(plan, { shopped: true, buy: buy("2027-01-06") }), at(MON, 13)))).toEqual([]);
-    const log: LogEntry[] = [{ kind: "lista", at: at("2027-01-05", 12, 30).getTime(), week: MON }];
+    const log: LogEntry[] = [{ kind: "comprar", at: at("2027-01-05", 10).getTime(), week: MON }];
     expect(shopping(chooseReminders(input(plan, { buy: buy("2027-01-07"), log }), at("2027-01-05", 13)))).toEqual([]);
     expect(shopping(chooseReminders(input(plan, { buy: buy("2027-01-08") }), at("2027-01-07", 13)))).toEqual([]);
+  });
+
+  it("a best day that turns up after the list was announced still goes out; the list isn't repeated", () => {
+    const log: LogEntry[] = [{ kind: "lista", at: at("2027-01-05", 12, 30).getTime(), week: MON }];
+    expect(shopping(chooseReminders(input(plan, { log }), at("2027-01-05", 13)))).toEqual([]);
+    expect(shopping(chooseReminders(input(plan, { buy: buy("2027-01-07"), log }), at("2027-01-05", 13)))).toEqual(["2027-01-07 10:00 comprar"]);
+  });
+
+  it("the list counts what's left to eat, not the days gone", () => {
+    const body = (now: Date) => chooseReminders(input(plan), now).find((r) => r.kind === "lista")!.body;
+    expect(body(at("2027-01-01", 13))).toMatch(/^Todo para las 5 cenas de la semana\./);
+    expect(body(at("2027-01-05", 13))).toMatch(/^Todo para las 3 cenas que quedan\./);
   });
 
   it("a promo that's as good every day isn't pushed back at every launch", () => {
@@ -193,6 +207,35 @@ describe("the meals", () => {
         }
       }
     }
+  });
+
+  it("nothing to thaw before the shopping was brought up", () => {
+    for (let seed = 0; seed < 12; seed++) {
+      const plan = mk({ ...base, days: 7 }, MON, seed);
+      for (const hour of [9, 13, 21]) {
+        const got = chooseReminders(input(plan, { buy: seed % 2 ? buy("2027-01-07") : null }), at(MON, hour));
+        const shop = got.find((r) => r.kind === "comprar" || r.kind === "lista")!;
+        for (const r of got) if (r.kind === "freezer") expect(r.date > shop.date).toBe(true);
+      }
+    }
+    const bought = mk({ ...base, days: 7 }, MON, 1);
+    expect(chooseReminders(input(bought, { shopped: true }), at("2027-01-03", 13)).some((r) => r.kind === "freezer")).toBe(true);
+  });
+
+  it("the tuna in a tin isn't in the freezer", () => {
+    expect(ingredientsById.get("atun")?.category ?? "almacen").toBe("almacen");
+    expect(thaws([{ recipeId: "tarta-de-atun" }])).toBe(false);
+    expect(thaws([{ recipeId: "merluza-al-horno" }])).toBe(true);
+    expect(thaws([{ recipeId: "merluza-al-horno", fromLeftovers: true }])).toBe(false);
+  });
+
+  it("the dish of the day that was already coming stays when the app is opened that morning", () => {
+    const plan = mk(HOMES["vegano, 7 días"], MON);
+    const first = chooseReminders(input(plan), at(MON, 13));
+    const cook = first.find((r) => r.kind === "cocinar")!;
+    const morning = new Date(new Date(cook.date).setHours(9));
+    const again = chooseReminders(input(plan, { log: nextLog([], first, at(MON, 13)) }), morning);
+    expect(again.some((r) => r.kind === "cocinar" && r.date.getTime() === cook.date.getTime())).toBe(true);
   });
 
   it("a week without meat never asks about the freezer", () => {

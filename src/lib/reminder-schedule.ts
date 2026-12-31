@@ -1,17 +1,17 @@
 // Which reminders go out, and when. Pure: no storage, no native calls (notifications.ts does both).
 //
-// One a day at most, counting every kind, and a quota per week: one about the shopping («comprar» on the
-// best day, or «lista»), one to plan the next week and two about meals. A phone that never opens the app
+// One a day at most, counting every kind, and a quota per week: the shopping («comprar» on the best day, or
+// «lista», and a «comprar» that turns up after it), one to plan the next week and two about meals. A phone that never opens the app
 // again gets the ones of its week, one last nudge a week later, and then silence.
 //
 // The app can only schedule while it's open, so every launch chooses again. What already went out has to
 // count: without the log, opening the app at 13:00 after the 12:30 one would schedule another for 18:00.
 
 import { addDays, dayDate, daysBetween, isoDay, mondayOf } from "./calendar";
-import { recipesById } from "./catalog";
+import { ingredientsById, recipesById } from "./catalog";
 import { planDate } from "./derive";
 import { formatMinutes } from "./format";
-import type { Plan, PlannedMeal, Protein } from "./types";
+import type { Plan, PlannedMeal, Protein, Recipe } from "./types";
 import { nextWeekStart } from "./weeks";
 
 export type ReminderKind = "pedido" | "planear" | "comprar" | "lista" | "freezer" | "cocinar" | "ultimo";
@@ -47,7 +47,8 @@ export interface LogEntry {
   buy?: BuyDay;
 }
 
-export const MAX_PER_WEEK = 4;
+/** Usually four; five when the best day turns up after the list was announced. */
+export const MAX_PER_WEEK = 5;
 const MEALS_PER_WEEK = 2;
 /** Long enough to know what this week and the last one had. */
 export const LOG_TTL_MS = 14 * 86_400_000;
@@ -71,9 +72,18 @@ const FROZEN: Partial<Record<Protein, [string, string]>> = {
   mariscos: ["¿Los mariscos están", "Pasalos"],
 };
 
+/** From the butcher or the fishmonger: the tuna of a tart comes in a tin. */
+function frozenOf(r: Recipe): [string, string] | undefined {
+  const fresh = r.ingredients.some((i) => ["carniceria", "pescaderia"].includes(ingredientsById.get(i.ingredientId)?.category ?? ""));
+  return fresh ? FROZEN[r.protein] : undefined;
+}
+
 /** Whether the week cooks something that may be in the freezer (what the offer promises). */
 export function thaws(meals: readonly Pick<PlannedMeal, "recipeId" | "fromLeftovers">[]): boolean {
-  return meals.some((m) => !m.fromLeftovers && !!FROZEN[recipesById.get(m.recipeId)?.protein ?? "ninguna"]);
+  return meals.some((m) => {
+    const r = m.fromLeftovers ? undefined : recipesById.get(m.recipeId);
+    return !!r && !!frozenOf(r);
+  });
 }
 
 /** Days of `plan` with something to eat, from `day` on. */
@@ -86,17 +96,18 @@ export function worthShopping(plan: Plan, day: string): boolean {
   return daysAhead(plan, day) >= Math.min(2, new Set(plan.meals.map((m) => m.day)).size);
 }
 
-/** "las 5 cenas", "los 3 almuerzos", "las 14 comidas". */
-function weekMeals(plan: Plan): string {
-  const lunches = plan.meals.filter((m) => m.meal === "almuerzo").length;
-  const dinners = plan.meals.length - lunches;
-  if (lunches && dinners) return `las ${plan.meals.length} comidas`;
+/** What's left to eat from `day` on: "las 5 cenas", "los 3 almuerzos", "las 14 comidas". */
+function mealsFrom(plan: Plan, day: string): string {
+  const left = plan.meals.filter((m) => addDays(plan.startDate, m.day) >= day);
+  const lunches = left.filter((m) => m.meal === "almuerzo").length;
+  const dinners = left.length - lunches;
+  if (lunches && dinners) return `las ${left.length} comidas`;
   if (lunches) return lunches === 1 ? "el almuerzo" : `los ${lunches} almuerzos`;
   return dinners === 1 ? "la cena" : `las ${dinners} cenas`;
 }
 
 /** `linked` false for a week that's no longer the plan: its recipes open without the slot. */
-function mealSpecs(plan: Plan, { linked, shopped, today }: { linked: boolean; shopped: boolean; today: string }): ReminderSpec[] {
+function mealSpecs(plan: Plan, { linked, thawFrom, keeps }: { linked: boolean; thawFrom: number; keeps: (at: Date) => boolean }): ReminderSpec[] {
   const out: ReminderSpec[] = [];
   const onlyLunch = plan.meals.every((m) => m.meal === "almuerzo");
   for (const m of plan.meals) {
@@ -104,20 +115,21 @@ function mealSpecs(plan: Plan, { linked, shopped, today }: { linked: boolean; sh
     if (!r) continue;
     const day = addDays(plan.startDate, m.day);
     const spec = { url: linked ? `/receta/${m.recipeId}?dia=${m.day}&comida=${m.meal}` : `/receta/${m.recipeId}`, week: plan.startDate };
-    const frozen = FROZEN[r.protein];
-    // The night before: ten hours in the fridge don't thaw a chicken. Before the first day, only what's already bought.
-    if (frozen && (m.day > 0 || shopped)) {
-      out.push({ ...spec, kind: "freezer", date: at(addDays(day, -1), 20), title: `${frozen[0]} en el freezer?`, body: `Mañana hay ${r.name}. ${frozen[1]} esta noche a la heladera.` });
+    const frozen = frozenOf(r);
+    // The night before: ten hours in the fridge don't thaw a chicken. And never before the shopping was brought up.
+    const eve = at(addDays(day, -1), 20);
+    if (frozen && eve.getTime() > thawFrom) {
+      out.push({ ...spec, kind: "freezer", date: eve, title: `${frozen[0]} en el freezer?`, body: `Mañana hay ${r.name}. ${frozen[1]} esta noche a la heladera.` });
     }
-    // Not for today: the app is open, today's dish is on the screen.
-    if ((m.meal === "cena" || onlyLunch) && day > today) {
+    const cook = m.meal === "cena" ? at(day, 18) : at(day, 10, 30);
+    if ((m.meal === "cena" || onlyLunch) && keeps(cook)) {
       const doubles = m.meal === "cena" && plan.meals.some((x) => x.day === m.day + 1 && x.meal === "almuerzo" && x.fromLeftovers);
       out.push({
         ...spec,
         kind: "cocinar",
-        date: m.meal === "cena" ? at(day, 18) : at(day, 10, 30),
+        date: cook,
         title: `Hoy: ${r.name}`,
-        body: doubles ? "Hacé el doble: mañana almorzás las sobras." : `Lleva ${formatMinutes(r.timeMinutes)}. Si querés otra cosa, la cambiás en un toque.`,
+        body: doubles ? "Hacé el doble: mañana almorzás las sobras." : `Lleva ${formatMinutes(r.timeMinutes)}. ${m.day % 2 ? "Si querés otra cosa, la cambiás en un toque." : "Tocá para verla paso a paso."}`,
       });
     }
   }
@@ -168,27 +180,31 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
   const next = { kind: "planear" as const, title: "¿Armamos la semana que viene?", body: "En dos minutos tenés las comidas y la lista del súper.", url: "/semana", week };
   if (!add({ ...next, date: at(eve, 18, 30) }) && asked && isoDay(asked.date) === eve) add({ ...next, date: at(addDays(eve, -1), 18, 30) });
 
-  // The shopping, once per week of the plan.
-  if (!shopped && !gone.some((e) => isShopping(e.kind) && e.week === week)) {
+  // The shopping, until it's done: the best day once, even after the list was announced; the list once, without it.
+  const said = (kind: ReminderKind) => gone.some((e) => e.kind === kind && e.week === week);
+  if (!shopped && !said("comprar")) {
     const keep = (kind: ReminderKind) => coming.find((e) => e.kind === kind && e.week === week);
     const kept = keep("comprar");
     const days = (buy?.days ?? []).filter((d) => worthShopping(plan, d) && at(d, 10).getTime() > soon);
     // The day already scheduled stays while it's still as good: the same promo every day must not push it back at every launch.
     const day = days.find((d) => kept && dayOf(kept.at) === d) ?? days[0];
     const bought = !!buy && !!day && add({ kind: "comprar", date: at(day, 10), title: buy.title, body: buy.body, url: "/compras", week, buy });
-    if (!bought) {
+    if (!bought && !said("lista")) {
       const listed = keep("lista");
       const tomorrow = addDays(today, 1);
       const before = addDays(week, -1);
       const on = listed ? dayOf(listed.at) : before > tomorrow ? before : tomorrow;
       if (worthShopping(plan, on)) {
-        add({ kind: "lista", date: at(on, 12, 30), title: "La lista del súper ya está armada", body: `Todo para ${weekMeals(plan)} de la semana. Mirala antes de comprar.`, url: "/compras", week });
+        add({ kind: "lista", date: at(on, 12, 30), title: "La lista del súper ya está armada", body: `Todo para ${mealsFrom(plan, on)} ${on > week ? "que quedan" : "de la semana"}. Llevala al carrito en un toque.`, url: "/compras", week });
       }
     }
   }
 
   // Two meals a week, one of each kind when there is, the soonest first.
-  const meals = [...(tail ? mealSpecs(tail, { linked: false, shopped: true, today }) : []), ...mealSpecs(plan, { linked: true, shopped, today })].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const shopping = Math.min(Infinity, ...taken().filter((e) => isShopping(e.kind) && e.week === week).map((e) => e.at));
+  // Not today's dish, which is on the screen of someone who has the app open, unless it was already coming.
+  const keeps = (d: Date) => isoDay(d) > today || coming.some((e) => e.kind === "cocinar" && e.at === d.getTime());
+  const meals = [...(tail ? mealSpecs(tail, { linked: false, thawFrom: 0, keeps }) : []), ...mealSpecs(plan, { linked: true, thawFrom: shopped ? 0 : shopping, keeps })].sort((a, b) => a.date.getTime() - b.date.getTime());
   for (const monday of new Set(meals.map((r) => mondayOf(isoDay(r.date))))) {
     const these = meals.filter((r) => mondayOf(isoDay(r.date)) === monday);
     for (const kind of ["freezer", "cocinar"] as const) {

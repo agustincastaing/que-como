@@ -34,17 +34,17 @@ export function canOfferReminders({ enabled, chosen, permission, answered }: Off
 
 type PitchMeal = Pick<PlannedMeal, "recipeId" | "fromLeftovers">;
 
-/** The card's one sentence: only what this week will really get (notifications.ts). */
-export function pitchLine(meals: readonly PitchMeal[], storeShort: string): string {
+/** The card's one sentence: only what this week can really get. `promosAt`: the store, for who told us what they pay with. */
+export function pitchLine(meals: readonly PitchMeal[], promosAt: string | null): string {
   const freezer = thaws(meals) ? "qué sacar del freezer, " : "";
-  return `Cuándo comprar y si hay descuento en ${storeShort}, ${freezer}qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.`;
+  return `Cuándo comprar${promosAt ? ` y si hay descuento en ${promosAt}` : ""}, ${freezer}qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.`;
 }
 
 /** The same, row by row, for the sheet after the handoff. */
 export type PitchKind = "buy" | "freezer" | "cook" | "plan";
-export function pitchRows(meals: readonly PitchMeal[], storeShort: string): { kind: PitchKind; text: string }[] {
+export function pitchRows(meals: readonly PitchMeal[], promosAt: string | null): { kind: PitchKind; text: string }[] {
   return [
-    { kind: "buy", text: `Cuándo comprar, y si hay descuento en ${storeShort}` },
+    { kind: "buy", text: promosAt ? `Cuándo comprar, y si hay descuento en ${promosAt}` : "Cuándo comprar" },
     ...(thaws(meals) ? [{ kind: "freezer" as const, text: "Qué sacar del freezer, la noche antes" }] : []),
     { kind: "cook", text: "Qué toca cocinar, un par de veces por semana" },
     { kind: "plan", text: "Cuándo armar la semana que viene" },

@@ -8,13 +8,16 @@ import { View } from "react-native";
 import { Button, T } from "@/components/ui";
 import { afterSheet } from "@/features/plan/actions";
 import { setUserProps, track } from "@/lib/analytics";
-import { useAppState } from "@/lib/app-state";
+import { type AppState, useAppState } from "@/lib/app-state";
 import { firstShown, type OfferSurface, type PitchKind, pitchLine, pitchRows, useReminderOffer, useSeenWeek } from "@/lib/reminder-offer";
 import { shortStoreName, storeMeta } from "@/lib/store-meta";
 import { showToast } from "@/lib/ui-store";
 import { makeStyles, radius, softLayout, useColors } from "@/theme";
 
 export const OFFER_TITLE = "¿Te avisamos durante la semana?";
+/** The store whose promos can be announced: none without the payment methods. */
+const promosAt = (app: AppState | null) => (app?.wallet?.status === "completo" ? shortStoreName(storeMeta(app.store).name) : null);
+
 /** Said wherever they are turned on (the offer and Vos). */
 export const REMINDERS_ON = "Listo. Te avisamos como mucho una vez por día.";
 
@@ -25,7 +28,7 @@ export function ReminderPitch() {
   const app = useAppState();
   return (
     <View style={s.gap12}>
-      {pitchRows(app?.plan?.meals ?? [], shortStoreName(storeMeta(app?.store).name)).map(({ kind, text }) => {
+      {pitchRows(app?.plan?.meals ?? [], promosAt(app)).map(({ kind, text }) => {
         const Icon = PITCH_ICON[kind];
         return (
           <View key={kind} style={s.pitchRow}>
@@ -118,7 +121,7 @@ export function RemindersCard({ busy, onAccept, onDismiss }: { busy: boolean; on
         {OFFER_TITLE}
       </T>
       <T v="bodySm" tone="muted" style={s.body}>
-        {pitchLine(app?.plan?.meals ?? [], shortStoreName(storeMeta(app?.store).name))}
+        {pitchLine(app?.plan?.meals ?? [], promosAt(app))}
       </T>
       <OfferButtons busy={busy} onAccept={onAccept} onDismiss={onDismiss} />
     </View>

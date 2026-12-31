@@ -197,6 +197,7 @@ describe("pitchLine and pitchRows", () => {
 
   it("without it (or only as leftovers), no freezer promised", () => {
     const meals = [beans, { ...beef, fromLeftovers: true }];
+    expect(pitchLine(meals, null)).toMatch(/^Cuándo comprar, qué cocinar/);
     expect(pitchLine(meals, "Coto")).toBe("Cuándo comprar y si hay descuento en Coto, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
     expect(pitchRows(meals, "Coto").map((r) => r.kind)).toEqual(["buy", "cook", "plan"]);
   });
