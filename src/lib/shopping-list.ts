@@ -101,12 +101,20 @@ export function shoppingAisles(lines: readonly ShoppingLine[]): ShoppingAisle[] 
   })).filter((a) => a.lines.length);
 }
 
-/** A row ticked or unticked. Ticks left from another week go. */
-export function tweakPicked(tweaks: CartTweaks, plan: Pick<Plan, "startDate">, line: Pick<ShoppingLine, "ingredientId" | "buys">, on: boolean): CartTweaks {
+/**
+ * A row ticked or unticked. Ticks left from another week go. Once the week counts as bought (`shoppedFor`), what
+ * it notes as not bought follows the ticks: the last things bought leave their leftovers too.
+ */
+export function tweakPicked(tweaks: CartTweaks, plan: Pick<Plan, "id" | "startDate">, line: Pick<ShoppingLine, "ingredientId" | "buys">, on: boolean): CartTweaks {
   const items = { ...itemsOf(tweaks, plan) };
   if (on) items[line.ingredientId] = line.buys;
   else delete items[line.ingredientId];
-  return { ...tweaks, picked: { week: plan.startDate, items } };
+  const next = { ...tweaks, picked: { week: plan.startDate, items } };
+  if (tweaks.shoppedFor !== plan.id) return next;
+  const { notBought = [], ...rest } = next;
+  const missing = notBought.filter((id) => id !== line.ingredientId);
+  if (!on) missing.push(line.ingredientId);
+  return { ...rest, ...(missing.length ? { notBought: missing } : {}) };
 }
 
 /** Aisles sold as they grow or are cut; the rest is processed and can carry gluten whatever the dish says. */

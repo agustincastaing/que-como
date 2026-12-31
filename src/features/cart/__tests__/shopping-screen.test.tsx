@@ -142,6 +142,11 @@ it("nearly all of it ticked is a week bought, minus what wasn't; half of it isn'
   const left = shoppingLines(getState().plan!, getState().tweaks).filter((l) => !l.picked).map((l) => l.ingredientId);
   expect(left).toHaveLength(n - enough);
   expect(new Set(notBought)).toEqual(new Set(left));
+  // What's bought after that counts too, and what goes back on the shelf doesn't.
+  for (let i = enough; i < n; i++) await tap(root, i);
+  expect(getState().tweaks).not.toHaveProperty("notBought");
+  await tap(root, 0);
+  expect(getState().tweaks.notBought).toHaveLength(1);
 });
 
 it("the app left on the list: ticks of another day are another visit", async () => {
