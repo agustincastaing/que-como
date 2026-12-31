@@ -164,10 +164,13 @@ function roundBudget(n: number, up = false) {
 const cheapestCache = new Map<string, number>();
 const CHEAPEST_MAX = 16;
 
+/** Room over the dearest try, so the slider's minimum doesn't hang on which dishes three tries happen to find. */
+const CHEAPEST_ROOM = 1.03;
+
 /**
- * What «lo más barato posible» costs for these answers: the dearest of three tries. The week they get is a single
- * try, and a minimum only one in three reaches would leave whoever picks it over their budget. «Más verdura» and
- * «Menos carne roja» don't move it: they're wishes, not limits.
+ * What a week costs at least for these answers: the dearest of three tries at the cheapest one, and a bit more. The
+ * week they get is a single try, and a minimum only one in three reaches would leave whoever picks it over their
+ * budget. «Más verdura» and «Menos carne roja» don't move it: they're wishes, not limits.
  */
 export function cheapestPlanCost(profile: Profile): number {
   // What the plans depend on: the household's answers, today (weekend slots start from it) and our price estimates. Not the store or budget.
@@ -180,6 +183,7 @@ export function cheapestPlanCost(profile: Profile): number {
     const plan = generatePlan({ ...withoutPreferences(profile), cheapest: true }, catalog, { seed });
     cost = Math.max(cost, cartTotal(estimateCart(plan, catalog)));
   }
+  cost = Math.round(cost * CHEAPEST_ROOM);
   cheapestCache.set(key, cost);
   if (cheapestCache.size > CHEAPEST_MAX) cheapestCache.delete(cheapestCache.keys().next().value!);
   return cost;

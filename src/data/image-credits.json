@@ -325,13 +325,6 @@
     "sourceUrl": "https://www.pexels.com/photo/white-rice-chicken-and-broccoli-on-black-non-stick-pan-105588/",
     "match": "exact"
   },
-  "pollo-con-zapallitos": {
-    "author": "Sóc Năng Động",
-    "license": "Pexels License",
-    "sourceUrl": "https://www.pexels.com/photo/delicious-chicken-and-vegetable-stir-fry-36979923/",
-    "match": "exact",
-    "notes": "Chicken, zucchini, onion and tomato in the pan; the rice goes on the side."
-  },
   "pollo-a-la-plancha-con-arroz-y-ensalada": {
     "author": "Laura oliveira",
     "license": "Pexels License",
@@ -385,5 +378,12 @@
     "sourceUrl": "https://www.pexels.com/photo/vegetable-salad-with-chicken-breast-on-white-ceramic-plate-13312316/",
     "match": "exact",
     "notes": "Cropped to the plate."
+  },
+  "pollo-con-zanahorias-y-arroz": {
+    "author": "Alesia Kozik",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/dinner-dish-with-rice-chicken-and-vegetables-6066052/",
+    "match": "exact",
+    "notes": "Cropped to the bowl."
   }
 }

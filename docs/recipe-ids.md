@@ -55,7 +55,7 @@ The fixed ids of the catalog. `scripts/validate-catalog.mjs` reads this table an
 | salteado-de-tofu | Fideos salteados con tofu y vegetales |
 | guiso-de-arroz | Guiso de arroz con carne |
 | pollo-con-brocoli-y-arroz | Pollo con brócoli y arroz |
-| pollo-con-zapallitos | Pollo con zapallitos y arroz |
+| pollo-con-zanahorias-y-arroz | Pollo con zanahorias y arroz |
 | pollo-a-la-plancha-con-arroz-y-ensalada | Pollo a la plancha con arroz y ensalada |
 | arroz-primavera-con-pollo | Arroz primavera con pollo |
 | pollo-al-horno-con-verduras | Pollo al horno con verduras |

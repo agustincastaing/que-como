@@ -4049,16 +4049,16 @@
     "image": "/recipes/pollo-con-brocoli-y-arroz.jpg"
   },
   {
-    "id": "pollo-con-zapallitos",
-    "name": "Pollo con zapallitos y arroz",
-    "description": "Pollo en cubos con zapallitos, cebolla y tomate, todo en una sartén.",
+    "id": "pollo-con-zanahorias-y-arroz",
+    "name": "Pollo con zanahorias y arroz",
+    "description": "Tiras de pollo bien doradas, zanahorias con ajo y unas hojas frescas.",
     "mealTypes": [
       "almuerzo",
       "cena"
     ],
-    "timeMinutes": 35,
+    "timeMinutes": 30,
     "difficulty": "facil",
-    "costTier": 2,
+    "costTier": 1,
     "diets": [
       "omnivoro"
     ],
@@ -4067,60 +4067,65 @@
     "tags": [
       "rapido",
       "sarten",
-      "plato-unico"
+      "plato-unico",
+      "para-chicos"
     ],
     "ingredients": [
       {
         "ingredientId": "pechuga-pollo",
         "qty": 150,
         "unit": "g",
-        "note": "en cubos"
+        "note": "en tiras"
       },
       {
-        "ingredientId": "zapallito",
-        "qty": 200,
+        "ingredientId": "zanahoria",
+        "qty": 150,
         "unit": "g",
-        "note": "en cubos"
-      },
-      {
-        "ingredientId": "tomate",
-        "qty": 80,
-        "unit": "g",
-        "note": "en cubos"
-      },
-      {
-        "ingredientId": "cebolla",
-        "qty": 50,
-        "unit": "g",
-        "note": "en plumas"
+        "note": "en rodajas gruesas"
       },
       {
         "ingredientId": "arroz",
-        "qty": 60,
+        "qty": 70,
         "unit": "g"
       },
       {
-        "ingredientId": "ajo",
+        "ingredientId": "lechuga",
+        "qty": 50,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "perejil",
         "qty": 3,
         "unit": "g",
         "note": "picado"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 4,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
       }
     ],
     "pantry": [
       "sal",
       "pimienta",
       "aceite",
-      "orégano"
+      "pimentón"
     ],
     "steps": [
       "Poné a cocinar el arroz en agua con sal, unos 18 minutos, y escurrilo.",
-      "Mientras tanto, dorá el pollo salpimentado en una sartén grande con aceite 6 a 8 minutos, hasta que no quede nada rosado al cortar un cubo. Retiralo a un plato limpio.",
-      "En la misma sartén rehogá la cebolla y el ajo 4 minutos.",
-      "Sumá los zapallitos y salteá 5 minutos a fuego fuerte, que queden tiernos pero enteros.",
-      "Agregá el tomate, el orégano y el pollo. Cociná 3 minutos más.",
-      "Serví con el arroz."
+      "Mientras tanto, herví las zanahorias en agua con sal 8 minutos, que queden tiernas pero firmes. Escurrilas.",
+      "Condimentá el pollo con sal, pimienta y pimentón. Doralo en una sartén bien caliente con aceite 6 a 8 minutos, hasta que no quede nada rosado al cortar una tira. Pasalo a un plato limpio.",
+      "En la misma sartén salteá las zanahorias con el ajo 3 minutos. Apagá el fuego y sumá el perejil.",
+      "Condimentá la lechuga con el jugo del limón, aceite y sal.",
+      "Serví el pollo con el arroz, las zanahorias y las hojas verdes."
     ],
-    "image": "/recipes/pollo-con-zapallitos.jpg"
+    "image": "/recipes/pollo-con-zanahorias-y-arroz.jpg"
   },
   {
     "id": "pollo-a-la-plancha-con-arroz-y-ensalada",
@@ -4421,8 +4426,8 @@
       "laurel"
     ],
     "steps": [
-      "Salpimentá el pollo y doralo en una olla con aceite por todos lados, unos 8 minutos. Reservalo en un plato.",
-      "Mientras se dora, cortá las verduras. En la misma olla rehogá la cebolla, el morrón y el ajo 5 minutos.",
+      "Salpimentá el pollo y doralo en una olla con aceite por todos lados, unos 8 minutos. Mientras se dora, cortá las verduras.",
+      "Pasá el pollo a un plato. En la misma olla rehogá la cebolla, el morrón y el ajo 5 minutos.",
       "Sumá el tomate con su jugo, el pimentón, el laurel, las papas y el pollo. Agregá agua caliente hasta cubrir las papas a medias.",
       "Tapá y cociná a fuego medio-bajo 35 minutos. Está listo cuando las papas están tiernas y la carne se despega del hueso, sin nada rosado.",
       "Sumá las arvejas y dejá 3 minutos.",
@@ -4505,7 +4510,7 @@
   {
     "id": "fideos-con-tomate-y-albahaca",
     "name": "Fideos con tomate fresco y albahaca",
-    "description": "Tomate apenas cocido, ajo y mucha albahaca. Listo en 20 minutos.",
+    "description": "Tomate apenas cocido, ajo y albahaca fresca.",
     "mealTypes": [
       "almuerzo",
       "cena"
@@ -4620,7 +4625,7 @@
       },
       {
         "ingredientId": "albahaca",
-        "qty": 8,
+        "qty": 5,
         "unit": "g"
       }
     ],
@@ -4667,7 +4672,7 @@
     ],
     "ingredients": [
       {
-        "ingredientId": "fideos-tirabuzon",
+        "ingredientId": "fideos-spaghetti",
         "qty": 100,
         "unit": "g"
       },

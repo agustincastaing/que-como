@@ -780,7 +780,7 @@ describe('"Lo más barato posible"', () => {
             if (cartTotal(estimateCart(plan, catalog)) > min) over++;
           }
         }
-        expect(over / 42).toBeLessThan(0.25);
+        expect(over / 42).toBeLessThan(0.1);
       }
     } finally {
       jest.useRealTimers();
