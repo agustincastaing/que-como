@@ -186,6 +186,15 @@ describe("listAsText", () => {
     );
     expect(text).toBe(["Lista de compras · Qué Como · Coto", "", "VERDULERÍA", "- Cebolla (1 kg) · $1500", "- Ajo", "", "Total aproximado: $1500"].join("\n"));
   });
+
+  it("what was added by hand goes last, without a price, and the total says it isn't in it", () => {
+    const groups = [{ label: "Verdulería", items: [{ name: "Cebolla", detail: "1 kg", price: 1500 }] }];
+    expect(listAsText("Coto", groups, 1500, (n) => `$${n}`, ["Yerba", "Papel higiénico"])).toBe(
+      ["Lista de compras · Qué Como · Coto", "", "VERDULERÍA", "- Cebolla (1 kg) · $1500", "", "OTRAS COSAS", "- Yerba", "- Papel higiénico", "", "Total aproximado, sin las otras cosas: $1500"].join("\n"),
+    );
+    // Everything else at home: just those, with no $0.
+    expect(listAsText("Coto", [], 0, (n) => `$${n}`, ["Yerba"])).toBe(["Lista de compras · Qué Como · Coto", "", "OTRAS COSAS", "- Yerba"].join("\n"));
+  });
 });
 
 

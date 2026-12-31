@@ -23,7 +23,7 @@ import { useAppState } from "@/lib/app-state";
 import { useNow } from "@/lib/use-now";
 import { recipesById } from "@/lib/catalog";
 import { useCart } from "@/lib/cart-client";
-import { ALLERGEN_CONTAINS, ALLERGEN_LABEL, MEAL_LABEL, planDate, plannedMealFor, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
+import { ALLERGEN_CONTAINS, ALLERGEN_LABEL, MEAL_LABEL, planDate, plannedMealFor, storeCostPerPortion, todayIndex, unitPriceOf, vegToSay, weekdayName } from "@/lib/derive";
 import { formatArs, formatMinutes } from "@/lib/format";
 import { holdMidTask } from "@/lib/mid-task";
 import { householdPortions } from "@/lib/planner";
@@ -190,6 +190,8 @@ function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: stri
   const swapSlot = planned && !pastDay ? (planned.fromLeftovers ? `${planned.day - 1}-cena` : `${planned.day}-${planned.meal}`) : null;
   const pantry = recipe.pantry.filter((p) => p !== "agua");
 
+  const veg = vegToSay(recipe, app?.profile);
+
   const share = () => {
     tapHaptic();
     void shareRecipe(recipe, portions);
@@ -241,6 +243,11 @@ function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: stri
               </T>{" "}
               por porción
             </T>
+            {veg && (
+              <T v="bodySm" tone="muted" accessibilityLabel={`Unos ${veg} gramos de verdura por porción`}>
+                Unos {veg} g de verdura por porción
+              </T>
+            )}
           </View>
           <T tone="muted" style={s.description}>
             {recipe.description}

@@ -162,11 +162,16 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
     };
     // Prices load while the steps play. The plan opens once they're in, or at the cap above (never
     // before MIN_MS). A fetch that fails outright, or a store that is down, stops here.
+    let withPrices = true;
     const priced: Promise<boolean> =
       req && req.lines.length
         ? Promise.race([
             // Offline or the store down resolves too, with most lines failed: that is a failure, not prices.
-            fetchCart(req, { force: attempt > 0 }).then((data) => !storeHealth(data.lines).down),
+            // Lines we are waiting to ask for aren't a failure either: the week opens, at our estimates if there is nothing else.
+            fetchCart(req, { force: attempt > 0 }).then((data) => {
+              withPrices = !data.lines.length || data.lines.some((l) => l.status !== "pending");
+              return !storeHealth(data.lines).down;
+            }),
             answering(req),
           ]).catch(() => false)
         : Promise.resolve(true);
@@ -194,7 +199,7 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
       notifyHaptic("success");
       await sleep(FINISH_HOLD_MS);
       if (cancelled) return;
-      leave(true);
+      leave(withPrices);
     });
 
     return () => {
