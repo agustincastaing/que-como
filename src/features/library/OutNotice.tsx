@@ -4,14 +4,14 @@
 import { useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { Button, T } from "@/components/ui";
-import { Ban } from "@/components/ui/icons";
+import { Ban, Check } from "@/components/ui/icons";
 import { restoreRecipe, undoRestore } from "@/features/plan/removed";
 import type { Profile, Recipe } from "@/lib/types";
 import { makeStyles, useColors } from "@/theme";
 import { outReason } from "./library";
 
 const BACK = "Puede volver a salir en tu semana.";
-const REMOVED = "Lo sacaste: no te lo proponemos más.";
+const REMOVED = "Lo sacaste. Si lo sumás, puede volver a salir.";
 /** iOS has no live regions: the button that was pressed is gone, so the change is said. */
 const say = (text: string) => {
   if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
@@ -27,7 +27,7 @@ export function OutNotice({ recipe, profile }: { recipe: Recipe; profile: Profil
   const byHand = !out || out.kind === "removed";
   return (
     <View style={s.notice}>
-      <Ban size={18} color={c.inkMuted} style={s.icon} />
+      {out ? <Ban size={18} color={c.inkMuted} style={s.icon} /> : <Check size={18} strokeWidth={2.4} color={c.albahaca} style={s.icon} />}
       <T v="bodySm" tone={out ? "muted" : "albahaca"} accessibilityLiveRegion="polite" style={s.text}>
         {!out ? BACK : byHand ? REMOVED : `${out.text}: no te lo proponemos. Lo que comen se cambia en Vos.`}
       </T>

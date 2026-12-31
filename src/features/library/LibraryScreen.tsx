@@ -5,6 +5,7 @@ import { Link, useIsFocused, useScrollToTop } from "expo-router";
 import { useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, FlatList, Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { DishPhoto, Doodle, Screen, T, Tappable, TextField } from "@/components/ui";
 import { Info, Search } from "@/components/ui/icons";
 import { track } from "@/lib/analytics";
@@ -130,6 +131,7 @@ export function LibraryScreen() {
                       clearButtonMode="always"
                     />
                   </View>
+                  <SoftEdge />
                 </View>
               );
             case "cards":
@@ -145,7 +147,7 @@ export function LibraryScreen() {
               return (
                 <View style={s.outTitle}>
                   <T v="day" accessibilityRole="header">
-                    No te los proponemos
+                    {item.count === 1 ? "No te lo proponemos" : "No te los proponemos"}
                   </T>
                   <T v="bodySm" tone="muted">
                     {item.count === 1 ? "1 plato. Abajo dice por qué." : `${item.count} platos. Cada uno dice por qué.`}
@@ -157,7 +159,7 @@ export function LibraryScreen() {
                 <View style={s.empty}>
                   <Doodle name="plato" size={112} />
                   <T v="body" tone="muted" center>
-                    No tenemos platos con «{asked}». Probá con un ingrediente, como pollo o zapallo.
+                    No encontramos «{asked}». Buscá por plato o por ingrediente, como arroz o papa.
                   </T>
                 </View>
               );
@@ -182,6 +184,25 @@ export function LibraryScreen() {
 const STICKY = [1];
 /** Android before 10 has no blend modes: the layer that takes the colour out would cover the photo. */
 const CAN_BLEND = Platform.OS !== "android" || Number(Platform.Version) >= 29;
+
+/** Under the stuck search: the dishes scroll out under a soft edge instead of in slices (as Screen's dock). At rest it falls on the gap. */
+function SoftEdge() {
+  const s = useStyles();
+  const c = useColors();
+  return (
+    <View pointerEvents="none" style={s.softEdge}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="searchEdge" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={c.enamel} stopOpacity="1" />
+            <Stop offset="1" stopColor={c.enamel} stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#searchEdge)" />
+      </Svg>
+    </View>
+  );
+}
 
 function DishCard({ card: { recipe, out }, wide, source }: { card: Card; wide: boolean; source: "library" | "search" }) {
   const s = useStyles();
@@ -222,8 +243,9 @@ const useStyles = makeStyles((c) => ({
   // Edge to edge, so the scroll indicator runs along the screen's side; the content keeps the 20 pt margins.
   list: { flex: 1, marginHorizontal: -20 },
   content: { paddingHorizontal: 20, paddingBottom: 32 },
-  search: { backgroundColor: c.enamel, paddingBottom: 12 },
-  row: { flexDirection: "row", gap: 12, paddingTop: 4, paddingBottom: 20 },
+  search: { backgroundColor: c.enamel, paddingBottom: 4 },
+  softEdge: { position: "absolute", top: "100%", left: 0, right: 0, height: 12 },
+  row: { flexDirection: "row", gap: 12, paddingVertical: 12 },
   card: { flex: 1, minWidth: 0 },
   photo: { width: "100%", aspectRatio: 1, borderRadius: radius.md },
   photoWide: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md },
@@ -233,7 +255,7 @@ const useStyles = makeStyles((c) => ({
   name: { marginTop: 8 },
   meta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { flexShrink: 1 },
-  outTitle: { paddingTop: 12, paddingBottom: 12, gap: 2 },
+  outTitle: { paddingTop: 20, paddingBottom: 4, gap: 2 },
   empty: { alignItems: "center", gap: 16, paddingTop: 32, paddingHorizontal: 20 },
   statusBand: { position: "absolute", top: 0, left: -20, right: -20, backgroundColor: c.enamel },
 }));

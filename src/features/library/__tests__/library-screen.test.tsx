@@ -49,11 +49,11 @@ it("a dish with TACC says so, dimmed, in words and aloud; one that fits is a pla
   await act(async () => root.render(<LibraryScreen />));
   await search("fideos con tuco");
   expect(labels()).toEqual(["Fideos con tuco. Tiene TACC. No te lo proponemos"]);
-  expect(texts()).toEqual(expect.arrayContaining(["No te los proponemos", "Tiene TACC"]));
+  expect(texts()).toEqual(expect.arrayContaining(["No te lo proponemos", "Tiene TACC"]));
   expect(all((p) => (StyleSheet.flatten(p.style as object | undefined) as { opacity?: number } | undefined)?.opacity === 0.5)).toHaveLength(1);
   await search("humita");
   expect(labels()).toEqual(["Humita en olla, 35 min"]);
-  expect(texts()).not.toContain("No te los proponemos");
+  expect(texts().join(" ")).not.toContain("proponemos");
 });
 
 it("under a Dynamic Island the search row never starts above the list: RN's sticky header throws on a negative y", async () => {
@@ -67,7 +67,7 @@ it("under a Dynamic Island the search row never starts above the list: RN's stic
 it("nothing found says what to try, and the search is counted without its text", async () => {
   await act(async () => root.render(<LibraryScreen />));
   await search("sushi");
-  expect(texts().join(" ")).toContain("No tenemos platos con «sushi»");
+  expect(texts().join(" ")).toContain("No encontramos «sushi»");
   await act(async () => jest.advanceTimersByTime(1100));
   expect(mockTrack.mock.calls).toEqual([["Recipe Library Viewed", {}], ["Recipe Library Searched", { results: 0 }]]);
 });

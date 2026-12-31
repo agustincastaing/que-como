@@ -19,10 +19,13 @@ describe("outReason", () => {
     expect(outReason(pizza, { ...profile, removedRecipes: [pizza.id], avoidAllergens: ["gluten"] })).toEqual({ kind: "allergy", text: "Tiene TACC" });
   });
 
-  it("TACC goes before another allergy the dish has first", () => {
-    const tarta = recipes.find((r) => r.allergens.includes("huevo") && r.allergens.includes("gluten"))!;
+  it("says every allergy of the household the dish has, TACC first", () => {
+    const tarta = recipesById.get("tarta-de-jamon-y-queso")!;
     const backwards = { ...tarta, allergens: [...tarta.allergens].reverse() };
-    for (const r of [tarta, backwards]) expect(outReason(r, { ...profile, avoidAllergens: ["huevo", "lacteos", "gluten"] })?.text).toBe("Tiene TACC");
+    for (const r of [tarta, backwards]) {
+      expect(outReason(r, { ...profile, avoidAllergens: ["huevo", "gluten"] })?.text).toBe("Tiene TACC y huevo");
+      expect(outReason(r, { ...profile, avoidAllergens: ["lacteos", "huevo", "gluten", "mani"] })?.text).toMatch(/^Tiene TACC, (huevo y lácteos|lácteos y huevo)$/);
+    }
   });
 });
 

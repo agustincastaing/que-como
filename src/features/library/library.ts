@@ -13,12 +13,15 @@ export interface Out {
 }
 
 /**
- * Why the planner never proposes this dish here; null when it can. An allergy goes before anything else, and TACC
- * before any other allergy: a dish with TACC that was also taken out has to say TACC, and adding it back wouldn't bring it back.
+ * Why the planner never proposes this dish here; null when it can. An allergy goes before anything else, with every
+ * one of the household's that the dish has, TACC first: a dish with TACC that was also taken out has to say TACC, and adding it back wouldn't bring it back.
  */
 export function outReason(recipe: Recipe, profile: Profile): Out | null {
-  const allergy = (["gluten", ...recipe.allergens] as const).find((a) => recipe.allergens.includes(a) && profile.avoidAllergens.includes(a));
-  if (allergy) return { kind: "allergy", text: ALLERGEN_CONTAINS[allergy] };
+  const has = recipe.allergens.filter((a) => profile.avoidAllergens.includes(a)).sort((a, b) => Number(b === "gluten") - Number(a === "gluten"));
+  if (has.length) {
+    const [first, ...rest] = has.map((a, i) => (i ? ALLERGEN_CONTAINS[a].replace("Tiene ", "") : ALLERGEN_CONTAINS[a]));
+    return { kind: "allergy", text: rest.length ? `${[first, ...rest.slice(0, -1)].join(", ")} y ${rest.at(-1)}` : first };
+  }
   const answers = whyNot(recipe, profile);
   if (answers) return { kind: "answers", text: answers };
   return profile.removedRecipes?.includes(recipe.id) ? { kind: "removed", text: "Lo sacaste" } : null;
