@@ -28,7 +28,7 @@ Cada evento responde una de estas cinco preguntas:
 | **Embudo de activación** (gente nueva, ventana de 7 días) | `App Opened` (`is_first_open`) → `Onboarding Started` → `Onboarding Completed` → `Plan Generated` (`is_first_plan`) → `Cart Viewed` → `Cart Sent To Store`. Abandono por paso: `Onboarding Step Viewed` por `step`. |
 | **Tiempo de onboarding** | Mediana de `duration_s` de `Onboarding Completed` (meta de PRODUCT.md: menos de 2 minutos). |
 | **Aceptación de la semana** | `Meal Swapped` / (`Plan Generated` + `Next Week Planned`), es decir, cambios por semana armada (meta: pocos). `plan_id` en `Meal Swapped` permite verlo por semana. |
-| **Recetas** | De las personas con `App Opened` en la semana, cuántas abren alguna receta: usuarios únicos con `Recipe Viewed` / usuarios únicos con `App Opened`. Es el número que tiene que subir con la tab Recetas; `source` = library o search dice cuánto viene de ahí. Búsquedas sin nada: `Recipe Library Searched` con `results` = 0. |
+| **Tab Recetas** | Solo entre quienes la tienen (`app_version` y `update_id` desde la que la trae), por semana. **Le sirve** (el número principal): usuarios únicos con `Recipe Viewed` y `source` = library o search / únicos con `Recipe Library Viewed`; meta: 60 %. **Llega:** únicos con `Recipe Library Viewed` / únicos con `App Opened`; meta: 40 %. **Vuelven:** de los que abrieron una receta desde ahí, cuántos lo hacen otra vez la semana siguiente. Las metas son una primera vara, sin historia atrás. De contexto, únicos con cualquier `Recipe Viewed` / únicos con `App Opened`: también lo mueven la semana y los avisos. Búsquedas sin nada: `Recipe Library Searched` con `results` = 0. |
 | **Retención** | D1 y D7: primer evento `App Opened` con `is_first_open` = true, vuelta `App Opened`. W1 y W4: primer evento `Plan Generated` con `is_first_plan` = true, vuelta `Next Week Planned`, `Cart Viewed` o `Recipe Viewed`. |
 | **Calidad del carrito** | `Handoff Follow-Up Answered` con `answer` = all contra missing; `added` y `failed` de `Cart Sent To Store`. |
 | **Salud de los súper** | Por súper y por día: usuarios únicos con `Store Fetch Failed` con `background` = false / usuarios únicos con `Cart Viewed` en ese súper (los dos son el súper que la persona tiene elegido). Las fallas con `background` = true son los carritos de comparación de fondo: se miran aparte, como conteo, sin tasa. No contar eventos: un súper caído se reintenta cada 30 s, y el evento sale a lo sumo una vez cada 10 minutos por súper, tipo y `background`. |
@@ -82,7 +82,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Cooking Mode Started` | Prenden el modo cocina | `recipe_id` | `recipe/RecipeScreen.tsx` |
 | `Recipe Cooked` | Tildan el último paso | `recipe_id`, `steps` | `recipe/RecipeScreen.tsx` |
 | `Recipe Shared` | Se abre la hoja de compartir de una receta | `recipe_id` | `recipe/share.ts` |
-| `Recipe Library Viewed` | Se ve la tab Recetas (la primera vez por sesión) | — | `library/LibraryScreen.tsx` |
+| `Recipe Library Viewed` | Entran a la tab Recetas (cada vez: contar usuarios únicos) | — | `library/LibraryScreen.tsx` |
 | `Recipe Library Searched` | Buscan en Recetas y dejan de escribir por un segundo. Nunca lo que escribieron | `results` (cuántos platos encontró; 0 = falta algo en el catálogo o en el buscador) | `library/LibraryScreen.tsx` |
 
 ### Carrito y súper

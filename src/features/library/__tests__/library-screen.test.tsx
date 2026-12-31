@@ -7,7 +7,7 @@ import { createRoot } from "test-renderer";
 import { getState, hydrateAppState, resetAppStateForTests, setState, useAppState } from "@/lib/app-state";
 import { recipesById } from "@/lib/catalog";
 import type { Profile } from "@/lib/types";
-import { LibraryScreen } from "../LibraryScreen";
+import { foundAloud, LibraryScreen } from "../LibraryScreen";
 import { OutNotice } from "../OutNotice";
 
 jest.mock("react-native-worklets", () => ({}));
@@ -70,6 +70,10 @@ it("nothing found says what to try, and the search is counted without its text",
   expect(texts().join(" ")).toContain("No tenemos platos con «sushi»");
   await act(async () => jest.advanceTimersByTime(1100));
   expect(mockTrack.mock.calls).toEqual([["Recipe Library Viewed", {}], ["Recipe Library Searched", { results: 0 }]]);
+});
+
+it("what was found is said with how many aren't for this household", () => {
+  expect([[0, 0], [8, 0], [1, 1], [3, 3], [3, 1], [5, 2]].map(([n, out]) => foundAloud(n, out))).toEqual(["Ningún plato", "8 platos", "1 plato. No te lo proponemos", "3 platos. No te los proponemos", "3 platos. 1 no te lo proponemos", "5 platos. 2 no te los proponemos"]);
 });
 
 function Notice({ id }: { id: string }) {

@@ -90,6 +90,7 @@ function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: stri
   const focused = useIsFocused();
   usePreventZoomTransitionDismissal({ unstable_dismissalBoundsRect: { maxX: ZOOM_DISMISS_EDGE } });
 
+  const browsed = from === "library" || from === "search" ? from : null;
   const planned = plannedMealFor(app?.plan, id, day, mealType);
 
   // Once per opening, and not for a peek (long press) nor the copy prefetched behind Semana.
@@ -97,9 +98,10 @@ function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: stri
   useEffect(() => {
     if (preview || !focused || viewed.current) return;
     viewed.current = true;
-    track("Recipe Viewed", { recipe_id: id, from_plan: !!planned, ...(from === "library" || from === "search" ? { source: from } : {}) });
-    noteSeenWeek();
-  }, [preview, focused, id, planned, from]);
+    track("Recipe Viewed", { recipe_id: id, from_plan: !!planned, ...(browsed ? { source: browsed } : {}) });
+    // Looking around Recetas isn't having seen the week: the reminders offer waits for that.
+    if (!browsed) noteSeenWeek();
+  }, [preview, focused, id, planned, browsed]);
 
   const basePortions = (() => {
     if (planned) {

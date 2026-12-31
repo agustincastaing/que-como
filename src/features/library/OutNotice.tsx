@@ -2,13 +2,20 @@
 // An allergy has its own notice there (RecipeScreen), in red and with nothing to add back.
 
 import { useState } from "react";
-import { View } from "react-native";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import { Button, T } from "@/components/ui";
 import { Ban } from "@/components/ui/icons";
 import { restoreRecipe, undoRestore } from "@/features/plan/removed";
 import type { Profile, Recipe } from "@/lib/types";
 import { makeStyles, useColors } from "@/theme";
 import { outReason } from "./library";
+
+const BACK = "Puede volver a salir en tu semana.";
+const REMOVED = "Lo sacaste: no te lo proponemos más.";
+/** iOS has no live regions: the button that was pressed is gone, so the change is said. */
+const say = (text: string) => {
+  if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
+};
 
 export function OutNotice({ recipe, profile }: { recipe: Recipe; profile: Profile }) {
   const s = useStyles();
@@ -22,7 +29,7 @@ export function OutNotice({ recipe, profile }: { recipe: Recipe; profile: Profil
     <View style={s.notice}>
       <Ban size={18} color={c.inkMuted} style={s.icon} />
       <T v="bodySm" tone={out ? "muted" : "albahaca"} accessibilityLiveRegion="polite" style={s.text}>
-        {!out ? "Puede volver a salir en tu semana." : byHand ? "Lo sacaste: no te lo proponemos más." : `${out.text}: no te lo proponemos. Lo que comen se cambia en Vos.`}
+        {!out ? BACK : byHand ? REMOVED : `${out.text}: no te lo proponemos. Lo que comen se cambia en Vos.`}
       </T>
       {out?.kind === "removed" && (
         <Button
@@ -32,6 +39,7 @@ export function OutNotice({ recipe, profile }: { recipe: Recipe; profile: Profil
           onPress={() => {
             setBack(true);
             restoreRecipe(recipe.id);
+            say(BACK);
           }}
         />
       )}
@@ -43,6 +51,7 @@ export function OutNotice({ recipe, profile }: { recipe: Recipe; profile: Profil
           onPress={() => {
             setBack(false);
             undoRestore(recipe.id, "recipe");
+            say(REMOVED);
           }}
         />
       )}

@@ -34,6 +34,15 @@ function toRows(fits: Card[], out: Card[], columns: number): Row[] {
   ];
 }
 
+/** What a search found, read aloud: the dishes that aren't for this household are said there and then, not only on their card. */
+export function foundAloud(found: number, out: number) {
+  if (!found) return "Ningún plato";
+  const dishes = plural(found, "plato", "platos");
+  if (!out) return dishes;
+  if (out === found) return `${dishes}. ${found === 1 ? "No te lo proponemos" : "No te los proponemos"}`;
+  return `${dishes}. ${out === 1 ? "1 no te lo proponemos" : `${out} no te los proponemos`}`;
+}
+
 export function LibraryScreen() {
   const s = useStyles();
   const c = useColors();
@@ -45,17 +54,17 @@ export function LibraryScreen() {
   const [seen, setSeen] = useState(focused);
   if (focused && !seen) setSeen(true);
   useEffect(() => {
-    if (seen) track("Recipe Library Viewed", {});
-  }, [seen]);
+    if (focused) track("Recipe Library Viewed", {});
+  }, [focused]);
 
   const [query, setQuery] = useState("");
   // The box answers every key at once; the grid follows as soon as it can.
   const asked = useDeferredValue(query.trim());
   const all = useMemo(() => libraryCards(recipes, profile), [profile]);
-  const { rows, found } = useMemo(() => {
+  const { rows, found, foundOut } = useMemo(() => {
     const fits = searchCards(all.fits, asked);
     const out = searchCards(all.out, asked);
-    return { rows: toRows(fits, out, columns), found: fits.length + out.length };
+    return { rows: toRows(fits, out, columns), found: fits.length + out.length, foundOut: out.length };
   }, [all, asked, columns]);
 
   useEffect(() => {
@@ -63,10 +72,10 @@ export function LibraryScreen() {
     const t = setTimeout(() => {
       // Never what was typed: only how many dishes it found (docs/ANALITICA.md › Privacidad).
       track("Recipe Library Searched", { results: found });
-      AccessibilityInfo.announceForAccessibility(found ? plural(found, "plato", "platos") : "Ningún plato");
+      AccessibilityInfo.announceForAccessibility(foundAloud(found, foundOut));
     }, SETTLED_MS);
     return () => clearTimeout(t);
-  }, [asked, found]);
+  }, [asked, found, foundOut]);
 
   // Searching takes the title away and leaves the box at the top, with the results from the first one.
   const list = useRef<FlatList<Row>>(null);
