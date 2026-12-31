@@ -9,6 +9,7 @@ import { clear, Sheet, T, Tappable, tapHaptic, useOncePerOpen, useSelect } from 
 import { track } from "@/lib/analytics";
 import { setState } from "@/lib/app-state";
 import { formatArs } from "@/lib/format";
+import { siteFor } from "@/lib/stores";
 import type { StoreId } from "@/lib/types";
 import { DUR, EASE_STANDARD, HIT, makeStyles, useColors } from "@/theme";
 import type { CompareRow } from "./useComparison";
@@ -48,6 +49,9 @@ function foundNone(row: CompareRow) {
   return row.state.kind === "priced" && lines > 0 && row.notFound === lines;
 }
 
+/** Coto's: the others ask for the account at the checkout. */
+const LOGIN_FIRST = "Pide iniciar sesión para cargar el carrito.";
+
 /** What a row says for screen readers after the name. */
 function stateLabel(row: CompareRow) {
   const st = row.state;
@@ -77,6 +81,8 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
             const promo = promoLine(meta.id);
             const blocked = meta.id === current ? null : (unavailable?.(meta.id) ?? null);
             const action = blocked ? null : state.kind === "idle" ? "Comparar" : state.kind === "failed" ? "Probá de nuevo" : null;
+            // Said before they switch to it, not once the list is on its way.
+            const login = !blocked && siteFor(meta.id)?.needsLogin ? LOGIN_FIRST : null;
             const none = foundNone(row);
             const notFound = state.kind === "priced" ? (none ? NONE_FOUND : notFoundLabel(row.notFound)) : null;
             return (
@@ -85,7 +91,7 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   accessibilityHint={selected ? undefined : blocked ? "Te lleva a poner tu código postal." : "Rearma la lista con sus productos y precios. Tu semana no cambia."}
-                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", blocked ?? stateLabel(row), promo ?? ""].filter(Boolean).join(", ")}
+                  accessibilityLabel={[meta.name, isCheapest ? cheapestLabel : "", blocked ?? stateLabel(row), login ?? "", promo ?? ""].filter(Boolean).join(", ")}
                   onPress={() => {
                     if (blocked) {
                       if (!once()) return;
@@ -127,6 +133,11 @@ export function StorePickerSheet({ open, onClose, onPick, rows, current, cheapes
                     {!!blocked && (
                       <T v="meta" tone="muted">
                         {blocked}
+                      </T>
+                    )}
+                    {!!login && (
+                      <T v="meta" tone="muted">
+                        {login}
                       </T>
                     )}
                     {state.kind === "failed" && !blocked && (

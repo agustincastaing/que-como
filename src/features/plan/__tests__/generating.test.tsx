@@ -103,6 +103,13 @@ it("fails (instead of opening a week without prices) when the store doesn't answ
   expect(down.failed).toBeLessThanOrEqual(1600);
 });
 
+it("opens the week at our estimates, without failing, when the store's prices have to wait", async () => {
+  const waiting = { ...failedLine, status: "pending" as const, wait: { until: Date.now() + 600_000, blocked: true, seen: false } };
+  const out = await timeToPlan(300, { firstLineMs: Infinity, lines: [waiting, waiting] });
+  expect(out.failed).toBeUndefined();
+  expect(out.opened).toBeLessThanOrEqual(2500 + FINISH_HOLD_MS + LIFT_MS + 100);
+});
+
 it("a week it plans itself lands with a few light notches, never a buzz, and the finish is one success haptic, held a beat before the week opens", async () => {
   jest.mocked(softHaptic).mockClear();
   jest.mocked(notifyHaptic).mockClear();

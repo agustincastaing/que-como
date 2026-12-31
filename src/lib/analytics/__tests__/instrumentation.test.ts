@@ -4,9 +4,9 @@
 
 import { newDraft } from "@/features/onboarding/draft";
 import { commitOnboarding, saveEditedStep } from "@/features/onboarding/commit";
-import { applySwap, planNextWeek, repeatWeek } from "@/features/plan/actions";
+import { applySwap, planNextWeek, regenerateWeek, repeatWeek } from "@/features/plan/actions";
 import { initAnalytics, resetAnalyticsForTests } from "@/lib/analytics/client";
-import { markSentToStore } from "@/lib/analytics/props";
+import { markSentToStore, planGeneratedProps } from "@/lib/analytics/props";
 import { getState, markShopped, resetAppStateForTests, setState } from "@/lib/app-state";
 import type { CartRequest } from "@/lib/cart";
 import { fetchCart, FETCH_FAILED_EVERY_MS, resetCartCache } from "@/lib/cart-client";
@@ -62,6 +62,13 @@ it("commitOnboarding → Onboarding Completed with the profile summary, and Wall
   expect(Object.keys(done)).not.toContain("postal_code");
 });
 
+it("«Más verdura» and «Menos carne roja» go in the summary, on or off", () => {
+  const draft = { ...newDraft(), ...profile, start: "2026-11-18", weekDays: 5, budgetTouched: true };
+  commitOnboarding(draft, null, []);
+  commitOnboarding({ ...draft, moreVeg: true }, null, []);
+  expect(events("Onboarding Completed")).toMatchObject([{ more_veg: false, less_red_meat: false }, { more_veg: true, less_red_meat: false }]);
+});
+
 it("a second onboarding is not the first", () => {
   setState({ profile });
   commitOnboarding({ ...newDraft(), ...profile, start: "2026-11-18", weekDays: 5, budgetTouched: true }, null, []);
@@ -80,7 +87,7 @@ it("applySwap → Meal Swapped with both dishes and where it came from; its undo
   const slot = plan.meals.find((m) => !m.fromLeftovers)!;
   const other = catalog.recipes.find((r) => r.id !== slot.recipeId)!.id;
   applySwap(plan, slot.day, slot.meal, other, { source: "menu", priceDelta: -1200 });
-  expect(events("Meal Swapped")).toEqual([{ plan_id: plan.id, from_recipe: slot.recipeId, to_recipe: other, day: slot.day, meal: slot.meal, source: "menu", price_delta: -1200 }]);
+  expect(events("Meal Swapped")).toEqual([{ plan_id: plan.id, from_recipe: slot.recipeId, to_recipe: other, from_picked: false, day: slot.day, meal: slot.meal, source: "menu", price_delta: -1200 }]);
   (showToast as jest.Mock).mock.lastCall![1].onClick();
   expect(events("Swap Undone")).toHaveLength(1);
 });
@@ -90,6 +97,28 @@ it("planNextWeek and repeatWeek → Next Week Planned with their mode", () => {
   planNextWeek(profile);
   repeatWeek(profile, getState().plan!);
   expect(events("Next Week Planned").map((p) => p.mode)).toEqual(["new", "repeat"]);
+});
+
+it("every week proposed says its dishes, unless they would tell an allergy or celiac disease", () => {
+  const cooked = (p: typeof plan) => [...new Set(p.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))];
+  const run = (home: Profile) => {
+    mockTrack.mockClear();
+    setState({ profile: home, plan });
+    planNextWeek(home);
+    const next = getState().plan!;
+    regenerateWeek(home, next);
+    saveEditedStep("dieta", { ...newDraft(), ...home, diet: "vegetariano", budgetTouched: true, storeTouched: true }, []);
+    return [planGeneratedProps(plan, home, true, 0), events("Next Week Planned")[0], events("Week Rebuilt")[0], events("Onboarding Step Edited")[0]];
+  };
+  const [generated, , , edited] = run({ ...profile, avoidAllergens: [] });
+  expect(generated).toMatchObject({ plan_id: plan.id, recipes: cooked(plan) });
+  expect(edited.recipes).toEqual(cooked(getState().plan!));
+  expect(events("Week Rebuilt")[0].recipes.length).toBeGreaterThan(0);
+  expect(events("Next Week Planned")[0].recipes.length).toBeGreaterThan(0);
+  for (const event of run({ ...profile, avoidAllergens: ["gluten"] })) {
+    expect(event.plan_id).toBeTruthy();
+    expect(event).not.toHaveProperty("recipes");
+  }
 });
 
 it("Cart Sent To Store is first_for_plan only the first time for a week", () => {

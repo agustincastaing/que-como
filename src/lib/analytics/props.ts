@@ -5,6 +5,7 @@ import { getState, markShopped } from "../app-state";
 import { estimateFor } from "../derive";
 import { planBudget } from "../planner";
 import type { Plan, Profile } from "../types";
+import { cookedRecipeIds } from "../weeks";
 import { analyticsFacts, noteCartSent } from "./client";
 import type { EventProps } from "./events";
 import { track } from "./index";
@@ -16,6 +17,14 @@ export function budgetFor(profile: Profile | null): number | null {
 
 export function overBudget(total: number | null, budget: number | null): boolean | null {
   return total === null || budget === null ? null : total > budget;
+}
+
+/**
+ * A week and the dishes it proposes, to read the swaps against. Without the dishes when the household avoids an
+ * allergen: a whole week without gluten says there's a celiac at the table, and that never leaves the phone.
+ */
+export function proposedWeek(plan: Pick<Plan, "id" | "meals">, profile: Profile): { plan_id: string; recipes?: string[] } {
+  return { plan_id: plan.id, ...(profile.avoidAllergens.length ? {} : { recipes: cookedRecipeIds(plan) }) };
 }
 
 /** «Plan Generated» for a week just committed. Call before the plan is saved (is_first_plan reads the state). */
@@ -32,6 +41,7 @@ export function planGeneratedProps(plan: Plan, profile: Profile, withPrices: boo
     estimated_total: estimated,
     budget_weekly: budget,
     over_budget: overBudget(estimated, budget),
+    ...proposedWeek(plan, profile),
   };
 }
 

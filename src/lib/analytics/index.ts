@@ -81,7 +81,8 @@ setSuperPropsProvider(() => {
     update_id: updateId,
     onboarded: !!p,
     // The store in use; an event's own `store` is the one it is about.
-    current_store: st.store,
+    // Nobody has picked one before the profile: the state's default isn't their answer.
+    current_store: p ? st.store : undefined,
     household_size: p ? p.adults + p.kids : undefined,
     $os: osName,
     $app_version_string: appVersion,

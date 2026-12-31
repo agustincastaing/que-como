@@ -41,6 +41,28 @@ export class HttpError extends Error {
   }
 }
 
+/** The longest a StoreWait may ask to wait: one further ahead than this means the phone's clock moved. */
+export const MAX_WAIT_MS = 2 * 3600_000;
+/** Whether a wait until `until` still holds. A clock set back must not leave anyone waiting for good. */
+export const isWaiting = (until: number, now: number) => until > now && until - now <= MAX_WAIT_MS;
+
+/**
+ * We chose not to ask the store until `until`: our own limit is reached, or (`blocked`) it turned this phone away.
+ * Not the store failing: the line keeps our estimate and is asked again then.
+ */
+export class StoreWait extends Error {
+  readonly until: number;
+  readonly blocked: boolean;
+  /** This very request met the block; the ones after it weren't made. */
+  readonly seen: boolean;
+  constructor(until: number, blocked = false, seen = false) {
+    super(`${blocked ? "paused: the store turned this phone away" : "our limit of searches is reached"}, until ${new Date(until).toISOString()}`);
+    this.until = until;
+    this.blocked = blocked;
+    this.seen = seen;
+  }
+}
+
 async function request<T>(url: string, init: RequestInit, read: (res: Response) => Promise<T>): Promise<T> {
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

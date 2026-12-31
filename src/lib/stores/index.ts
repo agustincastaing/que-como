@@ -8,7 +8,7 @@ import type { StoreSite } from "./site";
 import type { SearchOptions, StoreInfo, StoreProduct } from "./types";
 import { TtlCache } from "./util";
 import { isVtexStore, searchVtex, VTEX_STORES } from "./vtex";
-import { LA_ANONIMA_HOST, laAnonimaSite, searchLaAnonima } from "./laanonima";
+import { LA_ANONIMA_HOST, laAnonimaSite, resetLaAnonimaLimit, searchLaAnonima } from "./laanonima";
 
 export const STORES: StoreInfo[] = [
   { id: "coto", name: "Coto Digital", handoff: "list", host: "www.coto.com.ar", color: "#e30613" },
@@ -91,6 +91,7 @@ export function clearStoreCaches() {
   cache.clear();
   seen.clear();
   chosen.clear();
+  resetLaAnonimaLimit();
   clearTimeout(persistTimer);
   persistTimer = undefined;
 }

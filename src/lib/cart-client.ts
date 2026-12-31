@@ -24,6 +24,7 @@ import { estimateFor } from "./derive";
 import { cartTotal } from "./planner";
 import { forget, persist, STORAGE_KEYS } from "./storage";
 import { createStore } from "./store";
+import { isWaiting } from "./stores/util";
 import type { Allergen, CartLineEstimate, StoreId } from "./types";
 
 export type { CartResponse, ResolvedLine };
@@ -43,6 +44,8 @@ type Entry =
 interface CachedLine {
   line: ResolvedLine;
   at: number;
+  /** In lastByIng: the signature it answered (same amount, same chosen product). */
+  key?: string;
 }
 
 const entries = new Map<string, Entry>();
@@ -78,12 +81,17 @@ const BACKGROUND_TIMEOUT_MS = 60_000;
 /** Line signatures some request is fetching right now (count of requests): not asked for again while they fill in. */
 const inflight = new Map<string, number>();
 /**
- * Line signatures a request gave up on (our timeout), and when. They aren't asked for again before ERROR_RETRY_MS,
- * whatever else changes: also a line whose last real answer is out of date, which the error line can't replace
- * (lineCache keeps the real answer, and the screen keeps showing its product).
+ * Line signatures not to ask for before `until`: a request gave up on them (our timeout: ERROR_RETRY_MS), or we are
+ * waiting to ask the store (`wait`, see StoreWait). Whatever else changes: also a line whose last real answer is out
+ * of date, which the error line can't replace (lineCache keeps the real answer, and the screen keeps showing its product).
  */
-const failedAt = new Map<string, number>();
-const recentlyFailed = (k: string, now = Date.now()) => now - (failedAt.get(k) ?? -Infinity) < ERROR_RETRY_MS;
+const held = new Map<string, { until: number; wait?: CartWait }>();
+const holdOf = (k: string, now = Date.now()) => {
+  const h = held.get(k);
+  return h && isWaiting(h.until, now) ? h : undefined;
+};
+/** Why some prices are still to come without having failed: "turn", our own limit; "blocked", the store turned this phone away. */
+export type CartWait = "turn" | "blocked";
 let restored = false;
 /** The saved lines loading at launch (not awaited by the splash): views wait for them instead of fetching lines about to be restored. */
 let restoring: Promise<void> | null = null;
@@ -129,21 +137,28 @@ function remember(map: Map<string, CachedLine>, key: string, value: CachedLine, 
 }
 
 /**
- * False once a line needs asking again: a store failure after ERROR_RETRY_MS, an answer after FRESH_TTL or
+ * False once a line needs asking again: a store failure after ERROR_RETRY_MS, our own wait when it ends, an answer after FRESH_TTL or
  * from before this morning's repricing (shelf prices move; an app kept open for days must not show Monday's). It keeps showing meanwhile.
  */
-const isCurrent = (c: CachedLine, now: number) => (c.line.status === "error" ? now - c.at < ERROR_RETRY_MS : isFreshAt(c.at, now));
+const isCurrent = (c: CachedLine, now: number) => (c.line.wait ? isWaiting(c.line.wait.until, now) : c.line.status === "error" ? now - c.at < ERROR_RETRY_MS : isFreshAt(c.at, now));
+
+/** The store said something about the line: it has it or it doesn't. Not a failure, nor one still to be asked for. */
+const isAnswer = (l: ResolvedLine) => l.status === "ok" || l.status === "not-found";
 
 /** Keep what the store answered for one requested line. A store error never replaces a real answer. */
 function ingestLine(ctx: string, l: CartRequestBody["lines"][number], line: ResolvedLine, at = Date.now()) {
   if (line.ingredientId !== l.ingredientId) return;
   const lk = lineKey(ctx, l);
   const ik = ingKey(ctx, l.ingredientId);
-  const failed = line.status === "error";
-  if (!failed) failedAt.delete(lk);
-  if (!failed || !lineCache.get(lk) || lineCache.get(lk)!.line.status === "error") remember(lineCache, lk, { line, at }, MAX_LINES);
-  if (!failed || !lastByIng.get(ik) || lastByIng.get(ik)!.line.status === "error") {
-    remember(lastByIng, ik, { line, at }, MAX_LINES);
+  const failed = !isAnswer(line);
+  if (line.wait) held.set(lk, { until: line.wait.until, wait: line.wait.blocked ? "blocked" : "turn" });
+  else held.delete(lk);
+  const last = lastByIng.get(ik);
+  // Waiting to ask doesn't hide (nor drop from what's saved) the last answer for this same line, from an earlier launch: deriveCart shows it as old.
+  if (line.wait && last?.key === lk && isAnswer(last.line)) remember(lineCache, lk, last, MAX_LINES);
+  else if (!failed || !lineCache.get(lk) || !isAnswer(lineCache.get(lk)!.line)) remember(lineCache, lk, { line, at }, MAX_LINES);
+  if (!failed || !last || !isAnswer(last.line)) {
+    remember(lastByIng, ik, { line, at, key: lk }, MAX_LINES);
     bumpContext(ctx);
   }
 }
@@ -166,9 +181,11 @@ function ingest(req: CartRequestBody, data: CartResponse, at = Date.now()) {
 function liveEntry(key: string, now = Date.now()): Entry | undefined {
   const e = entries.get(key);
   if (!e || e.status === "loading") return e;
-  const failed = e.status === "error" || e.data.lines.some((l) => l.status === "error");
-  return (failed ? now - e.at < ERROR_RETRY_MS : isFreshAt(e.at, now)) ? e : undefined;
+  const live = e.status === "error" ? now - e.at < ERROR_RETRY_MS : e.data.lines.every((line) => isCurrent({ line, at: e.at }, now));
+  return live ? e : undefined;
 }
+
+const isFailed = (l: ResolvedLine) => l.status === "error";
 
 /**
  * «Probá de nuevo» on what failed: the lines of this request the store failed on or a timeout gave up on
@@ -181,7 +198,11 @@ export function expireFailed(req: CartRequestBody): boolean {
   let any = false;
   for (const l of req.lines) {
     const k = lineKey(ctx, l);
-    if (failedAt.delete(k)) any = true;
+    const h = held.get(k);
+    if (h && !h.wait) {
+      held.delete(k);
+      any = true;
+    }
     if (lineCache.get(k)?.line.status === "error") {
       lineCache.delete(k);
       any = true;
@@ -190,7 +211,7 @@ export function expireFailed(req: CartRequestBody): boolean {
   const prefix = `${ctx.slice(0, -1)},`;
   for (const [k, e] of entries) {
     if (!k.startsWith(prefix) || e.status === "loading") continue;
-    if (e.status === "error" || e.data.lines.some((l) => l.status === "error")) {
+    if (e.status === "error" || e.data.lines.some(isFailed)) {
       entries.delete(k);
       any = true;
     }
@@ -243,7 +264,7 @@ async function loadSavedLines() {
       if (isFreshAt(at, Date.now()) && !lineCache.has(key)) lineCache.set(key, { line, at });
       const prev = lastByIng.get(ingKey(ctx, id));
       if (!prev || prev.at < at) {
-        lastByIng.set(ingKey(ctx, id), { line, at });
+        lastByIng.set(ingKey(ctx, id), { line, at, key });
         bumpContext(ctx);
       }
     }
@@ -280,8 +301,8 @@ function persistSoon() {
   if (persistTimer) return;
   persistTimer = setTimeout(() => {
     persistTimer = null;
-    // Lines the store failed on aren't worth keeping.
-    const out = [...lineCache.entries()].filter(([, c]) => c.line.status !== "error").slice(-MAX_PERSISTED_LINES).map(([k, c]) => [k, c.at, c.line]);
+    // Only answers are worth keeping.
+    const out = [...lineCache.entries()].filter(([, c]) => isAnswer(c.line)).slice(-MAX_PERSISTED_LINES).map(([k, c]) => [k, c.at, c.line]);
     persist(CACHE_KEY, JSON.stringify(out));
   }, 800);
 }
@@ -351,7 +372,10 @@ export function fetchCart(req: CartRequestBody, { force = false, background = fa
       const at = Date.now();
       // Supply health: one event per fetch that lost lines (the store down, or some lines failing).
       const health = storeHealth(data.lines);
-      if (health.errored) reportFetchFailed({ store: req.store, kind: health.down ? "down" : "lines_failed", failed_lines: health.errored, lines: req.lines.length, background });
+      // The store turning this phone away is told once, by the request that met it; our own waits never are.
+      const blocked = data.lines.some((l) => l.wait?.seen) ? data.lines.filter((l) => l.wait).length : 0;
+      if (blocked) reportFetchFailed({ store: req.store, kind: "down", failed_lines: health.errored + blocked, lines: req.lines.length, background });
+      else if (health.errored) reportFetchFailed({ store: req.store, kind: health.down ? "down" : "lines_failed", failed_lines: health.errored, lines: req.lines.length, background });
       entries.set(key, { status: "ok", data, at });
       ingest(req, data, at);
       trimEntries();
@@ -372,10 +396,10 @@ export function fetchCart(req: CartRequestBody, { force = false, background = fa
       // run) as soon as the set of missing lines changed: a late answer, a swap, another screen.
       const rest = req.lines.filter((l) => waiting.has(lineKey(ctx, l)));
       reportFetchFailed({ store: req.store, kind: error.error === "timeout" ? "timeout" : "down", failed_lines: rest.length, lines: req.lines.length, background });
-      for (const k of failedAt.keys()) if (!recentlyFailed(k, error.at)) failedAt.delete(k);
+      for (const k of held.keys()) if (!holdOf(k, error.at)) held.delete(k);
       for (const l of rest) {
-        failedAt.set(lineKey(ctx, l), error.at);
         ingestLine(ctx, l, { ingredientId: l.ingredientId, needed: l.needed, status: "error", estCost: estimateLineCost(l.ingredientId, l.needed) }, error.at);
+        held.set(lineKey(ctx, l), { until: error.at + ERROR_RETRY_MS });
       }
       if (rest.length && rest.length < req.lines.length) entries.set(requestKey({ ...req, lines: rest }), error);
       persistSoon();
@@ -499,7 +523,7 @@ export function answeredSince(req: CartRequestBody, since: number): number {
   let n = 0;
   for (const l of req.lines) {
     const c = lineCache.get(lineKey(ctx, l));
-    if (c && c.at >= since && c.line.status !== "error") n++;
+    if (c && c.at >= since && isAnswer(c.line)) n++;
   }
   return n;
 }
@@ -529,7 +553,7 @@ export function resetCartCache() {
   if (emitTimer) clearTimeout(emitTimer);
   emitTimer = null;
   inflight.clear();
-  failedAt.clear();
+  held.clear();
   entries.clear();
   lineCache.clear();
   lastByIng.clear();
@@ -566,6 +590,8 @@ export interface CartView {
    * then, and show the store's figure once every price is in.
    */
   estimated: boolean;
+  /** Some prices haven't failed: we are waiting to ask for them (they come on their own). */
+  wait: CartWait | null;
   /** Asks for the whole list again (pull to refresh, a refresh that failed offline), keeping it on screen meanwhile. */
   retry: () => void;
   /** «Probá de nuevo» on failed prices: asks again for those lines only (expireFailed); the whole list if none had failed. */
@@ -586,6 +612,9 @@ export interface CartState {
   pending: string[];
   /** The saved lines are still loading at launch: nothing is fetched until they are in (they may be all we need). */
   waiting: boolean;
+  /** Why some lines are waiting to be asked for, and when the first of them can be. */
+  wait: CartWait | null;
+  wakeAt: number | null;
   /** Last known answer per ingredient at this request's store (see knownLine): a new function only when that store's known lines change. */
   known: (ingredientId: string) => ResolvedLine | undefined;
 }
@@ -622,14 +651,25 @@ function stableDerived(key: string, derived: Derived): Derived {
 export function cartState(request: CartRequestBody | null, enabled = true, _version = version.get()): CartState {
   const waiting = restoring !== null;
   const key = request && request.lines.length ? requestKey(request) : null;
-  if (!request || !key) return { derived: null, missingReq: null, missingKey: null, status: "idle", reloading: false, pending: [], waiting, known: NOTHING_KNOWN };
+  if (!request || !key) return { derived: null, missingReq: null, missingKey: null, status: "idle", reloading: false, pending: [], waiting, wait: null, wakeAt: null, known: NOTHING_KNOWN };
   const derived = stableDerived(key, deriveCart(request));
   // Lines a request is already fetching (a cart filling in line by line) aren't asked for again, nor lines a
   // request gave up on less than ERROR_RETRY_MS ago (they show their last answer, or our estimate, meanwhile).
   const ctx = contextKey(request);
   const now = Date.now();
-  const toFetch = derived.missing.filter((l) => !inflight.has(lineKey(ctx, l)) && !recentlyFailed(lineKey(ctx, l), now));
-  const loadingIds = derived.missing.filter((l) => !recentlyFailed(lineKey(ctx, l), now)).map((l) => l.ingredientId);
+  const free = derived.missing.filter((l) => !holdOf(lineKey(ctx, l), now));
+  const toFetch = free.filter((l) => !inflight.has(lineKey(ctx, l)));
+  const loadingIds = free.map((l) => l.ingredientId);
+  let wait: CartWait | null = null;
+  let wakeAt: number | null = null;
+  for (const l of request.lines) {
+    const k = lineKey(ctx, l);
+    const h = holdOf(k, now);
+    const known = lineCache.get(k);
+    if (!h?.wait || (known && isAnswer(known.line) && isCurrent(known, now))) continue;
+    if (wait !== "blocked") wait = h.wait;
+    wakeAt = Math.min(wakeAt ?? Infinity, h.until);
+  }
   const missingReq = toFetch.length ? { ...request, lines: toFetch } : null;
   const missingKey = missingReq ? requestKey(missingReq) : null;
   const isRefreshing = refreshing.has(key);
@@ -637,13 +677,13 @@ export function cartState(request: CartRequestBody | null, enabled = true, _vers
   let status: CartView["status"];
   if (isRefreshing) status = "loading";
   else if (missingKey) status = settled?.status === "error" ? "error" : settled?.status === "ok" ? "ok" : enabled ? "loading" : "idle";
-  // Nothing to ask: missing lines are either on their way or failed a moment ago (all failed: a failure).
-  else if (derived.missing.length) status = loadingIds.length ? "loading" : "error";
+  // Nothing to ask: missing lines are on their way, failed a moment ago (a failure) or only waiting (settled for now).
+  else if (derived.missing.length) status = loadingIds.length ? "loading" : derived.missing.every((l) => holdOf(lineKey(ctx, l), now)?.wait) ? "ok" : "error";
   else status = liveEntry(key)?.status === "error" ? "error" : "ok";
   // A refresh of everything (pull to refresh, retry, or answers all out of date) is a proper loading state; one line's change is not.
   const reloading = status === "loading" && !!derived.data && (isRefreshing || derived.missing.length === request.lines.length);
   const pending = status === "loading" && !reloading ? loadingIds : [];
-  return { derived, missingReq, missingKey, status, reloading, pending, waiting, known: knownFor(ctx) };
+  return { derived, missingReq, missingKey, status, reloading, pending, waiting, wait, wakeAt, known: knownFor(ctx) };
 }
 
 /**
@@ -656,7 +696,7 @@ export function useCart(state: AppState | null, store?: StoreId, { enabled = tru
   const ver = useSyncExternalStore(subscribe, version.get, () => 0);
 
   // `ver` goes in as an argument, not only as a dependency: see cartState.
-  const { derived, missingReq, missingKey, status, reloading, pending: pendingIds, waiting, known } = useMemo(() => cartState(request, enabled, ver), [request, enabled, ver]);
+  const { derived, missingReq, missingKey, status, reloading, pending: pendingIds, waiting, wait, wakeAt, known } = useMemo(() => cartState(request, enabled, ver), [request, enabled, ver]);
 
   // Fetch only the lines we don't know. A first load has nothing on screen to protect, so it goes right away;
   // later changes wait a beat so toggling several lines fires one request.
@@ -676,12 +716,19 @@ export function useCart(state: AppState | null, store?: StoreId, { enabled = tru
 
   // Failed lines are asked again after ERROR_RETRY_MS even if the person just stays on the screen
   // (focus and foreground also revalidate). Re-armed on every change, so it never fires early.
-  const hasFailures = status === "error" || !!derived?.data?.lines.some((l) => l.status === "error");
+  const hasFailures = status === "error" || !!derived?.data?.lines.some(isFailed);
   useEffect(() => {
     if (!enabled || !hasFailures) return;
     const t = setTimeout(revalidateCarts, ERROR_RETRY_MS + 100);
     return () => clearTimeout(t);
   }, [enabled, hasFailures, ver]);
+
+  // Lines that wait are asked for once, when they can be: `emit` makes them missing again (and re-arms this if they still wait).
+  useEffect(() => {
+    if (!enabled || wakeAt === null) return;
+    const t = setTimeout(emit, Math.max(0, wakeAt - Date.now()) + 100);
+    return () => clearTimeout(t);
+  }, [enabled, wakeAt, ver]);
 
   const estimate = useMemo(() => (state?.plan ? estimateFor(state.plan, state.tweaks.pantry) : []), [state]);
   const estTotal = cartTotal(estimate);
@@ -695,7 +742,7 @@ export function useCart(state: AppState | null, store?: StoreId, { enabled = tru
   const unseen = new Set(derived?.unknown);
   const extra = unseen.size ? cartTotal(estimate.filter((e) => unseen.has(e.ingredientId))) : 0;
 
-  const estimated = !data || unseen.size > 0 || !!derived?.missing.length || data.lines.some((l) => l.status === "error");
+  const estimated = !data || unseen.size > 0 || !!derived?.missing.length || data.lines.some((l) => !isAnswer(l));
 
   const retry = useCallback(() => {
     if (request && request.lines.length) fetchCart(request, { force: true }).catch(() => {});
@@ -717,17 +764,19 @@ export function useCart(state: AppState | null, store?: StoreId, { enabled = tru
     total: data ? liveTotal(data) + extra : estTotal,
     isLive: !!data,
     estimated,
+    wait,
     retry,
     retryFailed,
   };
 }
 
-/** Text version of the list, for WhatsApp or the clipboard. */
+/** Text version of the list, for WhatsApp or the clipboard. `extras`: what was added by hand, which has no price. */
 export function listAsText(
   storeName: string,
   groups: { label: string; items: { name: string; detail: string; price?: number }[] }[],
   total: number,
   formatArs: (n: number) => string,
+  extras: readonly string[] = [],
 ) {
   const out = [`Lista de compras · Qué Como · ${storeName}`, ""];
   for (const g of groups) {
@@ -736,6 +785,8 @@ export function listAsText(
     for (const it of g.items) out.push(`- ${it.name}${it.detail ? ` (${it.detail})` : ""}${it.price ? ` · ${formatArs(it.price)}` : ""}`);
     out.push("");
   }
-  out.push(`Total aproximado: ${formatArs(total)}`);
-  return out.join("\n");
+  if (extras.length) out.push("OTRAS COSAS", ...extras.map((name) => `- ${name}`), "");
+  if (!extras.length) out.push(`Total aproximado: ${formatArs(total)}`);
+  else if (groups.some((g) => g.items.length)) out.push(`Total aproximado, sin las otras cosas: ${formatArs(total)}`);
+  return out.join("\n").trimEnd();
 }
