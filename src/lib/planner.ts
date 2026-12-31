@@ -238,7 +238,7 @@ interface PantryStock {
 export const RECENT_PENALTY = [10, 6, 4, 2];
 /**
  * Going over the household's time limit. They set it, so it weighs more than having eaten the dish last week; with
- * nothing eaten lately to weigh it against, it gives way to the budget sooner.
+ * nothing eaten lately to weigh it against (nor «Más verdura» or «Menos carne roja»), it gives way to the budget sooner.
  */
 const OVER_TIME = 4;
 const OVER_TIME_OR_REPEAT = 12;
@@ -384,7 +384,7 @@ function score(recipe: Recipe, slot: Slot, ctx: Context): number {
 
   // Time budget: soft past the limit so a small pool never leaves a slot empty.
   const limit = maxMinutes(profile, slot.weekend);
-  if (recipe.timeMinutes > limit) s -= (ctx.recent?.size ? OVER_TIME_OR_REPEAT : OVER_TIME) + (recipe.timeMinutes - limit) / 15;
+  if (recipe.timeMinutes > limit) s -= (ctx.recent?.size || hasPreferences(profile) ? OVER_TIME_OR_REPEAT : OVER_TIME) + (recipe.timeMinutes - limit) / 15;
   if (slot.weekend && (recipe.tags.includes("horno") || recipe.timeMinutes >= 60)) s += 0.8;
   if (!slot.weekend && recipe.tags.includes("rapido")) s += 0.6;
 

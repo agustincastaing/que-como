@@ -72,6 +72,10 @@ export function useWeekPreview(draft: Draft, on: boolean): WeekPreview | null {
     }, wait);
     return () => clearTimeout(t);
   }, [draft, on]);
+  // The pace counts from when the week was ready: one that took long doesn't use up its own pause.
+  useEffect(() => {
+    last.current = Date.now();
+  }, [preview]);
   return on ? preview : null;
 }
 

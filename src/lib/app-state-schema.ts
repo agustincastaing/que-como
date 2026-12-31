@@ -181,7 +181,11 @@ interface ProfileResult {
 function sanitizeProfile(raw: unknown): ProfileResult {
   if (raw === null || raw === undefined) return { profile: null };
   const { fields, missing, lostAllergen } = profileFields(raw);
-  if (missing.length || lostAllergen) return { profile: null, recovered: fields };
+  if (missing.length || lostAllergen) {
+    // A store that wasn't there (or isn't one any more) was filled in with a default: not their answer.
+    const { store, ...rest } = fields;
+    return { profile: null, recovered: isRecord(raw) && isStoreId(raw.store) ? { ...rest, store } : rest };
+  }
   return { profile: fields as Profile };
 }
 

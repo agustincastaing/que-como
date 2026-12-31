@@ -126,6 +126,24 @@ it("«Cambiar» brings the dishes with veg up, and leaves last week's for the en
   expect(top({ ...p, moreVeg: true }, recent).filter((r) => recent[0].includes(r.id))).toEqual([]);
 });
 
+it("«Cambiar» on a first week doesn't open with a dish there's no time for", () => {
+  let late = 0;
+  let asked = 0;
+  for (const over of [{ avoidAllergens: ["gluten"] }, { kids: 2 }] as Partial<Profile>[]) {
+    const p = { ...at({ ...over, time: "rapido" }, "normal"), moreVeg: true } as Profile;
+    for (const seed of SEEDS) {
+      const plan = generatePlan(p, catalog, { seed, startDate: monday(0) });
+      for (const m of plan.meals) {
+        asked++;
+        // Monday to Friday: 35 minutes.
+        if (swapCandidates(plan, m.day, m.meal, p, catalog, 1)[0].timeMinutes > 35) late++;
+      }
+    }
+  }
+  // Few dishes without gluten are quick: one that nearly is still leads now and then.
+  expect(late / asked).toBeLessThan(0.1);
+});
+
 it("a rebuilt week with a dish picked by hand keeps the budget first", () => {
   const p = at({}, "ajustado");
   for (const seed of SEEDS) {
