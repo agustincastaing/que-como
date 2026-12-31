@@ -34,6 +34,7 @@ export function planGeneratedProps(plan: Plan, profile: Profile, withPrices: boo
     budget_weekly: budget,
     over_budget: overBudget(estimated, budget),
     recipes: cookedRecipeIds(plan),
+    plan_id: plan.id,
   };
 }
 

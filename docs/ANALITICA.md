@@ -67,7 +67,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Onboarding Blocked` | Aparece el motivo que apaga «Continuar», o una validación lo rechaza | `step`, `reason` (no_meal, no_recipes, invalid) | `onboarding/Onboarding.tsx` |
 | `Onboarding Completed` | `commitOnboarding` | `duration_s`, `is_first`, y el resumen del perfil (las mismas claves que el perfil de usuario, más `household_size`) | `onboarding/commit.ts` |
 | `Onboarding Step Edited` | `saveEditedStep` desde Vos | `step`, `week_rebuilt` | `onboarding/commit.ts` |
-| `Plan Generated` | La semana se guarda (`goToPlan`) | `is_first_plan`, `with_prices`, `duration_ms`, `meals_count`, `days`, `estimated_total`, `budget_weekly`, `over_budget`, `recipes` (los platos que propone, por id) | `plan/Generating.tsx` |
+| `Plan Generated` | La semana se guarda (`goToPlan`) | `is_first_plan`, `with_prices`, `duration_ms`, `meals_count`, `days`, `estimated_total`, `budget_weekly`, `over_budget`, `recipes` (los platos que propone, por id), `plan_id` | `plan/Generating.tsx` |
 | `Plan Generation Failed` | Cada tropiezo de «Armando», en el orden en que pasan: tarda más de lo normal (slow), los precios no llegan (failed) y la persona elige «Ver la semana sin precios» (no_prices). Una misma semana puede mandar dos o tres: se cuentan por `reason`, no como fallas separadas | `reason` (slow, failed, no_prices) | `plan/Generating.tsx` |
 
 ### Uso
@@ -78,8 +78,8 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Swap Undone` | «Deshacer» de un cambio | — | `plan/actions.ts` |
 | `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos | `recipe_id`, `source` (menu, swap, vos) | `plan/removed.ts` |
 | `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
-| `Week Rebuilt` | `regenerateWeek` | `recipes` (los platos que propone, desde hoy) | `plan/actions.ts` |
-| `Next Week Planned` | `startNextWeek`, por «Planear la que viene» o «Repetir» | `mode` (new, repeat), `weeks_planned`, `recipes` (los platos que propone) | `plan/actions.ts` |
+| `Week Rebuilt` | `regenerateWeek` | `plan_id`, `recipes` (los platos que propone, desde hoy) | `plan/actions.ts` |
+| `Next Week Planned` | `startNextWeek`, por «Planear la que viene» o «Repetir» | `mode` (new, repeat), `weeks_planned`, `plan_id`, `recipes` (los platos que propone) | `plan/actions.ts` |
 | `Recipe Viewed` | Se abre la receta (no el vistazo del long press) | `recipe_id`, `from_plan` | `recipe/RecipeScreen.tsx` |
 | `Cooking Mode Started` | Prenden el modo cocina | `recipe_id` | `recipe/RecipeScreen.tsx` |
 | `Recipe Cooked` | Tildan el último paso | `recipe_id`, `steps` | `recipe/RecipeScreen.tsx` |

@@ -269,7 +269,7 @@ it("the events the KPIs hang on leave at once, without waiting for the batch", a
   }
   // Any other waits for the batch.
   fetchMock.mockClear();
-  track("Week Rebuilt", { recipes: [] });
+  track("Week Rebuilt", { plan_id: "p", recipes: [] });
   await settle();
   expect(fetchMock).not.toHaveBeenCalled();
 });
