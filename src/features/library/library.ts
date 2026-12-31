@@ -46,7 +46,9 @@ export function libraryCards(recipes: Recipe[], profile: Profile | null | undefi
 /** Other ways people write what the catalog says one way: found by them too. */
 const ALSO: Record<string, string> = {
   lasagna: "lasana pasta",
-  fideos: "pasta",
+  fideos: "pasta tallarines",
+  tuco: "bolognesa",
+  acelga: "verdura",
   ravioles: "pasta",
   canelones: "pasta",
   noquis: "pasta",
@@ -54,6 +56,9 @@ const ALSO: Record<string, string> = {
   nueces: "nuez",
   morron: "pimiento aji",
 };
+
+/** Left out of a search: «guiso con lentejas» is «Guiso de lentejas». */
+const JOINS = new Set(["a", "al", "con", "de", "del", "e", "el", "en", "la", "las", "los", "y"]);
 
 const words = (t: string) => fold(t).split(/[^a-z0-9]+/).filter(Boolean);
 const withAlso = (ws: string[]) => ws.flatMap((w) => [w, ...(ALSO[w]?.split(" ") ?? [])]);
@@ -78,7 +83,10 @@ const singular = (w: string) => (w.length > 4 ? w.replace(/(?<=[^aeiou])es$|s$/,
  * match by name come first; inside each group, the order they came in.
  */
 export function searchCards(cards: Card[], query: string): Card[] {
-  const asked = words(query).map(singular);
+  const typed = words(query);
+  const said = typed.filter((w) => !JOINS.has(w));
+  // Only joins so far («la», on the way to «lasaña»): they search as they are.
+  const asked = (said.length ? said : typed).map(singular);
   if (!asked.length) return cards;
   const has = (hay: string[]) => asked.every((q) => hay.some((w) => w.startsWith(q)));
   const found = cards.filter((c) => has(indexOf(c.recipe).all));

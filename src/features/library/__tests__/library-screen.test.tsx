@@ -12,7 +12,8 @@ import { OutNotice } from "../OutNotice";
 
 jest.mock("react-native-worklets", () => ({}));
 jest.mock("react-native-reanimated", () => require("../../../../jest/reanimated-mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+// A Dynamic Island: the status bar is taller than the title.
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 62, bottom: 83, left: 0, right: 0 }) }));
 jest.mock("@/components/ui/icons", () => new Proxy({}, { get: (_, k) => (k === "__esModule" ? true : () => null) }));
 jest.mock("@/components/ui/Toaster", () => ({ Toaster: () => null }));
 jest.mock("@/components/ui/haptics", () => ({ tapHaptic: jest.fn(), softHaptic: jest.fn(), landHaptic: jest.fn(), notifyHaptic: jest.fn() }));
@@ -53,6 +54,14 @@ it("a dish with TACC says so, dimmed, in words and aloud; one that fits is a pla
   await search("humita");
   expect(labels()).toEqual(["Humita en olla, 35 min"]);
   expect(texts()).not.toContain("No te los proponemos");
+});
+
+it("under a Dynamic Island the search row never starts above the list: RN's sticky header throws on a negative y", async () => {
+  await act(async () => root.render(<LibraryScreen />));
+  const title = all((p) => typeof p.onLayout === "function" && (StyleSheet.flatten(p.style as object | undefined) as { paddingBottom?: number } | undefined)?.paddingBottom === 12)[0];
+  // The title as Yoga lays it out: 8 + 34 + 12, unless its style asks for more.
+  const { minHeight = 0 } = StyleSheet.flatten(title.props.style) as { minHeight?: number };
+  expect(Math.max(54, minHeight) - 62).toBeGreaterThanOrEqual(0);
 });
 
 it("nothing found says what to try, and the search is counted without its text", async () => {

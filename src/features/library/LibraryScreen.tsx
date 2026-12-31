@@ -84,7 +84,11 @@ export function LibraryScreen() {
         // The title is 0; the search sticks under the status bar.
         stickyHeaderIndices={STICKY}
         ListHeaderComponent={
-          <View onLayout={(e) => setTitleH(e.nativeEvent.layout.height)} style={{ paddingTop: Platform.OS === "ios" ? 8 : insets.top + 8, paddingBottom: 12 }}>
+          <View
+            onLayout={(e) => setTitleH(e.nativeEvent.layout.height)}
+            // At least a status bar tall (a Dynamic Island is taller than the title): the search row, pulled up by it, can't start above 0.
+            style={{ minHeight: insets.top, paddingTop: Platform.OS === "ios" ? 8 : insets.top + 8, paddingBottom: 12 }}
+          >
             <T v="headline" accessibilityRole="header">
               Recetas
             </T>

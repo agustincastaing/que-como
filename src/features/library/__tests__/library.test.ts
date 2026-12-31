@@ -67,6 +67,11 @@ describe("searchCards", () => {
     ["nuez", "Fideos con pesto"],
     ["papas", "Tortilla de papa"],
     ["limones", "Merluza al horno con papas"],
+    ["guiso con lentejas", "Guiso de lentejas"],
+    ["tarta con zapallitos", "Tarta de zapallitos"],
+    ["tallarines", "Fideos con tuco"],
+    ["bolognesa", "Fideos con tuco"],
+    ["tarta de verdura", "Tarta de acelga"],
   ])("%s finds %s", (query, dish) => expect(names(query)).toContain(dish));
 
   it("keeps finding on every letter typed", () => {
