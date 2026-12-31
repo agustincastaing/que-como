@@ -18,6 +18,9 @@ export interface ProfileSummary {
   kids: number;
   household_size: number;
   diet: Diet;
+  /** «Más verdura» and «Menos carne roja», on or off. */
+  more_veg: boolean;
+  less_red_meat: boolean;
   /** Only how many: which allergies (or celiac disease) is health data and stays on the phone. */
   allergens_count: number;
   /** Null when the person chose «lo más barato» instead of a budget. */
@@ -178,6 +181,8 @@ export function profileSummary(p: Profile): ProfileSummary {
     kids: p.kids,
     household_size: p.adults + p.kids,
     diet: p.diet,
+    more_veg: !!p.moreVeg,
+    less_red_meat: !!p.lessRedMeat,
     allergens_count: p.avoidAllergens.length,
     budget_weekly: p.cheapest ? null : p.budgetWeekly,
     store: p.store,

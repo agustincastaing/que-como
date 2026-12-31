@@ -1,13 +1,13 @@
 // Finishing the onboarding and saving one step edited from Vos (commit.ts).
 
-import { getState, resetAppStateForTests, setState } from "@/lib/app-state";
+import { getState, markShopped, resetAppStateForTests, setState } from "@/lib/app-state";
 import { catalog } from "@/lib/catalog";
 import { generatePlan } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
 import { nextPreview } from "@/features/table/week-preview";
 import { addDays, dayDate, isoDay } from "@/lib/calendar";
 import { commitOnboarding, saveEditedStep } from "../commit";
-import { type Draft, draftFromProfile, draftStart, finalProfile, newDraft, planFor, takePlan, takeStart } from "../draft";
+import { type Draft, draftFromProfile, draftStart, finalProfile, newDraft, planFor, takePlan, takeStart, waitsForNextWeek } from "../draft";
 
 const answers: Profile = { adults: 2, kids: 0, budgetWeekly: 60000, diet: "omnivoro", avoidAllergens: [], dislikedProteins: [], dislikedIngredients: [], time: "normal", meals: ["cena"], days: 5, leftovers: false, store: "coto" };
 // As the onboarding saves it: opening a step and saving it untouched gives this same profile.
@@ -25,6 +25,59 @@ it("«Lo que ya tenés»: what was ticked goes into the pantry, and the week sta
   // And what is unticked comes out.
   saveEditedStep("casa", draftFromProfile(profile, ["huevos"], 1), []);
   expect(Object.keys(getState().tweaks.pantry)).toEqual(["huevos"]);
+});
+
+describe("«Más verdura» and «Menos carne roja», edited from Vos", () => {
+  const home = finalProfile(draftFromProfile({ ...answers, budgetWeekly: 60000 }, [], 1));
+  const plan = generatePlan(home, catalog, { seed: 5 });
+  const edit = (over: Partial<Draft>): Draft => ({ ...draftFromProfile(getState().profile!, [], 5), ...over });
+  beforeEach(() => {
+    resetAppStateForTests();
+    setState({ profile: home, plan });
+  });
+
+  it("before shopping, the week is planned again, and it can be undone", () => {
+    const d = edit({ moreVeg: true });
+    expect(waitsForNextWeek("dieta", d)).toBe(false);
+    const done = saveEditedStep("dieta", d, []);
+    expect(getState().profile!.moreVeg).toBe(true);
+    expect(getState().plan!.meals).not.toEqual(plan.meals);
+    done!.undo();
+    expect(getState().plan).toBe(plan);
+    expect(getState().profile).toBe(home);
+  });
+
+  it("with the shopping done, the week stays and it's for the next ones", () => {
+    markShopped();
+    for (const over of [{ moreVeg: true }, { moreVeg: true, lessRedMeat: true }, { moreVeg: undefined }] as Partial<Draft>[]) {
+      const d = edit(over);
+      expect(waitsForNextWeek("dieta", d)).toBe(true);
+      expect(saveEditedStep("dieta", d, [])).toBeNull();
+      expect(getState().profile).toEqual(finalProfile(d));
+      expect(getState().plan).toBe(plan);
+    }
+    expect("moreVeg" in getState().profile!).toBe(false);
+  });
+
+  it("with the shopping done, another diet still plans the week again", () => {
+    markShopped();
+    const d = edit({ diet: "vegetariano", moreVeg: true });
+    expect(waitsForNextWeek("dieta", d)).toBe(false);
+    expect(saveEditedStep("dieta", d, [])).not.toBeNull();
+  });
+
+  it("nothing changed: nothing to say", () => {
+    markShopped();
+    expect(waitsForNextWeek("dieta", edit({}))).toBe(false);
+  });
+
+  it("going vegetarian takes «Menos carne roja» out", () => {
+    saveEditedStep("dieta", edit({ moreVeg: true, lessRedMeat: true }), []);
+    expect(getState().profile!.lessRedMeat).toBe(true);
+    saveEditedStep("dieta", edit({ diet: "vegetariano" }), []);
+    expect("lessRedMeat" in getState().profile!).toBe(false);
+    expect(getState().profile!.moreVeg).toBe(true);
+  });
 });
 
 describe("the week on the table is the one the household gets", () => {

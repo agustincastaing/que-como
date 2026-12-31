@@ -14,7 +14,7 @@ import { analyticsId, isAnalyticsSending, setAnalyticsEnabled, setUserProps, tra
 import { useAppState } from "@/lib/app-state";
 import { buildInfoLines, showsBuildDetail } from "@/lib/build-info";
 import { recipes, recipesById } from "@/lib/catalog";
-import { ALLERGEN_LABEL, DIET_LABEL, editStepHref, householdPhrase, plural, PROTEIN_LABEL, rangeLabel, shortIngredientName, TIME_LABEL, weekSummary } from "@/lib/derive";
+import { ALLERGEN_LABEL, dietPhrase, editStepHref, householdPhrase, plural, PROTEIN_LABEL, rangeLabel, shortIngredientName, TIME_LABEL, weekSummary } from "@/lib/derive";
 import { disableReminders, enableReminders, getReminderPermission, scheduleTestReminder, useRemindersEnabled, type ReminderPermission } from "@/lib/notifications";
 import { storeMeta } from "@/lib/store-meta";
 import type { Plan, Profile } from "@/lib/types";
@@ -79,7 +79,7 @@ export function VosScreen() {
             { label: "Quiénes comen", value: householdPhrase(p), href: edit("hogar"), icon: Users },
             // Celiaquía isn't an allergy: the row says what the onboarding step is ("Restricciones").
             { label: "Restricciones", value: p.avoidAllergens.length ? p.avoidAllergens.map((a) => ALLERGEN_LABEL[a]).join(", ") : "Ninguna", href: edit("alergias"), icon: WheatOff },
-            { label: "Cómo comen", value: DIET_LABEL[p.diet], href: edit("dieta"), icon: Carrot },
+            { label: "Cómo comen", value: dietPhrase(p), href: edit("dieta"), icon: Carrot },
             {
               label: "No comen",
               value: [...p.dislikedProteins.map((x) => PROTEIN_LABEL[x]), ...p.dislikedIngredients.map(shortIngredientName)].join(", ") || "Nada en especial",

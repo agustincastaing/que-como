@@ -3,12 +3,13 @@
 
 import { addDays, dayDate, daysBetween, isoDay, MONTH_SHORT, todayIso, WEEKDAY_NAMES, WEEKDAY_SHORT } from "./calendar";
 import type { ResolvedLine } from "./cart";
-import { catalog, ingredientsById } from "./catalog";
+import { catalog, ingredientsById, recipesById } from "./catalog";
 import { estimatesVersion, estPrice } from "./estimates";
 import { formatArs, formatNumber } from "./format";
 import { splitByPantry, type Pantry, type PantrySplit } from "./pantry";
-import { cartTotal, estimateCart, generatePlan, householdPortions, recipeCostPerPortion } from "./planner";
+import { cartTotal, estimateCart, generatePlan, householdPortions, recipeCostPerPortion, withoutPreferences } from "./planner";
 import type { Allergen, CartLineEstimate, Diet, IngredientCategory, MealType, Plan, PlannedMeal, Profile, Protein, Recipe } from "./types";
+import { isRedMeat, PLENTY_OF_VEG_G, vegGrams } from "./veg";
 
 export const MEAL_LABEL: Record<MealType, string> = { almuerzo: "Almuerzo", cena: "Cena" };
 const MEAL_PLURAL: Record<MealType, [string, string]> = { almuerzo: ["almuerzo", "almuerzos"], cena: ["cena", "cenas"] };
@@ -104,6 +105,25 @@ export function restrictionPhrase(profile: Pick<Profile, "avoidAllergens">) {
   return profile.avoidAllergens.map((a) => ALLERGEN_LABEL[a].replace(/^Sin /, "sin ").replace(/ /g, "\u00a0"));
 }
 
+/** "De todo · más verdura · menos carne roja" */
+export function dietPhrase(p: Pick<Profile, "diet" | "moreVeg" | "lessRedMeat">) {
+  return [DIET_LABEL[p.diet], ...(p.moreVeg ? ["más verdura"] : []), ...(p.lessRedMeat ? ["menos carne roja"] : [])].join(" · ");
+}
+
+/** What the week has of what the household asked for: "4 con bastante verdura", "1 con carne roja". Nothing for what it didn't ask. */
+export function preferencePhrases(plan: Pick<Plan, "meals">, p: Pick<Profile, "moreVeg" | "lessRedMeat">): string[] {
+  const recipes = plan.meals.flatMap((m) => recipesById.get(m.recipeId) ?? []);
+  const veg = recipes.filter((r) => vegGrams(r, ingredientsById) >= PLENTY_OF_VEG_G).length;
+  const red = recipes.filter(isRedMeat).length;
+  return [...(p.moreVeg ? [`${veg || "ninguna comida"} con bastante verdura`] : []), ...(p.lessRedMeat ? [red ? `${red} con carne roja` : "sin carne roja"] : [])];
+}
+
+/** Grams of veg per portion to say of a dish, to the nearest 10, when the household asked for more and it has plenty; null when there's nothing to say. */
+export function vegToSay(recipe: Recipe, p: Pick<Profile, "moreVeg"> | null | undefined): number | null {
+  const g = p?.moreVeg ? vegGrams(recipe, ingredientsById) : 0;
+  return g >= PLENTY_OF_VEG_G ? Math.round(g / 10) * 10 : null;
+}
+
 export function householdPhrase(profile: Pick<Profile, "adults" | "kids">) {
   const a = plural(profile.adults, "adulto", "adultos");
   if (!profile.kids) return a;
@@ -144,7 +164,7 @@ function roundBudget(n: number, up = false) {
 const cheapestCache = new Map<string, number>();
 const CHEAPEST_MAX = 16;
 
-/** Cost of the cheapest plan the planner can build for these answers. */
+/** Cost of the cheapest plan the planner can build for these answers. «Más verdura» and «Menos carne roja» don't move it: they're wishes, not limits. */
 export function cheapestPlanCost(profile: Profile): number {
   // What the plans depend on: the household's answers, today (weekend slots start from it) and our price estimates. Not the store or budget.
   const p = profile;
@@ -153,7 +173,7 @@ export function cheapestPlanCost(profile: Profile): number {
   if (hit !== undefined) return hit;
   let min = Infinity;
   for (const seed of [11, 23, 37]) {
-    const plan = generatePlan({ ...profile, cheapest: true }, catalog, { seed });
+    const plan = generatePlan({ ...withoutPreferences(profile), cheapest: true }, catalog, { seed });
     min = Math.min(min, cartTotal(estimateCart(plan, catalog)));
   }
   const cost = Number.isFinite(min) ? min : 0;

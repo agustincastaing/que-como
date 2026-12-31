@@ -13,7 +13,7 @@ import { walletFromPicks } from "@/lib/promos/wallet";
 import { clearHistory } from "@/lib/ui-store";
 import { cookedRecipeIds, historyWhenReplaced, recentRecipeIds, weekOver } from "@/lib/weeks";
 import { daysBetween, isoDay } from "@/lib/calendar";
-import { clearDraft, type Draft, draftStart, finalProfile, handPlan, handSeed, handStart, perWeek } from "./draft";
+import { clearDraft, type Draft, draftStart, finalProfile, handPlan, handSeed, handStart, perWeek, waitsForNextWeek } from "./draft";
 import type { StepId } from "./step-defs";
 import { issuersCount, takeOnboardingSeconds } from "./analytics";
 
@@ -85,6 +85,8 @@ function applyEditedStep(stepId: StepId, draft: Draft, issuers: Issuer[]): { und
     setState({ tweaks: { ...st.tweaks, pantry: pantryFromIds(st.tweaks.pantry, draft.haveAtHome) } });
   } else if (JSON.stringify(profile) === JSON.stringify(st.profile)) {
     // Nothing changed: the week stays as it is.
+  } else if (waitsForNextWeek(stepId, draft)) {
+    setState({ profile });
   } else if (!(stepId === "presupuesto" && overBudget(st.plan, profile)) && st.profile && JSON.stringify({ ...profile, weekDays: undefined, budgetWeekly: 0 }) === JSON.stringify({ ...st.profile, weekDays: undefined, budgetWeekly: 0 })) {
     // Only "Después, por semana" moved (and the budget, fitted to that full week): it's for the weeks that come,
     // this one keeps its dishes. A budget of its own keeps them too while the week fits it; one the week

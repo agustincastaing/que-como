@@ -105,6 +105,21 @@ it("other answers plan again; the store and the cards don't touch the dishes", (
   expect(store.profile.store).toBe("carrefour");
 });
 
+it("«Más verdura» and «Menos carne roja» change the week on the table, and off again it's the one it was", () => {
+  let changed = 0;
+  for (let seed = 1; seed <= 10; seed++)
+    for (const wish of [{ moreVeg: true }, { lessRedMeat: true }] as Partial<Draft>[]) {
+      const d = draft({ seed });
+      const a = nextPreview(null, d);
+      const b = nextPreview(a, { ...d, ...wish });
+      // The same week the planner gives them at the end.
+      expect(ids(b)).toEqual(planFor(finalProfile({ ...d, ...wish }), seed, start(d)).meals.map((m) => m.recipeId));
+      if (ids(b).join() !== ids(a).join()) changed++;
+      expect(ids(nextPreview(b, { ...d, moreVeg: undefined, lessRedMeat: undefined }))).toEqual(ids(a));
+    }
+  expect(changed).toBeGreaterThan(14);
+});
+
 it("a week is only handed over when it is this profile's", () => {
   const d = draft();
   const { plan, profile } = nextPreview(null, d);

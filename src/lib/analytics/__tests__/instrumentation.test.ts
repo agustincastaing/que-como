@@ -62,6 +62,13 @@ it("commitOnboarding → Onboarding Completed with the profile summary, and Wall
   expect(Object.keys(done)).not.toContain("postal_code");
 });
 
+it("«Más verdura» and «Menos carne roja» go in the summary, on or off", () => {
+  const draft = { ...newDraft(), ...profile, start: "2026-11-18", weekDays: 5, budgetTouched: true };
+  commitOnboarding(draft, null, []);
+  commitOnboarding({ ...draft, moreVeg: true }, null, []);
+  expect(events("Onboarding Completed")).toMatchObject([{ more_veg: false, less_red_meat: false }, { more_veg: true, less_red_meat: false }]);
+});
+
 it("a second onboarding is not the first", () => {
   setState({ profile });
   commitOnboarding({ ...newDraft(), ...profile, start: "2026-11-18", weekDays: 5, budgetTouched: true }, null, []);
