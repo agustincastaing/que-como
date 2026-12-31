@@ -94,11 +94,11 @@ describe("the estimates feed on the phone", () => {
     expect(await AsyncStorage.getItem(KEY)).toBeNull();
   });
 
-  it("downloads and saves it, asks again only after 24 h, with If-None-Match", async () => {
+  it("downloads it for the next launch (nothing on screen changes price), asks again only after 24 h, with If-None-Match", async () => {
     fetchMock.mockResolvedValueOnce(ok(feed({ arroz: 3000 })));
     await refreshEstimates({ now: 1_000 });
     expect(fetchMock).toHaveBeenCalledWith(ESTIMATES_URL, expect.objectContaining({ headers: { Accept: "application/json" } }));
-    expect(estPrice(arroz)).toBe(3000);
+    expect(estPrice(arroz)).toBe(arroz.estPriceArs);
     const saved = JSON.parse((await AsyncStorage.getItem(KEY))!);
     expect(saved).toMatchObject({ etag: '"e2"', feed: { prices: { arroz: 3000 } } });
 
@@ -108,6 +108,10 @@ describe("the estimates feed on the phone", () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 304, headers: { get: () => null }, text: async () => "" });
     await refreshEstimates({ now: saved.checkedAt + ESTIMATES_TTL_MS + 1 });
     expect(fetchMock).toHaveBeenLastCalledWith(ESTIMATES_URL, expect.objectContaining({ headers: { Accept: "application/json", "If-None-Match": '"e2"' } }));
+
+    // The next launch.
+    resetEstimates();
+    await restoreEstimates();
     expect(estPrice(arroz)).toBe(3000);
   });
 

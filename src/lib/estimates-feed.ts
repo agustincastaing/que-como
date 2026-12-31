@@ -1,7 +1,9 @@
 // The weekly estimates feed on the phone (estimates.ts says what it is): the last one
 // downloaded (AsyncStorage), loaded at launch before the first frame, and a refresh at
 // launch and when the app comes back after 24 h (If-None-Match, so an unchanged feed
-// costs a 304). A failed download keeps what we have; without any, the bundled prices.
+// costs a 304). A new one is used from the next launch: changing prices under someone
+// answering the budget, or with their week on screen, would move what they already saw.
+// A failed download keeps what we have; without any, the bundled prices.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ingredientsById } from "./catalog";
@@ -30,10 +32,10 @@ let restored: Promise<void> | null = null;
 let inflight: Promise<void> | null = null;
 let lastAttempt = -Infinity;
 
-function adopt(next: Saved, save: boolean) {
+/** Keep it for the next launch. */
+function keep(next: Saved) {
   current = next;
-  applyEstimates(next.feed);
-  if (save) persist(KEY, JSON.stringify(next));
+  persist(KEY, JSON.stringify(next));
 }
 
 /** Load the saved feed (once). Never throws. */
@@ -44,7 +46,8 @@ export function restoreEstimates(): Promise<void> {
       const saved = JSON.parse(raw) as Partial<Record<keyof Saved, unknown>>;
       const feed = sanitizeEstimates(saved.feed, ingredientsById);
       if (!feed) throw new Error("estimados guardados inválidos");
-      adopt({ feed, checkedAt: typeof saved.checkedAt === "number" ? saved.checkedAt : 0, ...(typeof saved.etag === "string" ? { etag: saved.etag } : {}) }, false);
+      current = { feed, checkedAt: typeof saved.checkedAt === "number" ? saved.checkedAt : 0, ...(typeof saved.etag === "string" ? { etag: saved.etag } : {}) };
+      applyEstimates(feed);
     })
     .catch(() => {
       forget(KEY);
@@ -66,7 +69,7 @@ export function refreshEstimates({ now = Date.now() } = {}): Promise<void> {
       const etag = current?.etag;
       const res = await fetch(ESTIMATES_URL, { headers: { Accept: "application/json", ...(etag ? { "If-None-Match": etag } : {}) }, signal: ctrl.signal });
       if (res.status === 304 && current) {
-        adopt({ ...current, checkedAt: Date.now() }, true);
+        keep({ ...current, checkedAt: Date.now() });
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -76,11 +79,11 @@ export function refreshEstimates({ now = Date.now() } = {}): Promise<void> {
       if (!feed) throw new Error("feed inválido");
       // A cache somewhere served an older copy: keep ours, but it was checked.
       if (current && Date.parse(current.feed.generatedAt) > Date.parse(feed.generatedAt)) {
-        adopt({ ...current, checkedAt: Date.now() }, true);
+        keep({ ...current, checkedAt: Date.now() });
         return;
       }
       const newEtag = res.headers.get("etag") ?? undefined;
-      adopt({ feed, checkedAt: Date.now(), ...(newEtag ? { etag: newEtag } : {}) }, true);
+      keep({ feed, checkedAt: Date.now(), ...(newEtag ? { etag: newEtag } : {}) });
     } catch (e) {
       console.warn("[estimados] no pudimos actualizar", e instanceof Error ? e.message : e);
     } finally {

@@ -60,4 +60,4 @@ Correr de nuevo cada mes: la inflación ronda 2 % mensual.
 
 ## Desde diciembre de 2026: estimados semanales
 
-Estos valores son el piso que viaja en cada OTA. La app usa antes el feed semanal que publica la Raspberry Pi (`estimates/v1.json`, mismo método que `calibrate-prices.mjs`, con ±35 % por semana como máximo): ver `services/promos/README.md`, «Salud de súpers». Recalibrar a mano sigue sirviendo para que el piso no quede lejos.
+Estos valores son el piso que viaja en cada OTA. La app usa antes el feed semanal que publica la Raspberry Pi (`estimates/v1.json`, mismo método que `calibrate-prices.mjs`, con ±35 % por semana como máximo): ver `services/promos/README.md`, «Salud de súpers». Un feed nuevo se usa desde el próximo arranque, así que la primera sesión de quien instala corre con estos valores: conviene recalibrarlos cada tanto.
