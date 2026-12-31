@@ -6,7 +6,7 @@
 
 ios
 
-Native app for iOS (Android builds from the same code), built with Expo SDK 58, React Native 0.88, Expo Router and TypeScript, distributed through TestFlight with over-the-air updates (`docs/RELEASE.md`). There is no server: the planner, the supermarket adapters and the bank-promo engine run on the phone, and the household's data stays on it (AsyncStorage, no account). It uses the platform's own chrome: native tab bar (Semana · Compras · Vos), sheets, alerts and haptics.
+Native app for iOS (Android builds from the same code), built with Expo SDK 58, React Native 0.88, Expo Router and TypeScript, distributed through TestFlight with over-the-air updates (`docs/RELEASE.md`). There is no server: the planner, the supermarket adapters and the bank-promo engine run on the phone, and the household's data stays on it (AsyncStorage, no account). It uses the platform's own chrome: native tab bar (Semana · Recetas · Compras · Vos), sheets, alerts and haptics.
 
 ## Users
 
@@ -35,6 +35,7 @@ A meal planner built for the Argentine kitchen and the Argentine supermarket. It
 ## Capabilities and Constraints
 
 - Onboarding collects: household size (adults/kids), weekly budget (ARS), allergies/intolerances (TACC/celiaquía, lactosa, frutos secos, maní, huevo, mariscos, etc.), diet (omnívoro, vegetariano, vegano, pescetariano), likes/dislikes (proteins, ingredients), cooking time and skill, which meals (almuerzo/cena), how many days, and preferred supermarket.
+- Recetas: every dish of the catalogue in two columns with its photo, and a search by name or ingredient. The ones the planner can't propose to this household go last, in grey, each saying why.
 - Plan generation: one card per meal, each with a dish photo. One-tap swap per meal. Recipe detail screen.
 - Cart: consolidated ingredients mapped to real supermarket products with image, price and quantity. Grouped by aisle, with a store switcher, a total compared to the budget, and out-of-stock substitutions. "Llevar al carrito de <súper>" hands off to the store.
 - Buying in person: "Ir al súper con la lista" (`/lista`) is the same list to tick off in the aisles. It works without signal, shows amounts and no prices, and a tick there means "in the trolley", never "already at home" (`src/lib/shopping-list.ts`). Its last aisle, "Otras cosas", takes what the recipes don't ask for (yerba, lavandina), typed or suggested (`src/lib/extras.ts`): it never goes to the store's cart or into the total, and what is typed never leaves the phone.
