@@ -46,7 +46,8 @@ The person answers a short onboarding (who eats, budget, allergies, diet, dislik
 | `src/lib/weeks.ts` | Weekly cycle: history (last 8 weeks), when to offer "Planear la que viene", where the next week starts and which cart adjustments reset. |
 | `src/lib/promos/` | Bank and wallet promos: feed download and validation, matching against the person's payment methods, and the savings engine. |
 | `src/lib/analytics/` | Anonymous usage events over HTTP to Mixpanel (no SDK): typed catalog, persisted queue, off without a token, in development or with the switch off. See `ANALITICA.md`. |
-| `src/lib/notifications.ts` | Local reminders for the plan (opt-in from Vos), including "Planeá la que viene" the night before the last day. |
+| `src/lib/notifications.ts` | Local reminders (opt-in from Semana, the handoff or Vos): asks for permission, keeps what is scheduled in line with the plan, the shopping and the promos. |
+| `src/lib/reminder-schedule.ts` | Which reminders and when. One a day at most, four a week; what already went out is logged (`que-como:reminders-log`), so opening the app again never adds a second one to a day. |
 | `src/app/` | Routes (Expo Router). Screens live in `src/features/`. |
 | `scripts/validate-catalog.mjs` | Catalog safety checks (allergens, diets, ids). |
 | `scripts/probe-stores.mjs` | Supermarket endpoint probe (diagnostics). |

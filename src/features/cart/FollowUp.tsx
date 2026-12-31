@@ -11,7 +11,7 @@ import { CircleCheck, Copy, ShoppingCart } from "@/components/ui/icons";
 import { type ReactNode, useEffect, useState } from "react";
 import { View } from "react-native";
 import { Button, notifyHaptic, Sheet, T } from "@/components/ui";
-import { OFFER_TITLE, OfferButtons, ReminderPitch, useOfferAnswers } from "@/features/reminders/RemindersOffer";
+import { OFFER_TITLE, OfferButtons, ReminderPitch, useOfferAnswers, useOfferShown } from "@/features/reminders/RemindersOffer";
 import { type FollowUpAnswer, track } from "@/lib/analytics";
 import { getState, markShopped } from "@/lib/app-state";
 import { endFollowUp, FOLLOW_UP_MAX_MS, type Handoff, laterFollowUp, useHandoffFollowUp } from "@/lib/handoff-followup";
@@ -68,6 +68,7 @@ export function useFollowUp({ id, handoff, onDone, onLater, onResume, active }: 
     setStep(first);
   }
   const answers = useOfferAnswers(onDone, active, "follow_up");
+  useOfferShown(active && step === "reminders", "follow_up");
   // The store in use is the one the list went to (the handoff only keeps its short name).
   const answered = (answer: FollowUpAnswer) => track("Handoff Follow-Up Answered", { store: getState().store, answer });
 

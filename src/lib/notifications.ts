@@ -1,14 +1,9 @@
-// Local meal reminders (expo-notifications, no push server). Off by default:
-// the person turns them on from Vos › Recordatorios, or from the one-time offer
-// after the cart reached the store or at the end of Semana (reminder-offer.ts);
-// permission is only ever asked from one of those taps. While on, every change to the plan reschedules:
-// "Hoy: <plato>" at 18:00 for each upcoming dinner (10:30 for lunches), a
-// "sacá la carne del freezer" nudge at 10:00 when dinner needs it (at most two
-// per day), and "Planeá la que viene" the evening before the plan's last day
-// (weeks.ts). Tapping one opens the recipe or the week, where planning the
-// next one is offered. Promo reminders join the same schedule (`setExtraReminders`):
-// the evening before the best shopping day, and one the person asks for from
-// the "te arriesgás" sheet. Everything is a no-op on web.
+// Local reminders (expo-notifications, no push server). Off by default: the person turns them on from
+// Vos › «Avisos de la semana», from the card in Semana or after the cart reached the store
+// (reminder-offer.ts); permission is only ever asked from one of those taps. What goes out and when is
+// reminder-schedule.ts: one a day at most, a few a week. While on, every change to the plan, the shopping
+// or the best day chooses again. The one the person asks for from the "te arriesgás" sheet goes out even
+// with the rest off. Everything is a no-op on web.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
@@ -20,12 +15,12 @@ import { formatMinutes } from "./format";
 import { useAppState } from "./app-state";
 import { recipesById } from "./catalog";
 import { warnInDev } from "./log";
-import { planDate } from "./derive";
+import { type BuyDay, chooseReminders, type LogEntry, nextLog, parseLog, type ReminderSpec, type ScheduleInput } from "./reminder-schedule";
 import { persist, STORAGE_KEYS } from "./storage";
 import { createStore, useStore } from "./store";
 import { hash36 } from "./text";
-import type { Plan, PlannedMeal, Protein } from "./types";
-import { planNextReminder, tailOf } from "./weeks";
+import type { Plan } from "./types";
+import { tailOf } from "./weeks";
 
 const KEY = STORAGE_KEYS.reminders;
 const CHANNEL = "recordatorios";
@@ -101,6 +96,7 @@ export async function enableReminders(): Promise<ReminderPermission> {
   if (!isNative) return "denied";
   const perm = await ensureReminderPermission();
   if (perm !== "granted") return perm;
+  await enqueue(async () => writeLog((await readLog()) ?? []));
   writePref(true);
   return "granted";
 }
@@ -114,153 +110,84 @@ export async function disableReminders({ keepAsked = true }: { keepAsked?: boole
   writePref(false);
   await enqueue(async () => {
     await Notifications.cancelAllScheduledNotificationsAsync().catch(warnInDev("no pudimos cancelar los avisos"));
-    const soon = Date.now() + 60_000;
-    const asked = keepAsked ? (extras.get("promo-pedido") ?? []).filter((r) => r.date.getTime() > soon) : [];
-    for (const spec of asked) await scheduleAsked(spec);
+    const spec = keepAsked ? asked.get() : null;
+    // What already went out today still counts if they're turned back on.
+    await writeLog(nextLog((await readLog()) ?? [], []));
+    if (spec && spec.date.getTime() > Date.now() + 60_000) await scheduleAsked(spec);
   });
 }
 
-/** The one-off reminder on its own, outside the meal schedule. */
+/** The one-off reminder on its own, with the others off. */
 async function scheduleAsked(spec: ReminderSpec) {
   await ensureChannel();
-  await Notifications.cancelScheduledNotificationAsync("promo-pedido").catch(warnInDev("no pudimos cancelar el aviso de la promo"));
-  await Notifications.scheduleNotificationAsync({
-    identifier: "promo-pedido",
-    content: { title: spec.title, body: spec.body, data: { url: spec.url }, sound: true },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: spec.date, ...channel },
-  }).catch(warnInDev("no pudimos programar el aviso de la promo"));
+  await Notifications.cancelScheduledNotificationAsync(ASKED_ID).catch(warnInDev("no pudimos cancelar el aviso de la promo"));
+  await submit(ASKED_ID, spec).catch(warnInDev("no pudimos programar el aviso de la promo"));
+  // Noted, so turning the rest on that day doesn't add a second one.
+  await writeLog(nextLog((await readLog()) ?? [], [spec]));
+}
+
+const ASKED_ID = "promo-pedido";
+const submit = (identifier: string, r: ReminderSpec) =>
+  Notifications.scheduleNotificationAsync({
+    identifier,
+    content: { title: r.title, body: r.body, data: { url: r.url, kind: r.kind }, sound: true },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.date, ...channel },
+  });
+
+// ---------------------------------------------------------------------------
+// What was scheduled (reminder-schedule.ts › the log). Read and written inside the queue only.
+
+/** Null: turned on by a version that kept no log. */
+async function readLog(): Promise<LogEntry[] | null> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.remindersLog).catch(() => null);
+  return raw === null ? null : parseLog(raw);
+}
+
+async function writeLog(log: LogEntry[]) {
+  await AsyncStorage.setItem(STORAGE_KEYS.remindersLog, JSON.stringify(log)).catch(warnInDev("no pudimos guardar los avisos programados"));
 }
 
 // ---------------------------------------------------------------------------
-// What to schedule (pure)
+// What the promos bring (PromoReminderSync): the reminder asked for, and the best day to shop.
 
-export interface ReminderSpec {
-  date: Date;
-  title: string;
-  body: string;
-  url: string;
-}
-
-/** What thaws, said plainly ("el pollo", "la carne"), and its "pasalo/pasala". */
-const FROZEN: Partial<Record<Protein, [string, string]>> = {
-  vacuna: ["la carne", "pasala"],
-  cerdo: ["la carne", "pasala"],
-  pollo: ["el pollo", "pasalo"],
-  pescado: ["el pescado", "pasalo"],
-  mariscos: ["los mariscos", "pasalos"],
-};
-
-const at = (plan: Plan, day: number, hour: number, minute = 0) => {
-  const d = planDate(plan, day);
-  d.setHours(hour, minute, 0, 0);
-  return d;
-};
-
-const recipeUrl = (m: PlannedMeal) => `/receta/${m.recipeId}?dia=${m.day}&comida=${m.meal}`;
-
-/** The week screen offers "Planear la que viene" at the top in the plan's last days. */
-const PLAN_NEXT_URL = "/semana";
-const PLAN_NEXT_TITLE = "Planeá la semana que viene";
-const PLAN_NEXT_BODY = "Mañana termina esta. En dos minutos tenés las comidas y la lista del súper.";
+const asked = createStore<ReminderSpec | null>(null);
 
 /**
- * Everything to schedule: the plan's meals, the days left of the previous
- * week while this one waits to start (`tail`), and one "planeá la que viene"
- * relative to the plan's end.
+ * The best day, or why there's none yet. `pending`: the cart isn't priced (a cold start, no signal), so the
+ * one scheduled last time stays as long as `holds` says nothing it was worked out for changed.
  */
-export function allRemindersFor(plan: Plan, tail: Plan | null, now = new Date()): ReminderSpec[] {
-  const out = [...(tail ? remindersFor(tail, now, false) : []), ...remindersFor(plan, now)];
-  const next = planNextReminder(plan, now);
-  if (next) {
-    const body = next.ended ? "Ya terminó la semana. En dos minutos tenés la próxima y la lista del súper." : PLAN_NEXT_BODY;
-    out.push({ date: next.date, title: PLAN_NEXT_TITLE, body, url: PLAN_NEXT_URL });
-  }
-  return out;
+export type BuyState = { status: "ready"; buy: BuyDay | null } | { status: "pending"; key: string; holds: (b: BuyDay) => boolean };
+const buying = createStore<BuyState | null>(null);
+
+const buyKey = (b: BuyState | null) => (b?.status === "pending" ? `pending|${b.key}` : JSON.stringify(b));
+
+export function setBuyDay(next: BuyState) {
+  if (buyKey(buying.get()) !== buyKey(next)) buying.set(next);
 }
 
-/**
- * Reminders for the plan's upcoming days (only future times). At most two per
- * day. `linked` false for a week that's no longer the plan: its recipes open
- * without the slot.
- */
-function remindersFor(plan: Plan, now = new Date(), linked = true): ReminderSpec[] {
-  const url = (m: PlannedMeal) => (linked ? recipeUrl(m) : `/receta/${m.recipeId}`);
-  const out: ReminderSpec[] = [];
-  const days = [...new Set(plan.meals.map((m) => m.day))].sort((a, b) => a - b);
-  for (const day of days) {
-    const cooked = (meal: PlannedMeal["meal"]) => plan.meals.find((m) => m.day === day && m.meal === meal && !m.fromLeftovers);
-    const dinner = cooked("cena");
-    const lunch = cooked("almuerzo");
-    const dinnerRecipe = dinner && recipesById.get(dinner.recipeId);
-    const lunchRecipe = lunch && recipesById.get(lunch.recipeId);
-    const thaw = dinnerRecipe ? FROZEN[dinnerRecipe.protein] : undefined;
-
-    if (lunch && lunchRecipe) {
-      out.push({
-        date: at(plan, day, 10, 30),
-        title: `Hoy al mediodía: ${lunchRecipe.name}`,
-        body: thaw ? `Y para la noche, sacá ${thaw[0]} del freezer.` : `Lleva ${formatMinutes(lunchRecipe.timeMinutes)}. Tocá para ver la receta.`,
-        url: url(lunch),
-      });
-    } else if (dinner && thaw && dinnerRecipe) {
-      out.push({
-        date: at(plan, day, 10),
-        title: `Para la cena: ${dinnerRecipe.name}`,
-        body: `Si ${thaw[0]} ${thaw[0] === "los mariscos" ? "están" : "está"} en el freezer, ${thaw[1]} ahora a la heladera.`,
-        url: url(dinner),
-      });
-    }
-
-    if (dinner && dinnerRecipe) {
-      const feedsTomorrow = plan.meals.some((m) => m.day === day + 1 && m.meal === "almuerzo" && m.fromLeftovers);
-      out.push({
-        date: at(plan, day, 18),
-        title: `Hoy: ${dinnerRecipe.name}`,
-        body: feedsTomorrow
-          ? "Hacé el doble: mañana almorzás las sobras."
-          : `Lleva ${formatMinutes(dinnerRecipe.timeMinutes)}. Tocá para ver la receta.`,
-        url: url(dinner),
-      });
-    }
-  }
-  return out.filter((r) => r.date.getTime() > now.getTime() + 60_000);
+/** The reminder asked for («Recordámelo…»), as saved. */
+export function setAskedReminder(spec: { date: Date; title: string; body: string; url: string } | null) {
+  const next: ReminderSpec | null = spec ? { ...spec, kind: "pedido", week: "" } : null;
+  if (JSON.stringify(asked.get()) !== JSON.stringify(next)) asked.set(next);
 }
 
-// ---------------------------------------------------------------------------
-// Extra reminders from other features (promos), by source. Rescheduling cancels
-// everything, so they live here and go out with the meals.
-
-const extras = new Map<string, ReminderSpec[]>();
-/** Bumped on every change of `extras`: what the scheduling hook watches. */
-const extrasVersion = createStore(0);
-
-const specKey = (specs: ReminderSpec[]) => JSON.stringify(specs.map((r) => [r.date.getTime(), r.title, r.body, r.url]));
-
-/** Replace the reminders of `source` ("promo-dia", "promo-pedido"). Only future ones are scheduled. */
-export function setExtraReminders(source: string, specs: ReminderSpec[]) {
-  if (specKey(extras.get(source) ?? []) === specKey(specs)) return;
-  if (specs.length) extras.set(source, specs);
-  else extras.delete(source);
-  extrasVersion.set((v) => v + 1);
+/** «Borrar mis datos». */
+export function resetReminderSources() {
+  asked.set(null);
+  buying.set(null);
 }
-
-function extraReminders(now = new Date()): ReminderSpec[] {
-  return [...extras.values()].flat().filter((r) => r.date.getTime() > now.getTime() + 60_000);
-}
-
-const useExtrasVersion = () => useStore(extrasVersion, 0);
 
 /**
  * A one-off reminder the person asked for ("Recordámelo el lunes a la noche").
- * Asks for permission if needed, without turning on the meal reminders. With
- * those on, it joins their schedule; otherwise it goes out on its own.
+ * Asks for permission if needed, without turning on the others. With those on,
+ * it joins their schedule; otherwise it goes out on its own.
  */
-export async function scheduleOneOff(spec: ReminderSpec): Promise<ReminderPermission> {
+export async function scheduleOneOff(spec: { date: Date; title: string; body: string; url: string }): Promise<ReminderPermission> {
   if (!isNative) return "denied";
   const perm = await ensureReminderPermission();
   if (perm !== "granted") return perm;
-  setExtraReminders("promo-pedido", [spec]);
-  if (!pref.get()) await enqueue(() => scheduleAsked(spec));
+  setAskedReminder(spec);
+  if (!pref.get()) await enqueue(() => scheduleAsked({ ...spec, kind: "pedido", week: "" }));
   return "granted";
 }
 
@@ -279,7 +206,7 @@ function ensureChannel() {
   if (Platform.OS !== "android") return Promise.resolve();
   channelReady ??= Notifications.setNotificationChannelAsync(CHANNEL, {
     name: "Recordatorios",
-    description: "Qué toca cocinar cada día y cuándo planear la semana que viene.",
+    description: "Compras y descuentos, qué sacar del freezer, qué cocinar y cuándo armar la semana que viene.",
     importance: Notifications.AndroidImportance.DEFAULT,
   })
     .then(() => {})
@@ -290,18 +217,29 @@ function ensureChannel() {
 const channel = Platform.OS === "android" ? { channelId: CHANNEL } : {};
 
 /** A reminder's identifier is what it says and when, so one already scheduled is recognised and left alone. */
-export function reminderId(r: ReminderSpec): string {
+export function reminderId(r: Pick<ReminderSpec, "date" | "title" | "body" | "url">): string {
   return `qc-${hash36(`${r.date.getTime()}|${r.title}|${r.body}|${r.url}`)}-${r.date.getTime().toString(36)}`;
+}
+
+/** The best day to schedule: the one just worked out or, while the cart isn't priced, the one from last time if it still holds. */
+function currentBuy(state: BuyState | null, log: readonly LogEntry[], plan: Plan | null): BuyDay | null {
+  if (state?.status === "ready") return state.buy;
+  const last = log.find((e) => e.kind === "comprar" && e.at > Date.now() && e.week === plan?.startDate)?.buy;
+  return last && (!state || state.holds(last)) ? last : null;
 }
 
 /**
  * Make what's scheduled match the reminders due: cancel the ones no longer wanted, schedule the
- * missing ones. A launch with nothing new is one native call instead of a cancel-all plus ~20
+ * missing ones. A launch with nothing new is one native call instead of a cancel-all plus a handful of
  * schedules. Exported for tests.
  */
-export async function reschedule(plan: Plan | null, tail: Plan | null) {
+export async function reschedule(input: Pick<ScheduleInput, "plan" | "tail" | "shopped">) {
   await ensureChannel();
-  const wanted = new Map([...(plan ? allRemindersFor(plan, tail) : []), ...extraReminders()].map((r) => [reminderId(r), r]));
+  const now = new Date();
+  // Without a log, an older version may have sent today's already: today counts as taken.
+  const log = (await readLog()) ?? [{ kind: "ultimo" as const, at: now.getTime(), week: "" }];
+  const chosen = chooseReminders({ ...input, buy: currentBuy(buying.get(), log, input.plan), asked: asked.get(), log }, now);
+  const wanted = new Map(chosen.map((r) => [reminderId(r), r]));
   const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch((e: unknown) => {
     warnInDev("no pudimos leer los avisos programados")(e);
     return null;
@@ -310,13 +248,11 @@ export async function reschedule(plan: Plan | null, tail: Plan | null) {
   if (!scheduled) await Notifications.cancelAllScheduledNotificationsAsync().catch(warnInDev("no pudimos cancelar los avisos"));
   const have = new Set(scheduled?.map((n) => n.identifier));
   for (const n of scheduled ?? []) if (!wanted.has(n.identifier)) await Notifications.cancelScheduledNotificationAsync(n.identifier).catch(warnInDev("no pudimos cancelar un aviso"));
+  // Before scheduling: killed halfway, a day that got none beats a day that gets two.
+  await writeLog(nextLog(log, chosen, now));
   for (const [identifier, r] of wanted) {
     if (have.has(identifier)) continue;
-    await Notifications.scheduleNotificationAsync({
-      identifier,
-      content: { title: r.title, body: r.body, data: { url: r.url }, sound: true },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.date, ...channel },
-    }).catch(warnInDev("no pudimos programar un aviso"));
+    await submit(identifier, r).catch(warnInDev("no pudimos programar un aviso"));
   }
 }
 
@@ -328,9 +264,9 @@ export async function scheduleTestReminder(plan: Plan | null) {
   const r = first && recipesById.get(first.recipeId);
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: r ? `Hoy: ${r.name}` : PLAN_NEXT_TITLE,
-      body: r ? `Lleva ${formatMinutes(r.timeMinutes)}. Tocá para ver la receta.` : PLAN_NEXT_BODY,
-      data: { url: first ? recipeUrl(first) : PLAN_NEXT_URL },
+      title: r ? `Hoy: ${r.name}` : "¿Armamos la semana que viene?",
+      body: r ? `Lleva ${formatMinutes(r.timeMinutes)}. Tocá para ver la receta.` : "En dos minutos tenés las comidas y la lista del súper.",
+      data: { url: first ? `/receta/${first.recipeId}?dia=${first.day}&comida=${first.meal}` : "/semana" },
       sound: true,
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...channel },
@@ -356,9 +292,10 @@ function urlOf(response: Notifications.NotificationResponse): string | null {
   return typeof url === "string" && url.startsWith("/") ? url : null;
 }
 
-/** What kind of reminder was tapped, for analytics: from where it leads (and the promo one by its fixed identifier). */
-export function notificationKind(identifier: string, url: string): string {
-  if (identifier === "promo-pedido") return "promo-pedido";
+/** What kind of reminder was tapped, for analytics. One scheduled by an older version has no `kind`: told from where it leads. */
+export function notificationKind(identifier: string, url: string, kind?: unknown): string {
+  if (identifier === ASKED_ID || kind === "pedido") return "promo-pedido";
+  if (typeof kind === "string") return kind;
   if (url.startsWith("/receta/")) return "meal";
   if (url.startsWith("/semana")) return "plan-next";
   if (url.startsWith("/compras")) return "promo-dia";
@@ -382,7 +319,9 @@ export function useMealReminders(ready: boolean) {
   const history = app?.history;
   const profile = app?.profile ?? null;
   const tail = useMemo(() => (history ? tailOf(history, plan, profile) : null), [history, plan, profile]);
-  const extrasVer = useExtrasVersion();
+  const shopped = !!plan && app?.tweaks.shoppedFor === plan.id;
+  const askedNow = useStore(asked, null);
+  const buyNow = useStore(buying, null);
   const pending = useRef<string | null>(null);
   const handled = useRef(new Set<string>());
   const readyRef = useRef(ready);
@@ -401,7 +340,7 @@ export function useMealReminders(ready: boolean) {
       handled.current.add(id);
       const url = urlOf(response);
       if (!url) return;
-      track("Notification Opened", { kind: notificationKind(response.notification.request.identifier, url) });
+      track("Notification Opened", { kind: notificationKind(response.notification.request.identifier, url, response.notification.request.content.data?.kind) });
       try {
         Notifications.clearLastNotificationResponse();
       } catch {}
@@ -424,13 +363,13 @@ export function useMealReminders(ready: boolean) {
     return () => clearTimeout(t);
   }, [ready]);
 
-  // Reschedule when the plan (a new object on every change), the extra reminders or the switch change.
+  // Choose again when the plan (a new object on every change), the shopping, the promos or the switch change.
   const hydrated = app !== null;
   useEffect(() => {
     if (!isNative || !hydrated || !on) return;
     const t = setTimeout(() => {
-      enqueue(() => reschedule(plan, tail));
+      enqueue(() => reschedule({ plan, tail, shopped }));
     }, 400);
     return () => clearTimeout(t);
-  }, [on, plan, tail, hydrated, extrasVer]);
+  }, [on, plan, tail, shopped, hydrated, askedNow, buyNow]);
 }

@@ -11,6 +11,7 @@ import { RiskSheet } from "@/features/promos/RiskSheet";
 import { useShoppingAdvice } from "@/features/promos/useAdvice";
 import { track } from "@/lib/analytics";
 import { markSentToStore, overBudget } from "@/lib/analytics/props";
+import { noteSeenWeek } from "@/lib/reminder-offer";
 import { type AppState, markShopped, setState, useAppState } from "@/lib/app-state";
 import { planBudget } from "@/lib/planner";
 import { mondayOf, MONTH_SHORT, pad2, promoDay } from "@/lib/calendar";
@@ -187,6 +188,7 @@ function CartScreen({ app }: { app: AppState }) {
     const fire = () => {
       viewed.current = visit;
       track("Cart Viewed", viewLatest.current);
+      noteSeenWeek();
     };
     if (!busy) return fire();
     const t = setTimeout(fire, VIEW_SETTLE_MS);

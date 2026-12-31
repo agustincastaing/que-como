@@ -22,6 +22,8 @@ export const STORAGE_KEYS = {
   reminders: "que-como:reminders",
   /** The reminders offer was answered (reminder-offer.ts): never shown again. */
   remindersOffer: "que-como:reminders-offer",
+  /** What reminders were scheduled, and so which already went out (reminder-schedule.ts). */
+  remindersLog: "que-como:reminders-log",
   /** Resolved cart lines. */
   carts: "que-como:carts:v2",
   /** Cart cache of older bundles: only ever removed. */

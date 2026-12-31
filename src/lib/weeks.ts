@@ -121,21 +121,3 @@ export function tailOf(history: Plan[], plan: Plan | null, profile: Profile | nu
   });
   return meals.length ? { ...prev, meals } : null;
 }
-
-/**
- * When to nudge "Planeá la que viene": the evening before the plan's last day,
- * or (if that's gone) the morning after it ends (`ended`). Null once both have passed.
- */
-export function planNextReminder(plan: Plan, now = new Date()): { date: Date; ended: boolean } | null {
-  const last = lastDay(plan);
-  const at = (day: number, h: number, min = 0) => {
-    const d = planDate(plan, day);
-    d.setHours(h, min, 0, 0);
-    return d;
-  };
-  const options = [
-    { date: at(last - 1, 20, 30), ended: false },
-    { date: at(last + 1, 10), ended: true },
-  ];
-  return options.find((o) => o.date.getTime() > now.getTime() + 60_000) ?? null;
-}

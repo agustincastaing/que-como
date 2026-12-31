@@ -85,7 +85,8 @@ export interface EventProps {
   "Best Day Viewed": { status: string };
   "Promo Opened": { store: StoreId; issuer: string | null };
   "Wallet Saved": { issuers_count: number };
-  "Reminders Offer Answered": { accepted: boolean; permission?: "granted" | "denied" | "undetermined"; surface: "semana" | "follow_up" };
+  "Reminders Offer Shown": { surface: "semana_top" | "semana_list" | "follow_up" };
+  "Reminders Offer Answered": { accepted: boolean; permission?: "granted" | "denied" | "undetermined"; surface: "semana_top" | "semana_list" | "follow_up" };
   "Reminders Toggled": { enabled: boolean };
   // Other
   "Error Screen Shown": { scope: string };
@@ -133,6 +134,7 @@ export const EVENT_NAMES = [
   "Best Day Viewed",
   "Promo Opened",
   "Wallet Saved",
+  "Reminders Offer Shown",
   "Reminders Offer Answered",
   "Reminders Toggled",
   "Error Screen Shown",
