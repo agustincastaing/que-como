@@ -74,6 +74,7 @@ describe("searchCards", () => {
     ["tarta con zapallitos", "Tarta de zapallitos"],
     ["tallarines", "Fideos con tuco"],
     ["bolognesa", "Fideos con tuco"],
+    ["fideos a la boloñesa", "Fideos con tuco"],
     ["tarta de verdura", "Tarta de acelga"],
   ])("%s finds %s", (query, dish) => expect(names(query)).toContain(dish));
 

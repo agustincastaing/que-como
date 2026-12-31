@@ -82,7 +82,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Cooking Mode Started` | Prenden el modo cocina | `recipe_id` | `recipe/RecipeScreen.tsx` |
 | `Recipe Cooked` | Tildan el último paso | `recipe_id`, `steps` | `recipe/RecipeScreen.tsx` |
 | `Recipe Shared` | Se abre la hoja de compartir de una receta | `recipe_id` | `recipe/share.ts` |
-| `Recipe Library Viewed` | Entran a la tab Recetas (cada vez: contar usuarios únicos) | — | `library/LibraryScreen.tsx` |
+| `Recipe Library Viewed` | Entran a la tab Recetas, o vuelven a ella desde una receta (contar usuarios únicos) | — | `library/LibraryScreen.tsx` |
 | `Recipe Library Searched` | Buscan en Recetas y dejan de escribir por un segundo. Nunca lo que escribieron | `results` (cuántos platos encontró; 0 = falta algo en el catálogo o en el buscador) | `library/LibraryScreen.tsx` |
 
 ### Carrito y súper

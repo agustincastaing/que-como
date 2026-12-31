@@ -50,7 +50,7 @@ export function libraryCards(recipes: Recipe[], profile: Profile | null | undefi
 const ALSO: Record<string, string> = {
   lasagna: "lasana pasta",
   fideos: "pasta tallarines",
-  tuco: "bolognesa",
+  tuco: "bolognesa bolonesa",
   acelga: "verdura",
   ravioles: "pasta",
   canelones: "pasta",

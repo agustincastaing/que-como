@@ -72,6 +72,16 @@ it("nothing found says what to try, and the search is counted without its text",
   expect(mockTrack.mock.calls).toEqual([["Recipe Library Viewed", {}], ["Recipe Library Searched", { results: 0 }]]);
 });
 
+it("adding a dish back while its search is still there isn't another search", async () => {
+  await act(async () => root.render(<LibraryScreen />));
+  await search("polenta");
+  await act(async () => jest.advanceTimersByTime(1100));
+  mockTrack.mockClear();
+  await act(async () => setState({ profile: { ...celiac, removedRecipes: [] } }));
+  await act(async () => jest.advanceTimersByTime(1100));
+  expect(mockTrack).not.toHaveBeenCalled();
+});
+
 it("what was found is said with how many aren't for this household", () => {
   expect([[0, 0], [8, 0], [1, 1], [3, 3], [3, 1], [5, 2]].map(([n, out]) => foundAloud(n, out))).toEqual(["Ningún plato", "8 platos", "1 plato. No te lo proponemos", "3 platos. No te los proponemos", "3 platos. 1 no te lo proponemos", "5 platos. 2 no te los proponemos"]);
 });

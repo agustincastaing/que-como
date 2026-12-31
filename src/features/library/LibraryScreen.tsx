@@ -2,7 +2,7 @@
 // planner can't propose to this household go last, with the photo turned down and the reason in words.
 
 import { Link, useIsFocused, useScrollToTop } from "expo-router";
-import { useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, FlatList, Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -69,15 +69,17 @@ export function LibraryScreen() {
     return { rows: toRows(fits, out, columns), found: fits.length + out.length, foundOut: out.length };
   }, [all, asked, columns]);
 
+  const settled = useEffectEvent(() => {
+    // Never what was typed: only how many dishes it found (docs/ANALITICA.md › Privacidad).
+    track("Recipe Library Searched", { results: found });
+    AccessibilityInfo.announceForAccessibility(foundAloud(found, foundOut));
+  });
+  // Only a new search: adding a dish back from its recipe changes `foundOut` with this screen still underneath.
   useEffect(() => {
     if (!asked) return;
-    const t = setTimeout(() => {
-      // Never what was typed: only how many dishes it found (docs/ANALITICA.md › Privacidad).
-      track("Recipe Library Searched", { results: found });
-      AccessibilityInfo.announceForAccessibility(foundAloud(found, foundOut));
-    }, SETTLED_MS);
+    const t = setTimeout(() => settled(), SETTLED_MS);
     return () => clearTimeout(t);
-  }, [asked, found, foundOut]);
+  }, [asked]);
 
   // Searching takes the title away and leaves the box at the top, with the results from the first one.
   const list = useRef<FlatList<Row>>(null);
