@@ -130,7 +130,7 @@ function mealSpecs(plan: Plan, { linked, thawFrom, keeps }: { linked: boolean; t
         kind: "cocinar",
         date: cook,
         title: `Hoy: ${r.name}`,
-        body: doubles ? "Hacé el doble: mañana almorzás las sobras." : `Lleva ${formatMinutes(r.timeMinutes)}. ${m.day % 2 ? "Si querés otra cosa, la cambiás en un toque." : "Tocá para verla paso a paso."}`,
+        body: doubles ? "Hacé el doble: mañana almorzás las sobras." : `Lleva ${formatMinutes(r.timeMinutes)}. ${linked && m.day % 2 ? "Si querés otra cosa, la cambiás en un toque." : "Tocá para verla paso a paso."}`,
       });
     }
   }
@@ -155,7 +155,8 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
   const today = isoDay(now);
   const gone = log.filter((e) => e.at <= now.getTime());
   const coming = log.filter((e) => e.at > now.getTime());
-  const chosen: ReminderSpec[] = asked && asked.date.getTime() > soon ? [asked] : [];
+  // Noted with the week it was asked in: once gone, it still counts as that week's shopping.
+  const chosen: ReminderSpec[] = asked && asked.date.getTime() > soon ? [{ ...asked, week: plan?.startDate ?? asked.week }] : [];
   if (!plan?.meals.length) return chosen;
 
   const taken = () => [...gone, ...chosen.map((r) => ({ kind: r.kind, at: r.date.getTime(), week: r.week }))].map((e) => ({ ...e, day: dayOf(e.at) }));
@@ -187,7 +188,7 @@ export function chooseReminders({ plan, tail, shopped, buy, asked, log }: Schedu
   const said = (kind: ReminderKind) => gone.some((e) => e.kind === kind && e.week === week);
   // «Recordámelo» is about this same shopping: the day they chose, not another reminder of it.
   const end = addDays(week, Math.max(...plan.meals.map((m) => m.day)));
-  const theirs = chosen.some((r) => r.kind === "pedido" && isoDay(r.date) <= end) || gone.some((e) => e.kind === "pedido" && dayOf(e.at) >= addDays(week, -1) && dayOf(e.at) <= end);
+  const theirs = chosen.some((r) => r.kind === "pedido" && isoDay(r.date) <= end) || gone.some((e) => e.kind === "pedido" && (e.week === week || (!e.week && dayOf(e.at) >= addDays(week, -1) && dayOf(e.at) <= end)));
   if (!shopped && !theirs && !said("comprar")) {
     const keep = (kind: ReminderKind) => coming.find((e) => e.kind === kind && e.week === week);
     const kept = keep("comprar");

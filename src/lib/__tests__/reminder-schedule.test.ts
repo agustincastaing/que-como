@@ -179,6 +179,10 @@ describe("the day is one", () => {
     expect(shopping(before)).toEqual([]);
     const log = nextLog([], before, at(MON, 13));
     expect(shopping(chooseReminders(input(plan, { log, buy: buy("2027-01-07") }), at("2027-01-06", 21)))).toEqual([]);
+    // Asked for days before a week planned ahead.
+    const ahead = mk(base, "2027-01-11", 2);
+    const early = chooseReminders(input(ahead, { asked }), at("2027-01-05", 13));
+    expect(shopping(chooseReminders(input(ahead, { log: nextLog([], early, at("2027-01-05", 13)) }), at("2027-01-06", 21)))).toEqual([]);
   });
 
   it("opening the app the minute before one doesn't take it back", () => {
