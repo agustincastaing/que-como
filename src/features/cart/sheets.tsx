@@ -488,7 +488,9 @@ export function HandoffSheet(props: HandoffProps) {
     // Another visit to load what was left: together with the first.
     const prev = cotoAsk?.result;
     const all: StoreCartResult = prev ? { ...result, added: prev.added + result.added, failed: missingNames(prev.failed, result.failed) } : result;
-    if (askAfterCoto(all)) setCotoAsk({ id: Date.now(), result: all, planId: cotoAsk?.planId ?? getState().plan?.id });
+    // Nothing went in: the sheet goes back to the cart as it is now.
+    if (!askAfterCoto(all)) setTaken(null);
+    else setCotoAsk({ id: Date.now(), result: all, planId: cotoAsk?.planId ?? getState().plan?.id });
   };
   // A second visit loads only what the first never tried (Coto would add the rest twice).
   const cotoLoad = cotoResult?.remaining.length ? cotoResult.remaining : cotoItems;
