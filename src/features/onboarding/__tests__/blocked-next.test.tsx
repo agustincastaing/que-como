@@ -48,7 +48,7 @@ it("shakes and warns instead of going on, and keeps the step", async () => {
   const root = createRoot();
   await act(async () => root.render(<Onboarding />));
   const text = () => JSON.stringify(root.container.toJSON());
-  expect(text()).toContain("¿Dónde hacés las compras?");
+  expect(text()).toContain("¿Dónde comprás?");
 
   // A postal code that's too short: the step changed, so "Guardar" is on, but it can't save.
   const field = root.container.queryAll((n) => typeof n.props.onChangeText === "function")[0];

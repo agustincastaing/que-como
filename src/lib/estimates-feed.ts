@@ -30,7 +30,7 @@ let restored: Promise<void> | null = null;
 let inflight: Promise<void> | null = null;
 let lastAttempt = -Infinity;
 
-function use(next: Saved, save: boolean) {
+function adopt(next: Saved, save: boolean) {
   current = next;
   applyEstimates(next.feed);
   if (save) persist(KEY, JSON.stringify(next));
@@ -44,7 +44,7 @@ export function restoreEstimates(): Promise<void> {
       const saved = JSON.parse(raw) as Partial<Record<keyof Saved, unknown>>;
       const feed = sanitizeEstimates(saved.feed, ingredientsById);
       if (!feed) throw new Error("estimados guardados inválidos");
-      use({ feed, checkedAt: typeof saved.checkedAt === "number" ? saved.checkedAt : 0, ...(typeof saved.etag === "string" ? { etag: saved.etag } : {}) }, false);
+      adopt({ feed, checkedAt: typeof saved.checkedAt === "number" ? saved.checkedAt : 0, ...(typeof saved.etag === "string" ? { etag: saved.etag } : {}) }, false);
     })
     .catch(() => {
       forget(KEY);
@@ -66,7 +66,7 @@ export function refreshEstimates({ now = Date.now() } = {}): Promise<void> {
       const etag = current?.etag;
       const res = await fetch(ESTIMATES_URL, { headers: { Accept: "application/json", ...(etag ? { "If-None-Match": etag } : {}) }, signal: ctrl.signal });
       if (res.status === 304 && current) {
-        use({ ...current, checkedAt: Date.now() }, true);
+        adopt({ ...current, checkedAt: Date.now() }, true);
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -76,11 +76,11 @@ export function refreshEstimates({ now = Date.now() } = {}): Promise<void> {
       if (!feed) throw new Error("feed inválido");
       // A cache somewhere served an older copy: keep ours, but it was checked.
       if (current && Date.parse(current.feed.generatedAt) > Date.parse(feed.generatedAt)) {
-        use({ ...current, checkedAt: Date.now() }, true);
+        adopt({ ...current, checkedAt: Date.now() }, true);
         return;
       }
       const newEtag = res.headers.get("etag") ?? undefined;
-      use({ feed, checkedAt: Date.now(), ...(newEtag ? { etag: newEtag } : {}) }, true);
+      adopt({ feed, checkedAt: Date.now(), ...(newEtag ? { etag: newEtag } : {}) }, true);
     } catch (e) {
       console.warn("[estimados] no pudimos actualizar", e instanceof Error ? e.message : e);
     } finally {

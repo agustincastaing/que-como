@@ -1,29 +1,32 @@
-// "Armando tu semana…": a calm screen that generates the plan and prefetches
-// the prices before opening the week.
+// "Armando tu semana…": the week's table turns while the prices come in, the total adds up in the middle, and
+// then every plate goes to its day in Semana (table/flight.ts).
 
 import { Redirect, router } from "expo-router";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
-import Animated, { cancelAnimation, FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeOut, ReduceMotion, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, DishPhoto, notifyHaptic, softHaptic, T } from "@/components/ui";
-import { hasHandedSeed, planFor, takeSeed, takeStart } from "@/features/onboarding/draft";
+import { Button, notifyHaptic, T } from "@/components/ui";
+import { hasHandedSeed, planFor, takePlan, takeSeed, takeStart } from "@/features/onboarding/draft";
 import { runSpan } from "@/features/onboarding/week";
-import { todayIso } from "@/lib/calendar";
+import { placedNow, takeTable, useCamera } from "@/features/table/camera";
+import { startFlight } from "@/features/table/flight";
+import { angleOf, dishesOf, ringFor } from "@/features/table/plates";
+import { MiddleFigure, Table } from "@/features/table/Table";
+import { fitsProfile } from "@/features/table/week-preview";
+import { isoDay, todayIso } from "@/lib/calendar";
 import { planBudget } from "@/lib/planner";
-import { mealsPhrase } from "@/lib/derive";
+import { mealsPhrase, planDate, slotKey, weekdayShort } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
 import { countWeekPlanned, track } from "@/lib/analytics";
 import { planGeneratedProps } from "@/lib/analytics/props";
 import { type AppState, getState, setState, useAppState } from "@/lib/app-state";
 import { storeHealth } from "@/lib/cart";
-import { answeredSince, buildRequest, type CartRequestBody, fetchCart } from "@/lib/cart-client";
-import { recipesById } from "@/lib/catalog";
+import { answeredSince, buildRequest, type CartRequestBody, fetchCart, useCart } from "@/lib/cart-client";
 import { storeMeta } from "@/lib/store-meta";
 import { serveWeek } from "@/lib/ui-store";
-import type { Plan, Profile, Recipe } from "@/lib/types";
-import { EASE_OUT_EXPO, makeStyles } from "@/theme";
-import { CookingPot } from "./CookingPot";
+import type { Plan, Profile } from "@/lib/types";
+import { makeStyles } from "@/theme";
 
 const MIN_MS = 2500;
 /** Longest wait for prices once the store is answering: then the plan opens with what has arrived, and the rest fills in on Semana and Compras. */
@@ -32,15 +35,26 @@ const PRICE_WAIT_MS = 3500;
 const SLOW_MS = 12000;
 /** …and by now the failure screen. */
 const ERROR_MS = 25000;
-const STAGE_MS = 650;
+const STAGE_MS = 800;
 /**
  * Once the prices are in, the line fills to 100% and holds a beat before the week opens: the
  * finish is seen (and felt: the success haptic lands here), not cut off by the screen change.
  */
-export const FINISH_HOLD_MS = 400;
-/** A plate's set-down is 480 ms out-expo: by this point it has visibly landed. */
-const LAND_MS = 120;
-const TRACK_W = 176;
+export const FINISH_HOLD_MS = 300;
+/** From the plates leaving the table to Semana. */
+export const LIFT_MS = 200;
+/** The table's speed while the prices come in (radians per second). */
+const SPIN = 1.4;
+/** The total takes this long to add up, whatever the store takes. */
+const COUNT_MS = 2300;
+
+/** The week from the onboarding's table when it's this profile's; planned here otherwise (a start moved later, the app reopened). */
+function firstPlan(profile: Profile): Plan {
+  const seed = takeSeed();
+  const startDate = takeStart();
+  const table = takePlan();
+  return table && fitsProfile(table, profile, isoDay(startDate)) ? table : planFor(profile, seed, { startDate });
+}
 
 export function Generating() {
   const app = useAppState();
@@ -56,8 +70,8 @@ export function Generating() {
 function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile }) {
   const s = useStyles();
   const store = storeMeta(profile.store);
-  // Generated once per visit, with the seed the onboarding previewed.
-  const [plan] = useState<Plan>(() => planFor(profile, takeSeed(), { startDate: takeStart() }));
+  // Decided once per visit.
+  const [plan] = useState<Plan>(() => firstPlan(profile));
   const [stage, setStage] = useState(0);
   const [slow, setSlow] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -68,6 +82,34 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
   const leaving = useRef(false);
   const [startedAt] = useState(() => Date.now());
 
+  // --- The table
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const [placed] = useState(takeTable);
+  const r = Math.min(width * 0.44, height * 0.22, 190);
+  const y = insets.top + (height - insets.top - insets.bottom) * 0.38;
+  /** The plates are off to Semana: the table goes down without them. */
+  const [served, setServed] = useState(false);
+  const camera = useCamera({ x: width / 2, y: served ? height + r : y, r, hub: 0.41, spin: stage < 4 ? SPIN : 0 }, placed, !failed);
+  const dishes = useMemo(() => dishesOf(plan.meals, (day) => cap(weekdayShort(planDate(plan, day)))), [plan]);
+  // The figure Semana opens with: our estimate at first, the store's prices as they come in. The fetch is the sequence's, below.
+  const cart = useCart(useMemo(() => ({ ...app, plan }), [app, plan]), undefined, { enabled: false });
+  const total = useCountUp(cart.total, !reduced);
+
+  /** Every plate leaves from where it is on the table right now. */
+  const takeOff = () => {
+    const at = placedNow(camera);
+    const { ring, size } = ringFor(dishes.length, r);
+    const cooked = plan.meals.filter((m) => !m.fromLeftovers);
+    startFlight(
+      cooked.map((m, i) => {
+        const a = angleOf(i, cooked.length) + at.rot;
+        return { slot: slotKey(m), recipeId: m.recipeId, x: at.x + Math.cos(a) * ring * at.r, y: at.y + Math.sin(a) * ring * at.r, size: size * at.r };
+      }),
+    );
+  };
+
   /** The success haptic is the caller's: at 100% (the sequence) or on the tap ("Ver la semana sin precios"). */
   const goToPlan = (withPrices: boolean) => {
     if (leaving.current) return;
@@ -77,7 +119,11 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
     // Semana sets the days down as it opens, without a thud of its own: the success haptic just said it.
     serveWeek(plan.id, { quiet: true });
     setState({ plan });
-    router.replace("/semana");
+    if (reduced || failed) return router.replace("/semana");
+    // The plates stay up in the air while the table and its words go: Semana comes up under them.
+    takeOff();
+    setServed(true);
+    setTimeout(() => router.replace("/semana"), LIFT_MS);
   };
   // The sequence below runs once per plan and attempt; leaving is not one of its dependencies.
   const leave = useEffectEvent(goToPlan);
@@ -164,11 +210,6 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
     setAttempt((a) => a + 1);
   };
 
-  const dishes: Recipe[] = [...new Set(plan.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))]
-    .map((id) => recipesById.get(id))
-    .filter((r): r is Recipe => !!r)
-    .slice(0, 3);
-
   // What the person just told us comes back: their budget, their days.
   const span = runSpan({ start: plan.startDate, days: profile.days }, todayIso());
   const steps = [
@@ -184,7 +225,6 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
     "Armando tu lista de compras…",
   ];
   const text = steps[Math.min(stage, 3)];
-  // The last step can wait on the prices: it stops short of full until the plan opens.
   const pct = [10, 40, 70, 90, 100][stage];
   const slowText = `${store.name} está tardando más de lo normal. Seguimos intentando.`;
 
@@ -224,86 +264,56 @@ function GeneratingScreen({ app, profile }: { app: AppState; profile: Profile })
     );
   }
 
+  const figure = `$ ${total.toLocaleString("es-AR")}`;
   return (
-    <Frame>
-      <CookingPot />
-      {/* Two lines reserved: a step that wraps must not recentre the pot and the plates. */}
-      <View style={s.actionSlot}>
-        <Animated.View key={text} entering={FadeIn.duration(320).reduceMotion(ReduceMotion.System)}>
-          <T v="titleLg" center accessibilityLiveRegion="polite" accessibilityLabel={`Armando tu semana. ${text}`}>
-            {text}
-          </T>
-        </Animated.View>
+    <View style={s.screen}>
+      <Table camera={camera} r={r} left={placed ? { dishes, ring: ringFor(dishes.length, placed.r) } : null} dishes={served ? null : dishes} instant={served} middleKey="total" middle={served ? null : <MiddleFigure figure={figure} caption="aprox. la semana" />} />
+      <View style={[s.words, { top: y + r + 36 }]} accessibilityRole="progressbar" accessibilityLabel="Armando tu semana" accessibilityValue={{ min: 0, max: 100, now: pct }}>
+        <View style={s.actionSlot}>
+          {/* The one that leaves is gone before the next one is up: two half-faded lines can't be read. */}
+          {!served && (
+            <Animated.View key={text} entering={FadeIn.delay(110).duration(180).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(110).reduceMotion(ReduceMotion.System)} style={s.action}>
+              <T v="titleLg" center accessibilityLiveRegion="polite" accessibilityLabel={`Armando tu semana. ${text}`}>
+                {text}
+              </T>
+            </Animated.View>
+          )}
+        </View>
+        <View style={s.slowSlot} accessibilityElementsHidden={!slow}>
+          {slow && !served && (
+            <Animated.View entering={FadeIn.duration(320).reduceMotion(ReduceMotion.System)}>
+              <T v="body" tone="muted" center>
+                {slowText}
+              </T>
+            </Animated.View>
+          )}
+        </View>
       </View>
-      <ProgressLine pct={pct} pulse={stage === 0 || stage === 3} />
-      <View style={s.slowSlot} accessibilityElementsHidden={!slow}>
-        {slow && (
-          <Animated.View entering={FadeIn.duration(320).reduceMotion(ReduceMotion.System)}>
-            <T v="body" tone="muted" center>
-              {slowText}
-            </T>
-          </Animated.View>
-        )}
-      </View>
-      <View style={s.thumbs} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {dishes.map((r, i) => (
-          <DishDisc key={r.id} recipe={r} shown={stage > i} />
-        ))}
-      </View>
-    </Frame>
-  );
-}
-
-function ProgressLine({ pct, pulse }: { pct: number; pulse: boolean }) {
-  const s = useStyles();
-  const reduced = useReducedMotion();
-  // 0..1, drawn as a slide of a full-width fill (no layout pass per frame).
-  const width = useSharedValue(pct / 100);
-  const opacity = useSharedValue(1);
-  useEffect(() => {
-    width.value = withTiming(pct / 100, { duration: 700, easing: EASE_OUT_EXPO, reduceMotion: ReduceMotion.System });
-  }, [pct, width]);
-  useEffect(() => {
-    if (pulse && !reduced) opacity.value = withRepeat(withTiming(0.5, { duration: 1000, reduceMotion: ReduceMotion.System }), -1, true);
-    else {
-      cancelAnimation(opacity);
-      opacity.value = withTiming(1, { duration: 200, reduceMotion: ReduceMotion.System });
-    }
-    return () => cancelAnimation(opacity);
-  }, [pulse, reduced, opacity]);
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: (width.value - 1) * TRACK_W }], opacity: opacity.value }));
-  return (
-    <View
-      style={s.track}
-      accessibilityRole="progressbar"
-      accessibilityLabel="Armando tu semana"
-      accessibilityValue={{ min: 0, max: 100, now: pct }}
-    >
-      <Animated.View style={[s.fill, fill]} />
     </View>
   );
 }
 
-function DishDisc({ recipe, shown }: { recipe: Recipe; shown: boolean }) {
-  const s = useStyles();
-  const o = useSharedValue(shown ? 1 : 0);
-  const was = useRef(shown);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * The total adding up, quick at first and slower as it gets there; whole at once with Reduce Motion. It follows
+ * `to` when a price moves it, and ends rounded to the hundred.
+ */
+export function useCountUp(to: number, on: boolean) {
+  const end = Math.round(to / 100) * 100;
+  const [v, setV] = useState(0);
+  const [startedAt] = useState(() => Date.now());
   useEffect(() => {
-    o.value = withTiming(shown ? 1 : 0, { duration: 480, easing: EASE_OUT_EXPO, reduceMotion: ReduceMotion.System });
-    const landing = shown && !was.current;
-    was.current = shown;
-    if (!landing) return;
-    // One light notch per plate as it lands (650 ms apart: never a burst).
-    const t = setTimeout(softHaptic, LAND_MS);
-    return () => clearTimeout(t);
-  }, [shown, o]);
-  // The set-down: the plate lands from 14px above.
-  const a = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: (o.value - 1) * 14 }] }));
-  return (
-    <Animated.View style={[s.disc, a]}>
-      <DishPhoto recipe={recipe} decorative thumb style={s.width72Height72} />
-    </Animated.View>
-  );
+    if (!on) return;
+    const id = setInterval(() => {
+      const p = Math.min(1, (Date.now() - startedAt) / COUNT_MS);
+      const goal = end * (1 - Math.pow(1 - p, 2.2));
+      if (p === 1) clearInterval(id);
+      setV(p === 1 ? end : Math.round(goal / 10) * 10);
+    }, 80);
+    return () => clearInterval(id);
+  }, [end, on, startedAt]);
+  return on ? v : end;
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -319,13 +329,11 @@ function Frame({ children }: { children: ReactNode }) {
 const useStyles = makeStyles((c) => ({
   frame: { flex: 1, backgroundColor: c.enamel, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   inner: { width: "100%", maxWidth: 480, alignItems: "center", marginTop: -64 },
-  track: { marginTop: 20, height: 4, width: TRACK_W, borderRadius: 2, overflow: "hidden", backgroundColor: c.enamelSunken },
-  fill: { height: "100%", width: TRACK_W, borderRadius: 2, backgroundColor: c.cobalt },
-  disc: { width: 72, height: 72, borderRadius: 36, overflow: "hidden", backgroundColor: c.enamelSunken },
-  width72Height72: { width: 72, height: 72 },
+  screen: { flex: 1, backgroundColor: c.enamel },
+  words: { position: "absolute", left: 24, right: 24 },
   status: { marginTop: 8 },
   stageList: { marginTop: 32, width: "100%", maxWidth: 320, gap: 4 },
-  actionSlot: { height: 54, alignSelf: "stretch" },
+  actionSlot: { height: 58, alignSelf: "stretch" },
+  action: { position: "absolute", left: 0, right: 0 },
   slowSlot: { marginTop: 16, height: 48, alignSelf: "stretch" },
-  thumbs: { marginTop: 32, height: 72, flexDirection: "row", gap: 12 },
 }));

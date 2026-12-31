@@ -13,6 +13,9 @@ export const COMPARE_ORDER: StoreId[] = ["coto", "dia", "carrefour", "jumbo", "c
  * compared on demand from «Cambiar de súper».
  */
 export function comparisonStores(current: StoreId): [StoreId, StoreId] {
+  // La Anónima sells online in Patagonia and the south of Buenos Aires province, where Coto and Día don't deliver:
+  // its people are compared with the two chains that do.
+  if (current === "laanonima") return ["carrefour", "changomas"];
   const [a, b] = COMPARE_ORDER.filter((id) => id !== current);
   return [a, b];
 }

@@ -7,7 +7,7 @@ import { resetState } from "./app-state";
 import { resetCartCache } from "./cart-client";
 import { markCotoPrivate } from "./coto-session";
 import { resetFollowUp } from "./handoff-followup";
-import { disableReminders, setExtraReminders } from "./notifications";
+import { disableReminders, resetReminderSources } from "./notifications";
 import { resetPromoFeed } from "./promos/feed";
 import { resetPmfSurvey } from "./pmf-survey";
 import { resetPromoLocal } from "./promos/local";
@@ -47,8 +47,7 @@ export async function wipeAll(source: "vos" | "error_screen" = "vos"): Promise<v
   await flushAnalytics(ANALYTICS_FLUSH_MS);
   await disableReminders({ keepAsked: false }).catch((e: unknown) => console.warn("[wipe] recordatorios", e));
   resetState();
-  setExtraReminders("promo-dia", []);
-  setExtraReminders("promo-pedido", []);
+  resetReminderSources();
   resetPromoLocal();
   resetPromoFeed();
   resetCartCache();

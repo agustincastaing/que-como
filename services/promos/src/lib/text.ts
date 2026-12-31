@@ -345,7 +345,7 @@ export function readCaps(text: string): CapsReading {
   };
 }
 
-/** "MINIMO DE COMPRA $35.000", "EN COMPRAS A PARTIR DE $50.000", "COMPRA MINIMA DE $20.000". */
+/** "MINIMO DE COMPRA $35.000", "EN COMPRAS A PARTIR DE $50.000", "COMPRA MINIMA DE $20.000", "COMPRAS MAYORES O IGUALES A $35.000". */
 export function readMinPurchase(text: string): number | undefined {
   const t = norm(text);
   const m =
@@ -353,7 +353,7 @@ export function readMinPurchase(text: string): number | undefined {
     t.match(/COMPRA MINIMA(?: DE)?:?\s*\$?\s?(\d{1,3}(?:\.\d{3})+|\d{4,7})/) ??
     t.match(/MONTO MINIMO(?: DE COMPRA)?(?: DE)?:?\s*\$?\s?(\d{1,3}(?:\.\d{3})+|\d{4,7})/) ??
     t.match(/MINMO DE COMPRA\s*\$?\s?(\d{1,3}(?:\.\d{3})+|\d{4,7})/) ??
-    t.match(/COMPRAS? (?:A PARTIR DE|DESDE|SUPERIORES? A|MAYORES? A) \$\s?(\d{1,3}(?:\.\d{3})+|\d{4,7})/);
+    t.match(/COMPRAS? (?:A PARTIR DE|DESDE|(?:SUPERIORES?|MAYORES?)(?: O IGUAL(?:ES)?)? A|IGUAL(?:ES)? O (?:SUPERIORES?|MAYORES?) A) \$\s?(\d{1,3}(?:\.\d{3})+|\d{4,7})/);
   if (!m) return undefined;
   const n = parseMoney(m[1]);
   return n != null && n >= 100 ? n : undefined;

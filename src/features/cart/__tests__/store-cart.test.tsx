@@ -16,7 +16,7 @@ import { COTO_HOME, COTO_SITE } from "@/lib/stores/coto";
 import { cencosudSite } from "@/lib/stores/cencosud";
 import type { StoreCartItem } from "@/lib/stores/site";
 import type { Profile } from "@/lib/types";
-import { StoreCartModal, type StoreCartResult, storeCartResult } from "../store-cart";
+import { sentBefore, StoreCartModal, type StoreCartResult, storeCartResult } from "../store-cart";
 import type { DisplayLine } from "../model";
 import { HandoffSheet } from "../sheets";
 
@@ -87,6 +87,13 @@ describe("what Coto reports when it closes", () => {
   it("storeCartResult: what was never tried, by name and as items to resume", () => {
     expect(storeCartResult(items, 2, 1, ["Producto b"])).toEqual({ added: 1, failed: ["Producto b"], pending: ["Producto c", "Producto d", "Producto e"], remaining: items.slice(2) });
     expect(storeCartResult(items, 5, 5, [])).toMatchObject({ pending: [], remaining: [] });
+  });
+
+  it("sentBefore: resuming never takes out what this same list already put in", () => {
+    // Last week's load put in a and z; today's list stopped after its first two items (a, b).
+    const sent = { [items[0].skuId]: 2, z: 1 };
+    expect(sentBefore(sent, items, 2)).toEqual({ z: 1 });
+    expect(sentBefore(sent, items, 0)).toEqual(sent);
   });
 
   async function open() {

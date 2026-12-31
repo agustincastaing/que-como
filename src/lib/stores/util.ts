@@ -8,7 +8,40 @@ export const REQUEST_TIMEOUT_MS = 12_000;
 
 // Runs on the phone: native fetch has no CORS, so the app talks to the stores
 // directly (no proxy server). AbortSignal.timeout isn't in every RN runtime.
-export async function getJson<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
+export function getJson<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
+  return request(url, { ...init, headers: { Accept: "application/json", ...(init.headers ?? {}) } }, (res) => res.json() as Promise<T>);
+}
+
+export interface Page {
+  status: number;
+  /** Where a redirect points to, as the server wrote it. */
+  location: string | null;
+  /** The HTML; empty for a redirect. */
+  body: string;
+}
+
+/**
+ * An HTML page, for a store that has no JSON search (La Anónima). Redirects are not followed: the
+ * caller decides where to go, and sends its own headers again (the platform may not carry them over).
+ */
+export function getPage(url: string, init: RequestInit = {}): Promise<Page> {
+  return request(url, { ...init, redirect: "manual", headers: { Accept: "text/html", ...(init.headers ?? {}) } }, async (res) =>
+    isRedirect(res.status) ? { status: res.status, location: res.headers.get("location"), body: "" } : { status: res.status, location: null, body: await res.text() },
+  );
+}
+
+const isRedirect = (status: number) => status >= 300 && status < 400;
+
+/** A store's answer that wasn't a success, with its status (403: a firewall turned the phone away). */
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(url: string, init: RequestInit, read: (res: Response) => Promise<T>): Promise<T> {
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   // The abort asks the platform's fetch to stop; the deadline is what guarantees the call ends. The
@@ -21,13 +54,10 @@ export async function getJson<T = unknown>(url: string, init: RequestInit = {}):
     }, REQUEST_TIMEOUT_MS);
   });
   const call = (async () => {
-    const res = await fetch(url, {
-      ...init,
-      headers: { "User-Agent": UA, Accept: "application/json", ...(init.headers ?? {}) },
-      signal: ctrl.signal,
-    });
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText} <- ${url}`);
-    return (await res.json()) as T;
+    const res = await fetch(url, { ...init, headers: { "User-Agent": UA, ...(init.headers ?? {}) }, signal: ctrl.signal });
+    const redirectAsked = init.redirect === "manual" && isRedirect(res.status);
+    if (!res.ok && !redirectAsked) throw new HttpError(res.status, `${res.status} ${res.statusText} <- ${url}`);
+    return read(res);
   })();
   try {
     return await Promise.race([call, deadline]);

@@ -18,7 +18,7 @@
 
 | Welcome | Your week | Recipe (dark) |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/welcome.png" width="230" alt="Welcome screen: a dish photo, the headline “La semana resuelta” and the Empezar button"> | <img src="docs/screenshots/week.png" width="230" alt="Weekly plan: one dish per day with its photo, cooking time and cost per serving"> | <img src="docs/screenshots/recipe-dark.png" width="230" alt="Recipe screen in dark mode with allergen tags, kitchen mode and the ingredient list"> |
+| <img src="docs/screenshots/welcome.png" width="230" alt="Welcome screen: a round table with a checked cloth and seven dishes, the headline “La semana resuelta” and the Empezar button"> | <img src="docs/screenshots/week.png" width="230" alt="Weekly plan: one dish per day with its photo, cooking time and cost per serving"> | <img src="docs/screenshots/recipe-dark.png" width="230" alt="Recipe screen in dark mode with allergen tags, kitchen mode and the ingredient list"> |
 
 | Shopping list | Compare supermarkets | Best day to shop |
 |:---:|:---:|:---:|
@@ -31,7 +31,7 @@ You answer a short onboarding (who eats at home, which days you cook, how much y
 
 - **It plans the week.** One dish per meal, with a photo, cooking time and cost per serving. Don't like one? Swap it with a tap.
 - **It builds the shopping list from real products** at your supermarket, with live prices and quantities, grouped by aisle. Tick what you already have and it leaves the list.
-- **It sends the list to the supermarket's cart.** On Carrefour, Día and ChangoMás that is a link that opens a full cart; on Coto, Jumbo, Disco and Vea the app opens the store inside a web view and loads the cart there.
+- **It sends the list to the supermarket's cart.** On Carrefour, Día and ChangoMás that is a link that opens a full cart; on Coto, Jumbo, Disco, Vea and La Anónima the app opens the store inside a web view and loads the cart there.
 - **It compares chains.** The same cart is priced at the other supermarkets so you can see where the week costs less.
 - **It tells you which day to shop.** Bank and wallet promotions (Galicia, MODO, Cuenta DNI and others) are matched against your cart and your payment methods: "tomorrow at Carrefour you save $ 10.915".
 - **It respects restrictions.** Gluten (Sin TACC), lactose, egg, tree nuts, peanuts, fish, shellfish, soy and sesame are filtered in recipes and in products. When the app cannot confirm that a product is gluten-free, it says so.
@@ -49,6 +49,7 @@ There are no accounts and no backend for your data: everything runs on the phone
 | **Día** | Live, by postal code | Link that opens a full cart |
 | **Jumbo, Disco, Vea** | Live, by postal code | In-app web view; a native button loads the cart, and the store asks for your account to pay |
 | **ChangoMás** | Live, by postal code | Link that opens a full cart |
+| **La Anónima** | Live, by the branch of your postal code | In-app web view; a native button loads the cart, and the store asks for your account to pay |
 
 If a supermarket doesn't answer, the list falls back to the catalog's estimated prices and says so. Endpoints and how they are used: [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md).
 
@@ -65,7 +66,8 @@ Onboarding ──► Profile (AsyncStorage)
                    │  diet · allergies · variety · leftovers · budget · pantry
                    ▼
             Weekly plan ──► resolveCart() on the phone ──► Coto (Constructor.io)
-                                    │                  └─► VTEX (Carrefour, Día, Jumbo, Disco, Vea, ChangoMás)
+                                    │                  ├─► VTEX (Carrefour, Día, Jumbo, Disco, Vea, ChangoMás)
+                                    │                  └─► La Anónima (its results page)
                                     ▼
                     match.ts: ingredient → product (relevance, then lowest cost)
                                     ▼
@@ -80,7 +82,7 @@ Onboarding ──► Profile (AsyncStorage)
 - **Heuristic matching.** `src/lib/stores/match.ts` turns "500 g de nalga" into a product: it discards the wrong aisles and trap words, ranks by relevance and picks the cheapest option that covers the quantity.
 - **Bank promos.** The only remote piece the project owns is a static JSON feed of bank and wallet promotions, built by the pipeline in [`services/promos`](services/promos) and bundled as a snapshot for when it is unreachable.
 - **Its own catalog.** 50 everyday Argentine recipes and 77 ingredients with typical pack sizes and estimated prices (`src/data/`). `pnpm validate` checks allergens and diets: an allergen error is treated as a safety bug.
-- **Native where it counts.** System tab bar and sheets, haptics, share sheet, local reminders ("Hoy: milanesas", "Sacá la carne del freezer") and a kitchen mode that keeps the screen awake.
+- **Native where it counts.** System tab bar and sheets, haptics, share sheet, local reminders, one a day at most ("Hoy conviene comprar en Coto", "¿El pollo está en el freezer?") and a kitchen mode that keeps the screen awake.
 
 The full design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -127,7 +129,7 @@ The EAS project, the update URL and the App Store Connect app in `app.json` and 
 ```
 src/
   app/              Routes only (Expo Router): welcome, onboarding, generating, tabs, recipe
-  features/         Screens and their components: onboarding, plan, recipe, cart, promos, vos
+  features/         Screens and their components: onboarding, table, plan, recipe, cart, promos, vos
   components/ui/    Shared primitives (text, buttons, sheets, doodles, controls)
   theme/            "Mesa" tokens (light and dark) and the Hanken Grotesk type roles
   lib/              Pure domain logic
@@ -136,7 +138,7 @@ src/
     stores/           Coto and VTEX adapters, and ingredient → product matching
     promos/           Bank-promo feed, schema and the "best day" engine
     pantry.ts         What is at home and what is left over
-    notifications.ts  Local reminders
+    notifications.ts  Local reminders (reminder-schedule.ts picks them)
   data/             recipes.json, ingredients.json, photo credits and the promos snapshot
 assets/recipes/     Dish photos: the generated WebP heroes and thumbnails
 services/promos/    The pipeline that builds the bank-promos feed (Node, runs on a timer)

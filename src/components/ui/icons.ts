@@ -42,6 +42,7 @@ export { default as Snowflake } from "lucide-react-native/icons/snowflake";
 export { default as Store } from "lucide-react-native/icons/store";
 export { default as TriangleAlert } from "lucide-react-native/icons/triangle-alert";
 export { default as Users } from "lucide-react-native/icons/users";
+export { default as UtensilsCrossed } from "lucide-react-native/icons/utensils-crossed";
 export { default as Wallet } from "lucide-react-native/icons/wallet";
 export { default as WheatOff } from "lucide-react-native/icons/wheat-off";
 export { default as WifiOff } from "lucide-react-native/icons/wifi-off";

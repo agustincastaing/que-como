@@ -148,7 +148,7 @@ const CHEAPEST_MAX = 16;
 export function cheapestPlanCost(profile: Profile): number {
   // What the plans depend on: the household's answers, today (weekend slots start from it) and our price estimates. Not the store or budget.
   const p = profile;
-  const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.time, p.meals, p.days, p.leftovers, todayIso(), estimatesVersion()]);
+  const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.removedRecipes, p.time, p.meals, p.days, p.leftovers, todayIso(), estimatesVersion()]);
   const hit = cheapestCache.get(key);
   if (hit !== undefined) return hit;
   let min = Infinity;
@@ -263,10 +263,20 @@ export function todayIndex(plan: Pick<Plan, "startDate">, now = new Date()) {
   return daysBetween(plan.startDate, isoDay(now));
 }
 
+/** The hour from which today's lunch counts as eaten, and today's dinner. */
+const LUNCH_OVER = 15;
+const DINNER_OVER = 22;
+
+/** A meal already eaten, as far as the clock can tell. */
+export function isEaten(plan: Pick<Plan, "startDate">, m: Pick<PlannedMeal, "day" | "meal">, now = new Date()): boolean {
+  const idx = todayIndex(plan, now);
+  return m.day < idx || (m.day === idx && now.getHours() >= (m.meal === "almuerzo" ? LUNCH_OVER : DINNER_OVER));
+}
+
 /** The meal to feature: today's next meal, or the first upcoming one. */
 export function featuredMeal(plan: Plan, now = new Date()): PlannedMeal | undefined {
   const idx = todayIndex(plan, now);
-  const lunchOver = now.getHours() >= 15;
+  const lunchOver = now.getHours() >= LUNCH_OVER;
   return plan.meals.find((m) => m.day > idx || (m.day === idx && !(m.meal === "almuerzo" && lunchOver)));
 }
 

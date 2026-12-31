@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Button, DishPhoto, Sheet, T, tapHaptic, Tappable, useOncePerOpen } from "@/components/ui";
+import { Ban } from "@/components/ui/icons";
 import { getState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
 import { type ResolvedLine, resolveCart } from "@/lib/cart";
@@ -16,9 +17,11 @@ import { isEligible, swapCandidates } from "@/lib/planner";
 import { swapCost, swapLines } from "@/lib/swap-cost";
 import type { MealType, Plan, Profile, Recipe } from "@/lib/types";
 import { useSwapHistory } from "@/lib/ui-store";
-import { HIT, makeStyles, radius } from "@/theme";
+import { recentRecipeIds } from "@/lib/weeks";
+import { HIT, makeStyles, radius, useColors } from "@/theme";
 import { formatMinutes } from "@/lib/format";
 import { afterSheet, applySwap } from "./actions";
+import { removeRecipe } from "./removed";
 import { swapPriceText } from "./money";
 
 /** `source`: where the swap was asked from (analytics: «Meal Swapped».source). */
@@ -50,6 +53,7 @@ const MORE_IN = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
 
 export function SwapSheet({ plan, profile, open, slot, known, request, pantry, qtyOverride, productChoice, onClose }: Props) {
   const s = useStyles();
+  const c = useColors();
   const [shown, setShown] = useState(FIRST);
   const history = useSwapHistory();
   // The sheet takes a moment to leave: a second tap in that window must not swap twice.
@@ -60,7 +64,7 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
   // Each opening passes a new slot object, so reopening the same slot recomputes.
   const [cached, setCached] = useState<{ slot: Slot | null; seed: number; list: Recipe[] }>({ slot: null, seed: 0, list: [] });
   if (slot && open && (cached.slot !== slot || cached.seed !== plan.seed)) {
-    setCached({ slot, seed: plan.seed, list: swapCandidates(plan, slot.day, slot.meal, profile, catalog, 12) });
+    setCached({ slot, seed: plan.seed, list: swapCandidates(plan, slot.day, slot.meal, profile, catalog, 12, recentRecipeIds(getState().history)) });
     setShown(FIRST);
   }
   const candidates = cached.slot === slot ? cached.list : [];
@@ -129,6 +133,13 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
     afterSheet(() => applySwap(getState().plan ?? plan, slot.day, slot.meal, id, meta));
   };
 
+  const remove = () => {
+    if (!currentRecipe || !take()) return;
+    tapHaptic();
+    onClose();
+    afterSheet(() => removeRecipe(currentRecipe.id, "swap", slot));
+  };
+
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       {currentRecipe && (
@@ -139,6 +150,18 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
             <T v="title" numberOfLines={2} style={s.marginTop4}>
               {currentRecipe.name}
             </T>
+            {/* The only dish the household has left can't go. */}
+            {candidates.length > 0 && (
+              <Button
+                label="No proponerlo más"
+                variant="quiet"
+                icon={<Ban size={16} color={c.inkMuted} />}
+                accessibilityLabel={`No proponerlo más: ${currentRecipe.name}`}
+                accessibilityHint="Lo cambia por otro. Queda en Vos por si lo querés de vuelta"
+                onPress={remove}
+                style={s.remove}
+              />
+            )}
           </View>
         </View>
       )}
@@ -224,6 +247,7 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
 const useStyles = makeStyles((c) => ({
   current: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 8, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: c.line },
   thumb: { width: 80, height: 80, borderRadius: radius.md },
+  remove: { alignSelf: "flex-start", paddingHorizontal: 0 },
   option: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 14, minHeight: HIT },
   divider: { borderTopWidth: 1, borderTopColor: c.line },
   listHead: { marginTop: 16, marginBottom: 2 },

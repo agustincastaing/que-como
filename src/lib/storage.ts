@@ -22,6 +22,8 @@ export const STORAGE_KEYS = {
   reminders: "que-como:reminders",
   /** The reminders offer was answered (reminder-offer.ts): never shown again. */
   remindersOffer: "que-como:reminders-offer",
+  /** What reminders were scheduled, and so which already went out (reminder-schedule.ts). */
+  remindersLog: "que-como:reminders-log",
   /** Resolved cart lines. */
   carts: "que-como:carts:v2",
   /** Cart cache of older bundles: only ever removed. */
@@ -42,6 +44,8 @@ export const STORAGE_KEYS = {
   analyticsQueue: "que-como:analytics:queue",
   /** The PMF question was answered or put off (pmf-survey.ts). */
   pmfSurvey: "que-como:pmf-survey",
+  /** When the App Store review was last asked for, in epoch ms (store-review.ts). */
+  reviewAsked: "que-como:review-asked",
 } as const;
 
 /**

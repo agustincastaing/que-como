@@ -182,3 +182,21 @@ describe("summarizeLines: the handoff", () => {
     expect(new URL(handoff.url).searchParams.getAll("qty").map(Number)).toEqual([1, 3]);
   });
 });
+
+describe("how fast a cart asks", () => {
+  it("La Anónima's cart asks 3 lines at a time at most (its firewall blocks an address asking too fast)", async () => {
+    const ids = ["arroz", "cebolla", "huevos", "papa", "zanahoria", "tomate", "leche", "lentejas"];
+    for (const [store, most] of [["laanonima", 3], ["carrefour", 6]] as const) {
+      let open = 0;
+      let peak = 0;
+      mockSearch.mockReset().mockImplementation(async () => {
+        peak = Math.max(peak, ++open);
+        await new Promise((r) => setTimeout(r, 5));
+        open--;
+        return [];
+      });
+      await resolveCart({ store, lines: ids.map((ingredientId) => ({ ingredientId, needed: 100 })) });
+      expect(peak).toBe(most);
+    }
+  });
+});

@@ -31,7 +31,7 @@ export interface ProfileSummary {
 export type OnboardingStepAnswer = Partial<ProfileSummary> & { issuers_count?: number; disliked_count?: number };
 
 export type HandoffOutcome = "proceeded" | "blocked_pending" | "blocked_store_down" | "risk_sheet";
-export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app" | "cencosud_in_app";
+export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app" | "cencosud_in_app" | "laanonima_in_app";
 export type FollowUpAnswer = "all" | "missing" | "later" | "dismissed";
 export type PmfAnswer = "muy" | "algo" | "nada" | "no_uso";
 
@@ -62,6 +62,8 @@ export interface EventProps {
   // Engagement
   "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
   "Swap Undone": NoProps;
+  "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" };
+  "Recipe Restored": { recipe_id: string };
   "Week Rebuilt": NoProps;
   "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number };
   "Recipe Viewed": { recipe_id: string; from_plan: boolean };
@@ -83,7 +85,8 @@ export interface EventProps {
   "Best Day Viewed": { status: string };
   "Promo Opened": { store: StoreId; issuer: string | null };
   "Wallet Saved": { issuers_count: number };
-  "Reminders Offer Answered": { accepted: boolean; permission?: "granted" | "denied" | "undetermined"; surface: "semana" | "follow_up" };
+  "Reminders Offer Shown": { surface: "semana_top" | "semana_list" | "follow_up" };
+  "Reminders Offer Answered": { accepted: boolean; permission?: "granted" | "denied" | "undetermined"; surface: "semana_top" | "semana_list" | "follow_up" };
   "Reminders Toggled": { enabled: boolean };
   // Other
   "Error Screen Shown": { scope: string };
@@ -110,6 +113,8 @@ export const EVENT_NAMES = [
   "Plan Generation Failed",
   "Meal Swapped",
   "Swap Undone",
+  "Recipe Removed",
+  "Recipe Restored",
   "Week Rebuilt",
   "Next Week Planned",
   "Recipe Viewed",
@@ -129,6 +134,7 @@ export const EVENT_NAMES = [
   "Best Day Viewed",
   "Promo Opened",
   "Wallet Saved",
+  "Reminders Offer Shown",
   "Reminders Offer Answered",
   "Reminders Toggled",
   "Error Screen Shown",

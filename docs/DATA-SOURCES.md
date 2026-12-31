@@ -6,8 +6,8 @@ Qué Como is not affiliated with any supermarket, bank or wallet (`NOT_AFFILIATE
 
 ## Principles
 
-- **The endpoints the websites use.** Prices come from the product search that each store's website calls from a browser (`src/lib/stores/coto.ts`, `src/lib/stores/vtex.ts`). For the VTEX chains the app also calls the public region lookup when there is a postal code.
-- **No checkout and no credentials.** The app never places an order or pays, and it has no login of its own. For Coto, Jumbo, Disco and Vea, the person signs in on the store's own page inside a web view (`src/features/cart/store-cart.tsx`).
+- **The endpoints the websites use.** Prices come from the product search that each store's website calls from a browser (`src/lib/stores/coto.ts`, `src/lib/stores/vtex.ts`), or from its results page when it has no other (`src/lib/stores/laanonima.ts`). For the VTEX chains and La Anónima the app also calls the public region or branch lookup when there is a postal code.
+- **No checkout and no credentials.** The app never places an order or pays, and it has no login of its own. For Coto, Jumbo, Disco, Vea and La Anónima, the person signs in on the store's own page inside a web view (`src/features/cart/store-cart.tsx`).
 - **Per-device cache.** Search answers are kept in memory for 6 hours (`cache` in `src/lib/stores/index.ts`), and region ids for 24 hours (`regionCache` in `vtex.ts`). A priced cart line, also saved on the phone, counts as fresh for 8 hours (`FRESH_TTL` in `src/lib/cart-client.ts`). Identical searches in flight share one request (`inflight` in `stores/index.ts`).
 - **Bounded volume.** At most 80 ingredient lines are looked up per cart (`MAX_CART_LINES` in `src/lib/cart.ts`), with up to 3 search terms each. A cart resolves 6 lines at a time (`resolveCart`), or 2 for background comparison carts (`BACKGROUND_CONCURRENCY` in `cart-client.ts`). After 2 consecutive failed calls the request stops asking that store (`MAX_STORE_ERRORS`). Each call times out after 12 seconds (`REQUEST_TIMEOUT_MS` in `src/lib/stores/util.ts`).
 - **User-Agent.** Store searches from the app are the same requests the stores' sites make, with a browser User-Agent (`UA` in `stores/util.ts`); Coto searches also carry `i=que-como`. The promotions pipeline, which runs unattended, identifies itself (`USER_AGENT` in `services/promos/src/lib/http.ts`):
@@ -67,9 +67,32 @@ Quirks the adapter handles (`normalize` in `vtex.ts` unless noted):
 - The seller is the default one, else one with stock, else the first.
 - Images are requested at thumbnail size (`vtexImage`).
 
-### Both platforms
+### La Anónima (its own platform)
 
-Store answers are treated as untrusted input. A response with an unexpected shape counts as a store failure (`parseCotoSearch`, `parseVtexSearch`), a bad product is skipped on its own (`normalizeEach`), and a product link is only kept if it is `https` on the store's own host (`storeUrl`).
+Found 2026-12-21. It has no JSON search: the app reads the site's own results page, the HTML a browser gets.
+
+| | |
+|---|---|
+| Host | `www.laanonima.com.ar` (search, product pages and cart), `api.laanonima.com.ar` (branch lookup) |
+| Search | `GET /buscar/<term>`: ~1 MB of HTML, ~80 KB gzipped, 24 products. A term that names a category redirects to that category's page, which the same parser reads; the app follows that redirect itself (`redirect: "manual"`), so the branch cookie goes along. The term keeps only letters, digits and spaces, like the site's search box. |
+| Branch | `GET https://api.laanonima.com.ar/sucursal/<cp>`: the first of `super.sucursales` that isn't `soloInformatica`, the site's own pick. Its `idSucursal` goes to the search as the cookie `Id-Sucursal-Super` (with `credentials: "omit"`, so the phone's cookie jar is neither read nor written). No branch for the postal code, or no postal code: the site's default prices, and the onboarding says it doesn't sell online there. A lookup that fails fails the search, so default prices are never cached as the branch's. |
+| Product | The attributes of each product's «Agregar al Carrito» button: `data-cod-anonima` (the cart id, our `skuId`), `data-idarticulo`, `data-nombre`, `data-marca`, `data-precio`, `data-precio_anterior`, `data-step`, `data-rutacategorias`, `data-existencia-super` |
+| Stock | `data-stock` of the branch, on the amount buttons |
+
+Quirks the adapter handles (`parseLaAnonimaSearch`):
+
+- Only `data-existencia-super="S"` is supermarket; the rest is electronics and home, shipped from a warehouse.
+- Weighables («Kilos» under the amount) are priced per kg and sold in steps of `data-step` kg (0.5 for tomatoes): one cart unit is one step.
+- On a multi-buy («Llevando 3, pagás c/u»), `data-precio` is what each costs taking them all: the single unit is `data-precio_anterior`, and the promo is a label only, like Coto's.
+- «PLUS» prices need the store's own card: left out.
+- The supermarket sells online only in some cities (Patagonia and the south of Buenos Aires province). The onboarding asks for the postal code when the person picks it and won't go on with one it has no supermarket for; «Cambiar de súper» sends someone without one to that step instead of pricing another city's branch (`useLaAnonimaReach`). Its comparison is against Carrefour and ChangoMás (`comparisonStores`).
+- Its firewall (CloudFront) blocks an address that asks too much: every page, the images too, answers 403 «Request blocked» (found 2026-12-21, after a day of tests from one address). A cart there resolves 3 lines at a time instead of 6 (`STORE_CONCURRENCY` in `cart.ts`), and after a 403 the phone stops asking for 10 minutes (`BLOCKED_PAUSE_MS`), since blocked requests may keep the block going.
+- Over the most it sells per order («la cantidad máxima … es de 24») the site refuses the whole amount: the script puts in the most and reports the rest.
+- Not yet verified with a real account: where «Pagar Carrito» goes after the login (the button stays off for an anonymous cart). The web view allows `www`, `micuenta` and `super`.
+
+### All platforms
+
+Store answers are treated as untrusted input. A response with an unexpected shape counts as a store failure (`parseCotoSearch`, `parseVtexSearch`, `parseLaAnonimaSearch`), a bad product is skipped on its own (`normalizeEach`), and a product link is only kept if it is `https` on the store's own host (`storeUrl`).
 
 ## Cart handoff
 
@@ -94,6 +117,18 @@ The deep link stopped working for these: they moved their checkout to `checkout.
 Both answer with the cart: what the app reports is what the store says is in it.
 
 The person pays with «Comprar ahora», which asks for their account. **Not yet verified with a real account: that the cart survives that login.** The app offers loading it again.
+
+### La Anónima
+
+No cart link either, but an anonymous cart on `www` (cookie `cart-token-super`). The app opens the site in the web view and a native button injects the load (`buildLaAnonimaInjection` in `laanonima.ts`), with the same contract as Cencosud's:
+
+1. The site opens at `/?cp=<cp>`, its own link for a branch: it sets the branch of the person's postal code before anything else, so the cart is priced where the app priced it, and a first visit skips the postal-code popup and the default branch. If no branch counts as chosen yet (`seleccionocp`), the script chooses it with the site's own `persistirRespuestaCodigoPostal`.
+2. `GET /carritoPreviewSuper`, the HTML the site's cart page refreshes itself with, for what is already there.
+3. `PUT /carrito/super/articulo/<codAnonima>` with `{"cantidad": <units or kg>, "disponibleYa": 0}` sets an amount; it is only sent to raise one, or to bring down one still at what a previous load put in. The first add to a new cart answers 503 and adds nothing; every call is retried on a 5xx.
+4. `DELETE /carrito/eliminarArticuloSuper/<line>` takes out what a previous load put in and the list no longer has, while it is still at that amount.
+5. The cart is read again: what the app reports is what the store says is in it.
+
+The person pays with «Pagar Carrito», which asks for their account on the site.
 
 ### Coto
 

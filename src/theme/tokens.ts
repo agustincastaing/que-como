@@ -35,6 +35,10 @@ export interface Palette {
   doodleHerb: string;
   /** accent mixed 16% into the ground. */
   doodleBlob: string;
+  /** The onboarding's tablecloth: its ground, the check over it and the hem's stitches (DESIGN.md › The table). */
+  cloth: string;
+  clothCheck: string;
+  clothStitch: string;
   /** Always white, in both themes: logo tiles, the "white" button, the Coto page, the switch knob. */
   white: string;
   /** Ink on an always-white surface. */
@@ -74,6 +78,9 @@ export const light: Palette = {
   doodleYolk: "#e5a019",
   doodleHerb: "#2f7a4c",
   doodleBlob: "#f8e5da",
+  cloth: "#fdf3ec",
+  clothCheck: "rgba(194,81,29,0.17)",
+  clothStitch: "rgba(194,81,29,0.42)",
   white: "#ffffff",
   onWhite: "#15171b",
   shadow: "#000000",
@@ -110,6 +117,9 @@ export const dark: Palette = {
   doodleYolk: "#f0b73e",
   doodleHerb: "#4fae74",
   doodleBlob: "#33231b",
+  cloth: "#231811",
+  clothCheck: "rgba(239,139,87,0.15)",
+  clothStitch: "rgba(239,139,87,0.4)",
   white: "#ffffff",
   onWhite: "#15171b",
   shadow: "#000000",

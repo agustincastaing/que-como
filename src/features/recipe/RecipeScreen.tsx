@@ -17,6 +17,7 @@ import { Button, clear, DishPhoto, Doodle, IconButton, notifyHaptic, Stepper, Sw
 import { difficultyLabel } from "@/features/plan/actions";
 import { setDown } from "@/features/plan/meals";
 import { track } from "@/lib/analytics";
+import { noteSeenWeek } from "@/lib/reminder-offer";
 import { useAppState } from "@/lib/app-state";
 import { useNow } from "@/lib/use-now";
 import { recipesById } from "@/lib/catalog";
@@ -95,6 +96,7 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
     if (preview || !focused || viewed.current) return;
     viewed.current = true;
     track("Recipe Viewed", { recipe_id: id, from_plan: !!planned });
+    noteSeenWeek();
   }, [preview, focused, id, planned]);
 
   const basePortions = (() => {

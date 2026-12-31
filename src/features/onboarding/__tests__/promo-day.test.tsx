@@ -42,6 +42,10 @@ const mockPromo: Promo = {
 const mockFeed: Partial<PromoFeed> = { schema: 1, generatedAt: "2026-11-08T09:00:00-03:00", staleAfter: "2026-11-11T09:00:00-03:00", sources: [], issuers: [], promos: [mockPromo] };
 jest.mock("@/lib/promos/feed", () => ({ ...jest.requireActual("@/lib/promos/feed"), usePromoFeed: () => ({ feed: mockFeed }) }));
 
+// Loaded with the file, not inside the test: under a busy run the first load alone went past its 5 s.
+const { WalletCounter } = require("@/features/promos/WalletStep");
+const { SuperStep } = require("@/features/onboarding/steps/SuperStep");
+
 const picks = { banks: [{ issuer: "galicia", cards: ["no-se" as const] }], wallets: [], storeCards: [], none: false };
 const text = (root: ReturnType<typeof createRoot>) => JSON.stringify(root.container.toJSON());
 
@@ -49,8 +53,6 @@ beforeEach(() => jest.useFakeTimers({ now: new Date("2026-11-01T10:00:00-03:00")
 afterEach(() => jest.useRealTimers());
 
 it("the counter and the store step use the flow's day, and follow it when it changes", async () => {
-  const { WalletCounter } = require("@/features/promos/WalletStep");
-  const { SuperStep } = require("@/features/onboarding/steps/SuperStep");
   const d = { ...newDraft(), wallet: picks };
   const now = Date.parse("2026-11-08T10:00:00-03:00");
   const root = createRoot();

@@ -32,7 +32,7 @@ One family, Hanken Grotesk, in five weights. Text never sets a font size directl
 | Role | Size / line | Used for |
 |---|---|---|
 | `priceXl` | 72 / 72 | The budget figure in onboarding |
-| `display` | 40 / 41 | The welcome headline, the generating screen |
+| `display` | 40 / 41 | The welcome headline |
 | `headline`, `question` | 32 | Screen titles and onboarding questions |
 | `titleLg` | 24 / 27 | Dish name on a featured meal and on the recipe |
 | `day`, `figure` | 20, 19 | Day headers, totals |
@@ -53,18 +53,28 @@ Money uses the `es-AR` format (`$ 52.380`) and tabular figures wherever numbers 
 
 Dish photos are the hero of every meal surface: natural light, real food, no text on top. A missing photo falls back to a designed empty plate (`EmptyPlate`), never to a grey box. Anything shown small uses the generated thumbnail (`<DishPhoto thumb>`).
 
+## The table
+
+The onboarding happens at one table (`src/features/table/`): a round checked cloth seen from above that stays on screen from the welcome to the moment the week is served.
+
+- **Every answer changes what's on it.** Chairs and places for the household, then the dishes of the week the planner is building. A restriction only takes away the dishes it rules out, and the plate says why ("Tiene TACC") before it leaves.
+- **What the answers add up to goes in the middle**, on white: how many dinners, what the week costs, how many recipes are left, the chosen store.
+- **The cloth is the one large orange surface in the app.** It uses its own very light tokens (`cloth`, `clothCheck`, `clothStitch`), never `accent` itself, and it doesn't appear outside the onboarding and the generating screen.
+- **The question comes first.** The table takes the room the question leaves (`tableRoom`): it shrinks on short phones and goes away for the keyboard and for the largest text sizes.
+- **It ends in the app.** The plates fly from the table to their day in "Tu semana" and open into the dish's photo.
+
 ## Doodles
 
 "Mesa" on its own is clean but cold, so it gets hand-drawn kitchen doodles (`src/components/ui/Doodle.tsx`).
 
 - **One ink line**, slightly wobbly, with ends that don't quite close. Behind it, one soft orange blob printed off-register. Small touches of accent for steam and motion, yellow for yolk, lemon and coins, green only for leaves.
 - **Objects, never characters.** A pot, a pan, a shopping cart, a receipt, a plate, a crossed-out ear of wheat, a clock, a mate, a wooden spoon. No faces, no smiling vegetables, no mascots.
-- **Where:** the pot beside the welcome wordmark, one per onboarding question, the pot on the generating screen, every empty state, the cart's total card, and the end of the week and of a recipe. One per screen at most, never on top of a dish photo.
+- **Where:** the pot in the middle of the onboarding's table, one on each question edited from Vos, every empty state, the cart's total card, and the end of the week and of a recipe. One per screen at most, never on top of a dish photo.
 - **Decorative only.** They are hidden from accessibility; the text next to them always says the same thing.
 
 ## Motion
 
-Durations: press 140 ms, state change 220 ms, sheets and progress 360 ms, set-down 480 ms. Things that arrive ease out (`EASE_OUT_EXPO`); state changes use the standard curve. Doodle lines draw in once, steam breathes, ingredients drop into the pot while the week is being built.
+Durations: press 140 ms, state change 220 ms, sheets and progress 360 ms, set-down 480 ms. Things that arrive ease out (`EASE_OUT_EXPO`); state changes use the standard curve. Doodle lines draw in once and steam breathes. On the table things move on springs, so an answer can interrupt the one before; it turns slowly on its own and under the finger on the welcome.
 
 Every animation honours the system's Reduce Motion setting: with it on, everything is static.
 

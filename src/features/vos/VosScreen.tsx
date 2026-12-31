@@ -4,9 +4,9 @@
 
 import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
-import { router, useIsFocused } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import * as Updates from "expo-updates";
-import { Ban, CalendarDays, Carrot, Clock, CreditCard, Package, Store, Users, CookingPot, Wallet, WheatOff } from "@/components/ui/icons";
+import { Ban, CalendarDays, Carrot, Clock, CreditCard, Package, Store, Users, UtensilsCrossed, CookingPot, Wallet, WheatOff } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, AppState as RNAppState, Linking, Platform, Pressable, View } from "react-native";
 import { Button, Disclosure, Doodle, notifyHaptic, Row, Screen, Segmented, Switch, T, Tappable, tapHaptic } from "@/components/ui";
@@ -25,8 +25,11 @@ import { getAppearance, makeStyles, setAppearance, softLayout, useColors, type A
 import { afterSheet, repeatWeek, startsPhrase } from "@/features/plan/actions";
 import { seedDemo } from "./demo";
 import { PantrySheet, pantrySummary } from "./PantrySheet";
+import { RemovedSheet, removedSummary } from "./RemovedSheet";
 import { PaymentMethodsSheet, useWalletSummary } from "@/features/promos/PaymentMethodsSheet";
-import { openInApp } from "@/lib/open-link";
+import { REMINDERS_ON } from "@/features/reminders/RemindersOffer";
+import { openInApp, openInSystem } from "@/lib/open-link";
+import { REVIEW_URL } from "@/lib/store-review";
 import { warnInDev } from "@/lib/log";
 import { NOT_AFFILIATED, SUPPORT_EMAIL } from "@/lib/legal";
 
@@ -56,6 +59,15 @@ export function VosScreen() {
   const p = app?.profile;
   const [pantryOpen, setPantryOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [removedOpen, setRemovedOpen] = useState(false);
+  // /vos?sacados=1 opens the dishes taken out (from Semana's note about dishes that repeat).
+  const { sacados } = useLocalSearchParams<{ sacados?: string }>();
+  useEffect(() => {
+    if (!sacados) return;
+    // Once the tab is there: a sheet presented mid-transition gets dropped on iOS.
+    afterSheet(() => setRemovedOpen(true));
+    router.setParams({ sacados: undefined });
+  }, [sacados]);
   const walletValue = useWalletSummary(app?.wallet ?? null);
 
   const week = p ? weekSummary(p, store.name) : null;
@@ -74,6 +86,7 @@ export function VosScreen() {
               href: edit("no-comen"),
               icon: Ban,
             },
+            { label: "Platos que sacaste", value: removedSummary(p), onPress: () => setRemovedOpen(true), hint: "Muestra los platos que no te proponemos más", icon: UtensilsCrossed },
             { label: "Tiempo para cocinar", value: TIME_LABEL[p.time], href: edit("tiempo"), icon: Clock },
           ],
         },
@@ -168,6 +181,7 @@ export function VosScreen() {
         </Disclosure>
         <Credits />
         <Row label="Privacidad" hint="Abre la política de privacidad" onPress={() => router.push("/privacidad")} />
+        {Platform.OS === "ios" && <Row label="Calificar Qué Como" hint="Abre el App Store para escribir una reseña" onPress={() => openInSystem(REVIEW_URL)} />}
         {SUPPORT_EMAIL && <Row label="Ayuda y contacto" hint="Abre un mail para escribirnos" onPress={() => writeToUs(SUPPORT_EMAIL!)} />}
       </Section>
 
@@ -184,6 +198,18 @@ export function VosScreen() {
           onAdd={() => {
             setPantryOpen(false);
             afterSheet(() => router.push(edit("casa")));
+          }}
+        />
+      )}
+
+      {p && (
+        <RemovedSheet
+          open={removedOpen}
+          onClose={() => setRemovedOpen(false)}
+          profile={p}
+          onDislikes={() => {
+            setRemovedOpen(false);
+            afterSheet(() => router.push(edit("no-comen")));
           }}
         />
       )}
@@ -366,7 +392,7 @@ function Reminders() {
         setUserProps({ reminders_enabled: res === "granted" });
         if (res === "granted") {
           notifyHaptic("success");
-          showToast("Listo: te avisamos qué cocinar cada día.");
+          showToast(REMINDERS_ON);
         }
         else explainDenied();
       } else {
@@ -387,7 +413,7 @@ function Reminders() {
         checked={!!on && !offInSettings}
         onChange={onChange}
         label="Avisos de la semana"
-        description="Qué cocinar, cuándo planear y qué día comprar."
+        description="Como mucho uno por día: compras y descuentos, freezer, qué cocinar y la semana que viene."
       />
       {offInSettings && (
         <View style={s.paddingBottom12Gap4}>

@@ -142,6 +142,13 @@ export function storePromoLine(sp: StorePromos, issuers: ReadonlyMap<string, Iss
   return { text: promo + tail, promo, rest: tail };
 }
 
+/** The same promo for a narrow tile: "20 % con MODO" and, under it, "vie y sáb". The conditions go in storePromoLine. */
+export function storePromoTile(sp: StorePromos, issuers: ReadonlyMap<string, Issuer>): { benefit: string; days: string } {
+  const { promo, match } = sp.best;
+  const days = weekdaysPhrase(promo).toLowerCase().replace(/(lunes|martes|miércoles|jueves|viernes|sábado|domingo)/g, (d) => d.slice(0, 3));
+  return { benefit: `${benefitShort(promo)} con ${payWith(match, issuers)}`, days };
+}
+
 const lower1 = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** "En Carrefour: jueves 10 % con Galicia · desde $ 50.000 · si tenés crédito Visa": the store step's pieces in a sentence. */

@@ -7,11 +7,14 @@
 import { act } from "react";
 import { createRoot } from "test-renderer";
 import { router } from "expo-router";
-import { hydrateAppState, setState } from "@/lib/app-state";
+import { handPlan, handSeed, handStart } from "@/features/onboarding/draft";
+import { getState, hydrateAppState, setState } from "@/lib/app-state";
 import type { ResolvedLine } from "@/lib/cart";
 import { answeredSince, fetchCart } from "@/lib/cart-client";
 import { notifyHaptic, softHaptic } from "@/components/ui/haptics";
-import { FINISH_HOLD_MS } from "@/features/plan/Generating";
+import { FINISH_HOLD_MS, LIFT_MS } from "@/features/plan/Generating";
+import { catalog, recipesById } from "@/lib/catalog";
+import { generatePlan, isEligible } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
 
 jest.mock("react-native-worklets", () => ({}));
@@ -85,7 +88,7 @@ it("opens the plan after at most ~3.5 s of waiting for prices, and never fails o
     // Never faster than the 2.5 s minimum, never more than the 3.5 s price wait (+ one 50 ms step),
     // plus the beat the full line holds before the week opens.
     expect(results[ms].opened).toBeGreaterThanOrEqual(2500 + FINISH_HOLD_MS);
-    expect(results[ms].opened).toBeLessThanOrEqual(Math.max(2500, Math.min(ms, 3500)) + FINISH_HOLD_MS + 100);
+    expect(results[ms].opened).toBeLessThanOrEqual(Math.max(2500, Math.min(ms, 3500)) + FINISH_HOLD_MS + LIFT_MS + 100);
   }
 });
 
@@ -100,13 +103,34 @@ it("fails (instead of opening a week without prices) when the store doesn't answ
   expect(down.failed).toBeLessThanOrEqual(1600);
 });
 
-it("each plate lands with one light notch, and the finish is one success haptic, held a beat before the week opens", async () => {
+it("a week it plans itself lands with a few light notches, never a buzz, and the finish is one success haptic, held a beat before the week opens", async () => {
   jest.mocked(softHaptic).mockClear();
   jest.mocked(notifyHaptic).mockClear();
   const { opened } = await timeToPlan(2700);
-  // Three plates, one notch each; nothing on mount.
-  expect(softHaptic).toHaveBeenCalledTimes(3);
+  // Fourteen plates, felt only for the first ones.
+  expect(jest.mocked(softHaptic).mock.calls.length).toBeGreaterThan(0);
+  expect(jest.mocked(softHaptic).mock.calls.length).toBeLessThanOrEqual(5);
   expect(notifyHaptic).toHaveBeenCalledTimes(1);
   expect(notifyHaptic).toHaveBeenCalledWith("success");
   expect(opened).toBeGreaterThanOrEqual(2500 + FINISH_HOLD_MS);
+});
+
+it("opens the very week that was on the onboarding's table, and never one the household can't eat", async () => {
+  const start = new Date(2026, 10, 2, 12);
+  const table = generatePlan(profile, catalog, { seed: 99, startDate: start });
+  const open = async (p: Profile) => {
+    setState({ profile: p });
+    handSeed(5);
+    handStart(start);
+    handPlan(table);
+    await timeToPlan(2700);
+    return getState().plan!;
+  };
+  expect((await open(profile)).meals).toEqual(table.meals);
+  // An answer that changed after the table was drawn: that week is planned again.
+  const banned = recipesById.get(table.meals[0].recipeId)!.ingredients[0].ingredientId;
+  const strict = { ...profile, dislikedIngredients: [banned] };
+  const plan = await open(strict);
+  expect(plan.meals.every((m) => isEligible(recipesById.get(m.recipeId)!, strict))).toBe(true);
+  setState({ profile });
 });

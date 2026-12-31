@@ -99,6 +99,11 @@
     "source": "https://jumboargentinaio.vtexassets.com/assets/vtex/assets-builder/jumboargentinaio.store-theme/8.0.21/img/logos/logo-jumbo___298a91c7745ef5319749159e7332eec5.svg",
     "kind": "cadena"
   },
+  "laanonima": {
+    "color": "#034D8E",
+    "source": "https://www.laanonima.com.ar/imagenes/2025/svg/iso-la.svg",
+    "kind": "cadena"
+  },
   "macro": {
     "color": "#003AFF",
     "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6f/dd/57/6fdd57fe-ede9-1f4a-78ab-aaec5052c354/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",

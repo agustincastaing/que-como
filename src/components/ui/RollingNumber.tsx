@@ -5,10 +5,10 @@
 // isn't a digit ("$", ".", spaces) is plain text. Reduce Motion: the column jumps.
 
 import { useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
+import { type LayoutChangeEvent, type StyleProp, StyleSheet, type TextStyle, useWindowDimensions, View, type ViewStyle } from "react-native";
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { EASE_OUT_EXPO } from "@/theme";
-import { T, type TProps } from "./Text";
+import { EASE_OUT_EXPO, type } from "@/theme";
+import { MAX_TEXT_SCALE, T, type TProps } from "./Text";
 
 /** 0–9 and 0 again: between 9 and the next 0 the column shows the wheel closing. */
 const WHEEL = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
@@ -49,6 +49,19 @@ export interface RollingNumberProps extends Pick<TProps, "v" | "tone" | "weight"
   accessibilityLabel?: string;
 }
 
+/** Hanken Grotesk's "$" is the tallest of a figure: on a line shorter than this, over its size, its stroke and the round tops don't fit. */
+const LEAST_LINE = 1.12;
+
+/**
+ * iOS cuts a Text at its own edges, and takes what a tight line lacks from the top. The big figure (72 on a line of
+ * 72) is drawn on the least line that holds it; `lift` is how much taller that is, for the row to give back above.
+ */
+export function headroom(v: TProps["v"] = "body", style?: StyleProp<TextStyle>) {
+  const { fontSize, lineHeight } = StyleSheet.flatten([type[v], style]) as { fontSize: number; lineHeight: number };
+  const least = Math.ceil(fontSize * LEAST_LINE);
+  return lineHeight < fontSize * LEAST_LINE ? { lineHeight: least, lift: least - lineHeight } : null;
+}
+
 export function RollingNumber({ text, v, tone, weight, style, containerStyle, accessibilityLabel }: RollingNumberProps) {
   // One line's height and one digit's width at the user's text size, measured from a hidden "0".
   const [box, setBox] = useState({ line: 0, digit: 0 });
@@ -59,15 +72,20 @@ export function RollingNumber({ text, v, tone, weight, style, containerStyle, ac
     // A frame later: by then the first columns are mounted, without their fade.
     requestAnimationFrame(() => setArmed(true));
   };
-  const textProps = { v, tone, weight, tabular: true, style } as const;
+  const { fontScale } = useWindowDimensions();
+  const room = headroom(v, style);
+  // On top of the margin the caller gave the row.
+  const marginTop = room && Number(StyleSheet.flatten(containerStyle)?.marginTop ?? 0) - room.lift * Math.min(fontScale, MAX_TEXT_SCALE);
+  const lined = room ? [style, { lineHeight: room.lineHeight }] : style;
+  const textProps = { v, tone, weight, tabular: true, style: [lined, s.bleed] } as const;
   const slots = rollSlots(text);
   const digitCount = slots.filter((x) => x.digit !== null).length;
 
   return (
-    <View style={[s.row, containerStyle]} accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? text}>
+    <View style={[s.row, containerStyle, marginTop !== null && { marginTop }]} accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? text}>
       <T
         {...textProps}
-        style={[style, s.sizer]}
+        style={[lined, s.sizer]}
         onLayout={measured}
         importantForAccessibility="no"
         accessibilityElementsHidden
@@ -139,11 +157,12 @@ function Digit({ digit, count, line, fade, textProps }: { digit: number; count: 
   );
 }
 
-/** Heavy digits with negative tracking overhang their advance: the clip is this much wider on each side. */
-const BLEED = 3;
+/** Heavy digits with negative tracking overhang their advance: the clip is this much wider on each side, and each Text on its right. */
+const BLEED = 5;
 
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start" },
   clip: { overflow: "hidden", paddingHorizontal: BLEED, marginHorizontal: -BLEED },
+  bleed: { paddingRight: BLEED, marginRight: -BLEED },
   sizer: { position: "absolute", opacity: 0 },
 });

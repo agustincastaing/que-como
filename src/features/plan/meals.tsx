@@ -7,6 +7,7 @@ import { Dimensions, type HostInstance, useWindowDimensions, View } from "react-
 import Animated, { Easing, FadeIn, Keyframe, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Button, DishPhoto, IconButton, T, Tappable } from "@/components/ui";
 import { shareRecipe } from "@/features/recipe/share";
+import { useLanding } from "@/features/table/flight";
 import { recipesById } from "@/lib/catalog";
 import { costPerPortion, MEAL_LABEL, slotKey } from "@/lib/derive";
 import { formatArs, formatMinutes } from "@/lib/format";
@@ -14,6 +15,7 @@ import type { PlannedMeal, Recipe } from "@/lib/types";
 import { clearFresh, useFresh } from "@/lib/ui-store";
 import { EASE_OUT_EXPO, HIT, makeStyles, radius, useColors } from "@/theme";
 import { difficultyLabel, recipeHref } from "./actions";
+import { removeRecipe } from "./removed";
 
 /**
  * Bumped by the week's scroll view when scrolling settles; `paused` while a sheet
@@ -131,7 +133,7 @@ const MENU_CLOSE_MS = 300;
 /**
  * A dish that opens its recipe. On iOS 18+ the photo (`Link.AppleZoom` inside `children`) zooms into
  * the recipe's hero; a long press peeks at the recipe with a menu: Ver receta, Cambiar este plato
- * (`onSwap`, only where the row can swap), Compartir. Elsewhere (Android, older iOS) it is a plain
+ * (`onSwap`, only where the row can swap), No proponerlo más, Compartir. Elsewhere (Android, older iOS) it is a plain
  * push and no menu. `children` is the single pressable: Link passes it onPress, so it must not
  * navigate on its own, and its `style` must be one object (Slot merges it; an array throws in dev).
  */
@@ -149,6 +151,9 @@ function DishLink({ href, recipe, portions, onSwap, children }: { href: Href; re
             Cambiar este plato
           </Link.MenuAction>
         ) : null}
+        <Link.MenuAction icon="nosign" onPress={() => setTimeout(() => removeRecipe(recipe.id, "menu"), MENU_CLOSE_MS)}>
+          No proponerlo más
+        </Link.MenuAction>
         <Link.MenuAction icon="square.and.arrow.up" onPress={() => setTimeout(() => shareRecipe(recipe, portions), MENU_CLOSE_MS)}>
           Compartir
         </Link.MenuAction>
@@ -166,6 +171,7 @@ export function FeaturedMeal({ meal, showMeal, isToday, onSwap }: MealProps) {
   const portionCost = useContext(PortionCost);
   const big = useWindowDimensions().fontScale >= BIG_TEXT;
   const swap = useSpin();
+  const { ref: photo, hidden } = useLanding(slotKey(meal), meal.recipeId, radius.lg);
   if (!recipe) return null;
   const mealLabel = meal.fromLeftovers ? "Almuerzo" : MEAL_LABEL[meal.meal];
   const cost = formatArs(portionCost(recipe));
@@ -181,7 +187,7 @@ export function FeaturedMeal({ meal, showMeal, isToday, onSwap }: MealProps) {
           accessibilityHint="Abre la receta"
         >
           <Link.AppleZoom>
-            <View>
+            <View ref={photo} style={hidden && s.away}>
               <Animated.View key={recipe.id} entering={isFresh ? SET_DOWN : SWAPPED_IN}>
                 <DishPhoto recipe={recipe} decorative style={s.hero} transition={200} />
                 <Rim on={isFresh} radius={radius.lg} />
@@ -260,6 +266,8 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
   const big = useWindowDimensions().fontScale >= BIG_TEXT;
   const swap = useSpin();
   const c = useColors();
+  // The rows of another week (readOnly) share slot names with this one's: no plate is theirs.
+  const { ref: photo, hidden } = useLanding(readOnly ? "" : slotKey(meal), meal.recipeId, radius.md);
   if (!recipe) return null;
   const mealLabel = meal.fromLeftovers ? "Almuerzo" : MEAL_LABEL[meal.meal];
   const cost = formatArs(portionCost(recipe));
@@ -279,7 +287,7 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
           style={s.rowMain}
         >
           <Link.AppleZoom>
-            <View>
+            <View ref={photo} style={hidden && s.away}>
               <Animated.View key={recipe.id} entering={isFresh ? SET_DOWN : SWAPPED_IN}>
                 {/* A plain wrapper: the entering animation owns the outer view's opacity. */}
                 <View style={past && s.pastPhoto}>
@@ -321,6 +329,8 @@ export function MealRow({ meal, showMeal, past, onSwap, readOnly }: RowProps) {
 }
 
 const useStyles = makeStyles((c) => ({
+  // Its plate is still on the way (features/table/flight.ts).
+  away: { opacity: 0 },
   featured: { paddingTop: 4, paddingBottom: 16 },
   hero: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.lg },
   tagsRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 4 },

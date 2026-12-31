@@ -22,12 +22,12 @@ Success looks like this: a user completes onboarding in under two minutes, accep
 
 ## Positioning
 
-A meal planner built for the Argentine kitchen and the Argentine supermarket. It plans with local dishes (milanesas, tartas, guisos, locro, ñoquis del 29), prices with real ARS products from Coto Digital, Carrefour, Día, Jumbo, Disco, Vea and ChangoMás (`src/lib/stores`), compares the week's cart across them, says which day a bank or wallet promo makes the shop cheaper, takes celiaquía/TACC as a first-class constraint, and speaks rioplatense Spanish. A generic international planner can't truthfully claim any of these.
+A meal planner built for the Argentine kitchen and the Argentine supermarket. It plans with local dishes (milanesas, tartas, guisos, locro, ñoquis del 29), prices with real ARS products from Coto Digital, Carrefour, Día, Jumbo, Disco, Vea, ChangoMás and La Anónima (`src/lib/stores`), compares the week's cart across them, says which day a bank or wallet promo makes the shop cheaper, takes celiaquía/TACC as a first-class constraint, and speaks rioplatense Spanish. A generic international planner can't truthfully claim any of these.
 
 ## Operating Context
 
 - Ritual: planning on Sunday or at the start of the week, then cooking each day. The plan view is what people return to daily; the cart is a weekly event.
-- Shopping happens through supermarket websites. Coto Digital is first priority; Carrefour, Día, Jumbo, Disco, Vea and ChangoMás follow. Prices change often, and stock is unreliable, so substitutions are normal.
+- Shopping happens through supermarket websites. Coto Digital is first priority; Carrefour, Día, Jumbo, Disco, Vea and ChangoMás follow, and La Anónima where it sells online (Patagonia and the south of Buenos Aires province). Prices change often, and stock is unreliable, so substitutions are normal.
 - Budget is set weekly in ARS. Prices are shown with the Argentine format: `$ 48.250` (dot thousands, comma decimals, decimals usually omitted).
 - Meals planned: almuerzo and/or cena, for a chosen number of days.
 - Hands-busy use in the kitchen is common, which means recipe detail must be readable at arm's length.
