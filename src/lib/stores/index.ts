@@ -38,7 +38,7 @@ export function siteFor(id: StoreId, where: { postalCode?: string; laAnonimaSell
 // Per-device, in-memory (see TtlCache): search answers and every product shown
 // this session, so a choice made from a manual search can be honored later.
 const cache = new TtlCache<StoreProduct[]>(6 * 3600_000);
-const seen = new TtlCache<StoreProduct>(12 * 3600_000, 20_000);
+const seen = new TtlCache<ChosenEntry>(12 * 3600_000, 20_000);
 
 // ---------------------------------------------------------------------------
 // Chosen products, persisted: `seen` dies with the app process, so without
@@ -105,7 +105,7 @@ function persistChosen() {
 /** Remember a product the person picked (from the alternatives or a manual search) across restarts. */
 export function rememberChosenProduct(product: StoreProduct) {
   const k = skuKey(product.store, product.skuId);
-  seen.set(k, product);
+  seen.set(k, { p: product, at: Date.now() });
   chosen.delete(k);
   chosen.set(k, { p: product, at: Date.now() });
   while (chosen.size > CHOSEN_MAX) chosen.delete(chosen.keys().next().value as string);
@@ -114,12 +114,13 @@ export function rememberChosenProduct(product: StoreProduct) {
 
 /** A product we showed this session, or one the person picked before (persisted). */
 export function productBySku(store: StoreId, skuId: string): StoreProduct | undefined {
-  return seen.get(skuKey(store, skuId)) ?? chosen.get(skuKey(store, skuId))?.p;
+  return (seen.get(skuKey(store, skuId)) ?? chosen.get(skuKey(store, skuId)))?.p;
 }
 
-/** True when productBySku only knows the product from a past session (its price may be old). */
-export function isRestoredOnly(store: StoreId, skuId: string): boolean {
-  return !seen.get(skuKey(store, skuId)) && chosen.has(skuKey(store, skuId));
+/** True when the price productBySku has may be old: the product is from a past session, or was last seen before this morning's repricing. */
+export function isPriceOld(store: StoreId, skuId: string): boolean {
+  const last = seen.get(skuKey(store, skuId));
+  return last ? last.at < lastReprice(Date.now()) : chosen.has(skuKey(store, skuId));
 }
 
 /**
@@ -162,7 +163,7 @@ export async function searchStore(store: StoreId, query: string, opts: SearchOpt
             ? await searchVtex(store, query, opts)
             : [];
     cache.set(key, results);
-    for (const p of results) seen.set(skuKey(store, p.skuId), p);
+    for (const p of results) seen.set(skuKey(store, p.skuId), { p, at: Date.now() });
     return results;
   })();
   inflight.set(key, request);

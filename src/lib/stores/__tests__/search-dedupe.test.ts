@@ -1,5 +1,5 @@
 // searchStore shares one request between callers asking for the same search at once.
-import { searchStore } from "@/lib/stores";
+import { isPriceOld, rememberChosenProduct, searchStore } from "@/lib/stores";
 import { REQUEST_TIMEOUT_MS } from "@/lib/stores/util";
 
 const cotoBody = (sku: string) =>
@@ -48,6 +48,23 @@ describe("searchStore in-flight dedupe", () => {
       now.mockReturnValue(Date.UTC(2027, 0, 15, 9, 1)); // 06:01
       await searchStore("coto", "leche de anoche");
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("a product picked by hand last night is asked again after 06:00", async () => {
+    const now = jest.spyOn(Date, "now");
+    global.fetch = jest.fn(async () => new Response(cotoBody("s5"), { status: 200 })) as unknown as typeof fetch;
+    try {
+      now.mockReturnValue(Date.UTC(2027, 0, 15, 2)); // 23:00
+      const [picked] = await searchStore("coto", "leche elegida");
+      rememberChosenProduct(picked);
+      expect(isPriceOld("coto", "s5")).toBe(false);
+      now.mockReturnValue(Date.UTC(2027, 0, 15, 11)); // 08:00
+      expect(isPriceOld("coto", "s5")).toBe(true);
+      await searchStore("coto", "leche elegida");
+      expect(isPriceOld("coto", "s5")).toBe(false);
     } finally {
       now.mockRestore();
     }

@@ -6,7 +6,7 @@
 import { ingredientsById } from "./catalog";
 import { estPrice } from "./estimates";
 import { isCencosud } from "./stores/cencosud";
-import { isRestoredOnly, isStoreId, productBySku, refreshProduct, searchStore } from "./stores";
+import { isPriceOld, isStoreId, productBySku, refreshProduct, searchStore } from "./stores";
 import { rankProducts, unitsFor } from "./stores/match";
 import type { StoreCartItem } from "./stores/site";
 import type { StoreProduct } from "./stores/types";
@@ -224,15 +224,15 @@ function mergeBySku(found: ResolvedLine[]): { product: StoreProduct; qty: number
 }
 
 /**
- * The product behind a manual pick. Known this session: as is.
- * Only known from a past session (persisted): refreshed from the store
+ * The product behind a manual pick. Seen since this morning's repricing: as is.
+ * Older, or only known from a past session (persisted): refreshed from the store
  * so price and stock are current; if the store no longer lists it under that
  * name we keep the saved one, and if it's now out of stock we drop the pick
  * (the sheet then says "No pudimos usar el que elegiste").
  */
 async function chosenProduct(req: CartRequest, skuId: string, ask: <T>(call: () => Promise<T>) => Promise<T>): Promise<StoreProduct | undefined> {
   const known = productBySku(req.store, skuId);
-  if (!known || !isRestoredOnly(req.store, skuId)) return known;
+  if (!known || !isPriceOld(req.store, skuId)) return known;
   try {
     const fresh = await ask(() => refreshProduct(req.store, known, { postalCode: req.postalCode }));
     if (!fresh) return known;
