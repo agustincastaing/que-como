@@ -65,9 +65,9 @@ export interface EventProps {
     estimated_total: number | null;
     budget_weekly: number | null;
     over_budget: boolean | null;
-    /** The dishes it proposes (catalog ids): with «Meal Swapped», how often each one is turned down. */
-    recipes: string[];
     plan_id: string;
+    /** The dishes it proposes (catalog ids): with «Meal Swapped», how often each one is turned down. Left out when the household avoids an allergen (props.ts). */
+    recipes?: string[];
   };
   "Plan Generation Failed": { reason: "failed" | "slow" | "no_prices" };
   // Engagement
@@ -75,8 +75,8 @@ export interface EventProps {
   "Swap Undone": NoProps;
   "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" };
   "Recipe Restored": { recipe_id: string };
-  "Week Rebuilt": { plan_id: string; recipes: string[] };
-  "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number; plan_id: string; recipes: string[] };
+  "Week Rebuilt": { plan_id: string; recipes?: string[] };
+  "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number; plan_id: string; recipes?: string[] };
   "Recipe Viewed": { recipe_id: string; from_plan: boolean };
   "Cooking Mode Started": { recipe_id: string };
   "Recipe Cooked": { recipe_id: string; steps: number };

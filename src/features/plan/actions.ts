@@ -2,6 +2,7 @@
 
 import { landHaptic, tapHaptic } from "@/components/ui/haptics";
 import { analyticsFacts, countWeekPlanned, track } from "@/lib/analytics";
+import { proposedWeek } from "@/lib/analytics/props";
 import { type AppState, type CartTweaks, getState, setState, tweaksForNewWeek } from "@/lib/app-state";
 import { boughtByCart } from "@/lib/cart-client";
 import { catalog, recipesById } from "@/lib/catalog";
@@ -105,7 +106,7 @@ export function regenerateWeek(profile: Profile, before: Plan) {
   });
   serveWeek(plan.id);
   setState({ plan, tweaks });
-  track("Week Rebuilt", { plan_id: plan.id, recipes: cookedRecipeIds({ meals: plan.meals.filter((m) => m.day >= today) }) });
+  track("Week Rebuilt", proposedWeek({ id: plan.id, meals: plan.meals.filter((m) => m.day >= today) }, profile));
   clearHistory();
   showToast("Rearmamos tu semana.", { label: "Deshacer", onClick: undoTo(plan, { plan: before }, tweaksBefore, tweaks) });
 }
@@ -139,7 +140,7 @@ function startNextWeek(profile: Profile, mode: "new" | "repeat", build: (opts: P
   serveWeek(plan.id);
   setState({ plan, history, tweaks, profile: weekProfile });
   // A week planned ahead and planned again is still one week.
-  track("Next Week Planned", { mode, weeks_planned: replacing ? (analyticsFacts()?.weeksPlanned ?? 0) : countWeekPlanned(), plan_id: plan.id, recipes: cookedRecipeIds(plan) });
+  track("Next Week Planned", { mode, weeks_planned: replacing ? (analyticsFacts()?.weeksPlanned ?? 0) : countWeekPlanned(), ...proposedWeek(plan, weekProfile) });
   // Only after a week that was lived: one planned today and followed by the next says nothing yet.
   if (current && !replacing && planDate(current, 0).getTime() < startOfToday().getTime()) wantReview(plan.id);
   clearHistory();

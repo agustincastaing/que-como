@@ -99,14 +99,26 @@ it("planNextWeek and repeatWeek → Next Week Planned with their mode", () => {
   expect(events("Next Week Planned").map((p) => p.mode)).toEqual(["new", "repeat"]);
 });
 
-it("every week proposed says its dishes, so a swap can be read against them", () => {
-  setState({ profile, plan });
+it("every week proposed says its dishes, unless they would tell an allergy or celiac disease", () => {
   const cooked = (p: typeof plan) => [...new Set(p.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))];
-  expect(planGeneratedProps(plan, profile, true, 0).recipes).toEqual(cooked(plan));
-  planNextWeek(profile);
-  expect(events("Next Week Planned")[0].recipes).toEqual(cooked(getState().plan!));
-  regenerateWeek(profile, getState().plan!);
-  expect(events("Week Rebuilt")[0].recipes).toEqual(cooked(getState().plan!));
+  const run = (home: Profile) => {
+    mockTrack.mockClear();
+    setState({ profile: home, plan });
+    planNextWeek(home);
+    const next = getState().plan!;
+    regenerateWeek(home, next);
+    saveEditedStep("dieta", { ...newDraft(), ...home, diet: "vegetariano", budgetTouched: true, storeTouched: true }, []);
+    return [planGeneratedProps(plan, home, true, 0), events("Next Week Planned")[0], events("Week Rebuilt")[0], events("Onboarding Step Edited")[0]];
+  };
+  const [generated, , , edited] = run({ ...profile, avoidAllergens: [] });
+  expect(generated).toMatchObject({ plan_id: plan.id, recipes: cooked(plan) });
+  expect(edited.recipes).toEqual(cooked(getState().plan!));
+  expect(events("Week Rebuilt")[0].recipes.length).toBeGreaterThan(0);
+  expect(events("Next Week Planned")[0].recipes.length).toBeGreaterThan(0);
+  for (const event of run({ ...profile, avoidAllergens: ["gluten"] })) {
+    expect(event.plan_id).toBeTruthy();
+    expect(event).not.toHaveProperty("recipes");
+  }
 });
 
 it("Cart Sent To Store is first_for_plan only the first time for a week", () => {
