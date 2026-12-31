@@ -291,6 +291,12 @@ describe("unknown ids", () => {
     expect(hasRecoveredProfile()).toBe(false);
   });
 
+  it("a dropped profile whose store was lost doesn't come back with our default as their pick", async () => {
+    const raw = JSON.stringify({ v: 2, data: { ...v1, profile: { ...profile, days: undefined, store: "lidl" } } });
+    await launchWith({ [KEY]: raw });
+    expect(takeRecoveredProfile()).not.toHaveProperty("store");
+  });
+
   it("drops unknown proteins, ingredients, stores and recipes but keeps the profile", async () => {
     const meals = [...plan.meals, { day: 0, meal: "cena", recipeId: "receta-que-ya-no-existe", portions: 3 }];
     const raw = JSON.stringify({

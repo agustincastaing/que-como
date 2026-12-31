@@ -74,11 +74,15 @@ export function useComparison(app: AppState, cart: CartView) {
   const summary = compareSummary({ current: app.store, carts: priced, pending, name });
   // The badge in the sheet comes from the same comparison, once the defaults are in. A tie gets none: no store is the cheapest alone.
   const cheapest = !summary || summary.kind === "pending" || summary.tied ? null : summary.kind === "cheapest" ? app.store : summary.id;
-  const compared = summary && summary.kind !== "pending" ? priced.filter((p) => p.lines).length : 0;
+  /** Stores with their prices in, whether or not they add up to a verdict (too few products in common, a tie). */
+  const compared = priced.filter((p) => p.lines).length;
+
+  /** Still asking when looked at: a comparison without answers yet isn't one that came back empty. */
+  const loading = rows.filter((r) => r.state.kind === "loading" || pending.includes(r.meta.id)).length;
 
   const compare = (id: StoreId) => askCompare(id);
   const retry = (id: StoreId) => rows.find((r) => r.meta.id === id)?.cart?.retry();
-  return { rows, summary, cheapest, compared, a, b, cartA, cartB, compare, retry };
+  return { rows, summary, cheapest, compared, loading, a, b, cartA, cartB, compare, retry };
 }
 
 /** After the JS thread has had a moment once `ready` turns true (launch, the first list), then stays true. */

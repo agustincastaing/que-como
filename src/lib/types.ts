@@ -129,6 +129,10 @@ export interface Profile {
   cheapest?: boolean;
   /** "No quiero poner tope": budgetWeekly holds the slider's maximum (what the planner aims under), and no screen measures the week against it. */
   noCap?: boolean;
+  /** «Más verdura»: dishes with plenty of veg come up more. True or absent, never false. */
+  moreVeg?: true;
+  /** «Menos carne roja»: beef and pork come up less. True or absent, never false; only with the «de todo» diet. */
+  lessRedMeat?: true;
   /** Dishes taken out one by one («No proponerlo más»), oldest first: never planned until they're added back in Vos. Absent: none. */
   removedRecipes?: string[];
 }

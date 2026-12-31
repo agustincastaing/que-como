@@ -383,6 +383,7 @@
     "author": "Nadin Sh",
     "license": "Pexels License",
     "sourceUrl": "https://www.pexels.com/photo/vegetable-salad-with-chicken-breast-on-white-ceramic-plate-13312316/",
-    "match": "exact"
+    "match": "exact",
+    "notes": "Cropped to the plate."
   }
 }

@@ -71,7 +71,7 @@ Input: a `Profile` and the catalog. Output: a `Plan` (a list of `PlannedMeal` pe
 4. **Budget fitting** (`fitBudget`): if the estimated cart exceeds the budget, it swaps the most expensive dish for one at least 20 % cheaper, up to 12 times.
 5. **Repeating a week** (`prefer`): the requested dishes get +20 and are placed with the usual rules; the ones that can no longer be eaten are left out and the gaps are filled as usual. It skips budget fitting, which would swap them.
 6. **Estimated cart** (`estimateCart`): sums per ingredient and rounds to real packs (weighed items to a multiple of 100 g), with the estimated price. It gives the instant total and is the fallback when the supermarket fails. Pantry items are subtracted before rounding (`estimateFor`): a line disappears only when the pantry covers it.
-7. **New week** (`tweaksForNewWeek`): the pantry loses what the week used and what expired, and gains what was left over from the packs (bought − needed, from the real supermarket cart when there is one, else from the estimate), dated the day the week started.
+7. **New week** (`tweaksForNewWeek`): the pantry loses what the week used and what expired, and gains what was left over from the packs (bought − needed, from the real supermarket cart when there is one, else from the estimate), dated the day the week started. Of what was added by hand to the list (`tweaks.extras`, `src/lib/extras.ts`), what was ticked goes and the rest stays.
 
 ## 5. Supermarket integration
 

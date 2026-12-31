@@ -130,3 +130,35 @@ it("in Coto's sheet: the sheet closes first, then the list opens", async () => {
   await wait(450);
   expect(mockPush.mock.calls).toEqual([["/lista?desde=llevar"]]);
 });
+
+describe("«Sumar otras cosas»", () => {
+  const extra = (name: string, picked = false) => ({ id: name.toLowerCase(), name, picked });
+  const row = () => root.container.queryAll((n) => n.props.accessibilityHint === "Abre la lista para sumar")[0];
+  const buttons = () => root.container.queryAll((n) => n.props.accessibilityRole === "button").map((n) => n.props.accessibilityLabel);
+  async function open() {
+    let fiber = row().unstable_fiber ?? null;
+    while (fiber && typeof fiber.memoizedProps?.onPress !== "function") fiber = fiber.return;
+    await act(async () => (fiber!.memoizedProps.onPress as () => void)());
+  }
+
+  it("is always there, leads to the field, and says what was added and that it isn't in the total", async () => {
+    expect(row().props.accessibilityLabel).toBe("Sumar otras cosas. Yerba, sal, lavandina: lo que no sale de las recetas. No va al carrito de Coto.");
+    await open();
+    expect(mockPush.mock.calls).toEqual([["/lista?sumar=1"]]);
+    await act(async () => setState((st) => ({ tweaks: { ...st.tweaks, extras: [extra("Yerba"), extra("Lavandina", true), extra("Pan")] } })));
+    expect(row().props.accessibilityLabel).toBe("Otras cosas · 3. Yerba, lavandina y pan. No entran en el total ni van al carrito de Coto.");
+    // Two of the recipes' and one of these ticked.
+    const total = shoppingLines(plan, { pantry: {}, qtyOverride: {} }).length + 3;
+    expect(buttons()).toContain(`Seguir con la lista: faltan ${total - 3}`);
+  });
+
+  it("with everything at home it's there too, and with something added the list can be opened to shop", async () => {
+    const pantry = Object.fromEntries(shoppingLines(plan, { pantry: {}, qtyOverride: {} }).map((l) => [l.ingredientId, { since: plan.startDate }]));
+    await act(async () => setState({ tweaks: { pantry, productChoice: {}, qtyOverride: {} } }));
+    expect(row()).toBeDefined();
+    expect(buttons()).not.toContain("Ir al súper con la lista");
+    await act(async () => setState((st) => ({ tweaks: { ...st.tweaks, extras: [extra("Yerba")] } })));
+    await press(root, "Ir al súper con la lista");
+    expect(mockPush.mock.calls).toEqual([["/lista"]]);
+  });
+});

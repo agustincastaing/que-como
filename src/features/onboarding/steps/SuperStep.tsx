@@ -26,7 +26,10 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
   const stores = STORE_LIST;
   const input = useRef<TextInputInstance>(null);
   const promoLine = useStorePromoLine(d, today, now);
-  const picked = promoLine(d.store);
+  const picked = d.storeTouched ? promoLine(d.store) : null;
+  // Said over the stores, not beside the postal code: that field has nothing to fix.
+  const noStore = !!error && !d.storeTouched;
+  const cpError = noStore ? null : error;
   // La Anónima prices by branch: there the postal code isn't optional (step-defs.tsx asks for it).
   const cpHint = d.store === "laanonima" ? "Para los precios de tu sucursal." : "Opcional, para precios de tu zona.";
   // Said as soon as it's known; «Continuar» is held back for it too (step-defs.tsx).
@@ -34,16 +37,24 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
   const offline = useLaAnonimaReach(d.postalCode, laAnonima) === "no-online" && laAnonima;
   // A blocked "Continuar" takes the person to the field that needs fixing.
   useEffect(() => {
-    if (attempt && error) input.current?.focus();
-  }, [attempt, error]);
+    if (attempt && cpError) input.current?.focus();
+  }, [attempt, cpError]);
 
   return (
     <View>
       {/* The tiles only have room for the discount and its days: that it isn't unconditional is said before them. */}
-      {hasPicks(d.wallet) && (
+      {noStore ? (
+        <Animated.View key="no-store" entering={fadeIn} accessibilityLiveRegion="assertive" accessibilityRole="alert" style={s.conditions}>
+          <T tone="tomate" weight="medium">
+            {error}
+          </T>
+        </Animated.View>
+      ) : (
+        hasPicks(d.wallet) && (
         <T tone="muted" style={s.conditions}>
           {stores.some((st) => promoLine(st.id)?.rest) ? "Tus promos de esta semana. Algunas piden un mínimo o cierta tarjeta." : "Usamos sus precios y productos."}
         </T>
+        )
       )}
       <View accessibilityRole="radiogroup" accessibilityLabel="Supermercado" style={s.grid}>
         {stores.map((st) => {
@@ -51,8 +62,8 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           return (
             <OptionTile
               key={st.id}
-              selected={d.store === st.id}
-              onPress={() => set({ store: st.id })}
+              selected={d.storeTouched && d.store === st.id}
+              onPress={() => set({ store: st.id, storeTouched: true })}
               label={shortStoreName(st.name)}
               icon={<StoreMark store={st.id} />}
               a11yHelper={line?.text}
@@ -86,10 +97,10 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           <T weight="semibold" nativeID="cp-label">
             Código postal
           </T>
-          {error ? (
+          {cpError ? (
             <Animated.View key="error" entering={fadeIn} accessibilityLiveRegion="assertive" accessibilityRole="alert">
               <T v="label" tone="tomate" weight="medium">
-                {error}
+                {cpError}
               </T>
             </Animated.View>
           ) : offline ? (
@@ -107,7 +118,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
         <TextField
           variant="code"
           ref={input}
-          invalid={!!error}
+          invalid={!!cpError}
           value={d.postalCode ?? ""}
           onChangeText={(t) => set({ postalCode: t.replace(/\D/g, "").slice(0, 4) })}
           keyboardType="number-pad"
@@ -116,7 +127,7 @@ export function SuperStep({ d, set, error, attempt, today, now }: StepProps) {
           maxLength={4}
           placeholder="1414"
           accessibilityLabel="Código postal"
-          accessibilityHint={error ?? (offline ? NO_LA_ANONIMA_ONLINE : cpHint)}
+          accessibilityHint={cpError ?? (offline ? NO_LA_ANONIMA_ONLINE : cpHint)}
           maxFontSizeMultiplier={1.4}
         />
       </View>

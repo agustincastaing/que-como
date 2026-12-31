@@ -22,7 +22,7 @@ export interface WeekPreview {
 
 /** The answers that only rule dishes out: the rest of them plan the week again. The budget counts as what was asked for, not as the amount it resolves to, which follows the household's cheapest week. */
 function rest(p: Profile, asked: string) {
-  return JSON.stringify([p.adults, p.kids, p.time, p.meals, p.days, p.weekDays, p.leftovers, asked]);
+  return JSON.stringify([p.adults, p.kids, p.time, p.meals, p.days, p.weekDays, p.leftovers, p.moreVeg, p.lessRedMeat, asked]);
 }
 const askedBudget = (d: Draft) => (d.cheapest ? "cheapest" : d.noCap ? "no cap" : d.budgetTouched ? String(d.budgetWeekly) : "ours");
 const restrictions = (p: Profile) => JSON.stringify([p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients]);

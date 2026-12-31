@@ -10,7 +10,7 @@ import { addDays, dayDate, ISO_DAY, todayIso } from "@/lib/calendar";
 import { budgetScale, cheapestPlanCost, startOfToday } from "@/lib/derive";
 import { isRecord } from "@/lib/guards";
 import { pantryForPlanner, type Pantry } from "@/lib/pantry";
-import { fullWeekDays, generatePlan } from "@/lib/planner";
+import { fullWeekDays, generatePlan, withoutPreferences } from "@/lib/planner";
 import { getPromoFeed, issuerMap } from "@/lib/promos/feed";
 import { EMPTY_PICKS, picksFromWallet, sanitizePicks, type WalletPicks } from "@/lib/promos/wallet";
 import { forget, persist, STORAGE_KEYS } from "@/lib/storage";
@@ -25,6 +25,8 @@ export interface Draft extends Profile {
   seed: number;
   /** False until the person moves the slider or picks a preset: the default follows the household. */
   budgetTouched: boolean;
+  /** False until the person picks a store: `store` holds a default the types need, never shown as their answer. */
+  storeTouched: boolean;
   /** "No quiero poner tope": the plan is built against the top of the scale. */
   noCap?: boolean;
   /** The step the first run was left at (its id), so reopening the app goes on from there. */
@@ -61,6 +63,7 @@ export function newDraft(): Draft {
     haveAtHome: [],
     seed: newSeed(),
     budgetTouched: false,
+    storeTouched: false,
     noCap: false,
     wallet: EMPTY_PICKS,
   };
@@ -83,6 +86,8 @@ export function sanitizeDraft(raw: unknown): Draft {
     haveAtHome: Array.isArray(r.haveAtHome) ? [...new Set(r.haveAtHome.filter((id): id is string => typeof id === "string" && ingredientsById.has(id)))] : [],
     seed: typeof r.seed === "number" && Number.isFinite(r.seed) ? r.seed : base.seed,
     budgetTouched: r.budgetTouched === true,
+    // In a draft from before this was kept, any store but the default was picked.
+    storeTouched: typeof r.storeTouched === "boolean" ? r.storeTouched : r.fromProfile === true || (fields.store !== undefined && fields.store !== base.store),
     noCap: r.noCap === true,
     at: typeof r.at === "string" ? r.at : undefined,
     wallet: sanitizePicks(r.wallet) ?? EMPTY_PICKS,
@@ -134,7 +139,7 @@ export function withWeek(d: Draft, today = todayIso()): Draft {
 
 async function readDraft(): Promise<Draft> {
   const recovered = takeRecoveredProfile();
-  if (recovered) return sanitizeDraft({ ...recovered, haveAtHome: Object.keys(getState().tweaks.pantry), budgetTouched: recovered.budgetWeekly !== undefined, wallet: savedWalletPicks() });
+  if (recovered) return sanitizeDraft({ ...recovered, haveAtHome: Object.keys(getState().tweaks.pantry), budgetTouched: recovered.budgetWeekly !== undefined, storeTouched: recovered.store !== undefined, wallet: savedWalletPicks() });
   const st = getState();
   try {
     const raw = await AsyncStorage.getItem(KEY);
@@ -163,7 +168,7 @@ export function clearDraft() {
 }
 
 export function draftFromProfile(profile: Profile, haveAtHome: string[], seed: number, wallet: WalletPicks = EMPTY_PICKS): Draft {
-  return { ...newDraft(), ...profile, weekDays: fullWeekDays(profile), postalCode: profile.postalCode ?? "", haveAtHome, seed, budgetTouched: true, wallet };
+  return { ...newDraft(), ...profile, weekDays: fullWeekDays(profile), postalCode: profile.postalCode ?? "", haveAtHome, seed, budgetTouched: true, storeTouched: true, wallet };
 }
 
 /** The first day the draft plans (local noon): its `start`, or today. */
@@ -206,6 +211,9 @@ export function baseProfile(d: Draft): Profile {
     cheapest: d.cheapest,
     // Only when set, so a profile saved before this field existed still compares equal to itself.
     ...(d.noCap && !d.cheapest ? { noCap: true } : {}),
+    ...(d.moreVeg ? { moreVeg: true } : {}),
+    // The chip is only there with «De todo»: another diet leaves it out.
+    ...(d.lessRedMeat && d.diet === "omnivoro" ? { lessRedMeat: true } : {}),
     ...(d.removedRecipes?.length ? { removedRecipes: d.removedRecipes } : {}),
   };
 }
@@ -234,6 +242,19 @@ export function budgetMovedTo(stepId: StepId, d: Draft, before: Profile | null):
 
 export function finalProfile(d: Draft): Profile {
   return { ...baseProfile(d), budgetWeekly: resolveBudget(d).budget };
+}
+
+/**
+ * Editing «Cómo comen» from Vos only turned «Más verdura» or «Menos carne roja» on or off, with the week's shopping
+ * already done: the food is at home, so it's for the weeks that come.
+ */
+export function waitsForNextWeek(stepId: StepId, d: Draft): boolean {
+  const { profile: before, plan, tweaks } = getState();
+  if (stepId !== "dieta" || !before || !plan || tweaks.shoppedFor !== plan.id) return false;
+  const after = finalProfile(d);
+  if (!!after.moreVeg === !!before.moreVeg && !!after.lessRedMeat === !!before.lessRedMeat) return false;
+  const rest = (p: Profile) => JSON.stringify({ ...withoutPreferences(p), weekDays: undefined, budgetWeekly: 0 });
+  return rest(after) === rest(before);
 }
 
 export interface PlanForOptions {

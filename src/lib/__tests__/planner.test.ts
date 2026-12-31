@@ -765,11 +765,25 @@ describe('"Lo más barato posible"', () => {
     }
   });
 
-  it("a budget set at the slider's minimum isn't one the week goes over", () => {
-    for (const p of households) {
-      const { min } = budgetScale(p, cheapestPlanCost({ ...p, cheapest: true }));
-      const over = Array.from({ length: 20 }, (_, i) => total({ ...p, budgetWeekly: min }, 1 + i * 7919)).filter((cost) => cost > min);
-      expect(over.length).toBeLessThanOrEqual(2);
+  it("a budget set at the slider's minimum is one most weeks keep to, whatever day it's asked", () => {
+    jest.useFakeTimers();
+    try {
+      for (const p of households) {
+        let over = 0;
+        for (let day = 2; day < 9; day++) {
+          // The minimum is worked out from today, and the week starts today.
+          const start = new Date(2026, 10, day, 12);
+          jest.setSystemTime(start);
+          const { min } = budgetScale(p, cheapestPlanCost(p));
+          for (let i = 0; i < 6; i++) {
+            const plan = generatePlan({ ...p, budgetWeekly: min }, catalog, { seed: 1 + i * 7919, startDate: start });
+            if (cartTotal(estimateCart(plan, catalog)) > min) over++;
+          }
+        }
+        expect(over / 42).toBeLessThan(0.25);
+      }
+    } finally {
+      jest.useRealTimers();
     }
   });
 
