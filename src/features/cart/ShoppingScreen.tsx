@@ -4,22 +4,24 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { router, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useRef } from "react";
-import { Platform, ScrollView, View } from "react-native";
-import Animated, { interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Platform, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Doodle, IconButton, notifyHaptic, Screen, T, tapHaptic, Tappable } from "@/components/ui";
-import { Check, ChevronLeft, TriangleAlert, WheatOff } from "@/components/ui/icons";
+import { ChevronLeft, TriangleAlert, WheatOff } from "@/components/ui/icons";
 import { track } from "@/lib/analytics";
 import { type AppState, markShopped, setState, useAppState } from "@/lib/app-state";
 import { cancelHandoff, endFollowUp } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
+import type { Extra } from "@/lib/extras";
 import { avoidPhrase, needsTaccLabel, shoppingAisles, type ShoppingLine, shoppingLines, taccNote, tweakPicked } from "@/lib/shopping-list";
 import type { Plan, Profile } from "@/lib/types";
 import { showToast } from "@/lib/ui-store";
-import { EASE_OUT_EXPO, makeStyles, useColors } from "@/theme";
+import { makeStyles, useColors } from "@/theme";
 import { AisleHeader } from "./AisleHeader";
 import { CartSkeleton, EmptyCart } from "./CartStates";
+import { ExtrasAisle } from "./Extras";
 import { usedByPhrase } from "./model";
+import { PickMark } from "./PickMark";
 
 const KEEP_AWAKE_TAG = "lista";
 /** Ticks in one visit that count as using the list, not as trying it. */
@@ -31,6 +33,7 @@ const AWAKE_MS = 5 * 60_000;
 
 /** Between two ticks, longer than this is another visit. */
 const VISIT_GAP_MS = 60 * 60_000;
+const NO_EXTRAS: Extra[] = [];
 const newVisit = () => ({ ticks: new Set<string>(), first: 0, last: 0, sent: false });
 
 export function ShoppingScreen() {
@@ -49,10 +52,13 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { desde } = useLocalSearchParams<{ desde?: string }>();
+  const { desde, sumar } = useLocalSearchParams<{ desde?: string; sumar?: string }>();
   const lines = shoppingLines(plan, app.tweaks);
   const aisles = shoppingAisles(lines);
-  const picked = lines.filter((l) => l.picked).length;
+  // What was added by hand counts in the figure at the top, and in nothing the week is measured or closed by.
+  const extras = app.tweaks.extras ?? NO_EXTRAS;
+  const total = lines.length + extras.length;
+  const picked = lines.filter((l) => l.picked).length + extras.filter((e) => e.picked).length;
   const celiac = profile.avoidAllergens.includes("gluten");
   const avoid = avoidPhrase(profile.avoidAllergens);
 
@@ -79,13 +85,17 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
     };
   }, [stayOn]);
 
+  const scroll = useRef<ScrollViewInstance>(null);
+  // Past the end it stops at the end (the native side clamps it, keyboard included).
+  const scrollTo = useCallback((y: number) => scroll.current?.scrollTo({ y, animated: true }), []);
+
   // Read by the rows' stable callback and by the events.
   const latest = useRef({ app, plan, lines });
   useEffect(() => {
     latest.current = { app, plan, lines };
   });
 
-  const source = desde === "llevar" ? "handoff" : "cart";
+  const source = desde === "llevar" ? "handoff" : sumar ? "add" : "cart";
   const opened = useRef(false);
   useEffect(() => {
     if (opened.current) return;
@@ -109,7 +119,7 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
     // Nearly all of it (there's always something the store doesn't have): the week counts as bought, as when the list
     // goes to the store. No more reminders to shop, and no leftovers of what wasn't ticked.
     if (on && rest.length <= ls.length * LEFT_OUT) markShopped({ planId: p.id, notBought: rest.map((l) => l.ingredientId) });
-    if (done) showToast("Listo, tenés todo.");
+    if (done && (a.tweaks.extras ?? []).every((e) => e.picked)) showToast("Listo, tenés todo.");
     if (!on) return;
     // Buying in person: «¿Llegó todo al carrito?» about a cart opened before isn't the question any more.
     cancelHandoff();
@@ -141,9 +151,9 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
         </IconButton>
         <View style={s.fill}>
           {/* The figure looked at in every aisle leads; the screen's name steps back. */}
-          {lines.length > 0 && (
+          {total > 0 && (
             <T v="day" tabular>
-              {picked} de {lines.length} en el changuito
+              {picked} de {total} en el changuito
             </T>
           )}
           <T v="bodySm" tone="muted" accessibilityRole="header">
@@ -151,7 +161,7 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
           </T>
         </View>
       </View>
-      {!!avoid && lines.length > 0 && (
+      {!!avoid && total > 0 && (
         <View style={s.avoid}>
           <TriangleAlert size={18} color={c.yemaInk} style={s.marginTop2} />
           <T v="bodySm" tone="yema" weight="semibold" style={s.fill}>
@@ -159,7 +169,15 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
           </T>
         </View>
       )}
-      <ScrollView showsVerticalScrollIndicator={false} onTouchStart={stayOn} contentContainerStyle={{ paddingBottom: insets.bottom + 88 }}>
+      <ScrollView
+        ref={scroll}
+        showsVerticalScrollIndicator={false}
+        onTouchStart={stayOn}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 88 }}
+      >
         {aisles.map((a) => (
           <View key={a.id}>
             <AisleHeader title={a.label} count={a.lines.filter((l) => !l.picked).length} total={a.lines.length} />
@@ -168,11 +186,7 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
             ))}
           </View>
         ))}
-        {lines.length ? (
-          <T v="meta" tone="faint" style={s.footer}>
-            Sal, aceite y especias no están en la lista.
-          </T>
-        ) : (
+        {!lines.length && (
           <View style={s.empty}>
             <Doodle name="changuito" size={128} draw />
             <T v="bodyLg" tone="muted" center>
@@ -180,6 +194,10 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
             </T>
           </View>
         )}
+        <ExtrasAisle extras={extras} restPicked={lines.every((l) => l.picked)} focus={!!sumar} scrollTo={scrollTo} onAdd={stayOn} />
+        <T v="meta" tone="faint" style={s.footer}>
+          Sal, aceite y especias no están en la lista: sumalos acá si te faltan.
+        </T>
       </ScrollView>
     </Screen>
   );
@@ -207,7 +225,7 @@ const ShoppingRow = memo(function ShoppingRow({ id, name, amount, forWhat, tacc,
       onPress={() => onTick(id, !picked)}
       style={s.row}
     >
-      <Mark on={picked} />
+      <PickMark on={picked} />
       <View style={s.fill}>
         <T v="title" tone={picked ? "faint" : "ink"} style={picked && s.struck}>
           {name}
@@ -236,31 +254,11 @@ const ShoppingRow = memo(function ShoppingRow({ id, name, amount, forWhat, tacc,
   );
 });
 
-function Mark({ on }: { on: boolean }) {
-  const s = useStyles();
-  const c = useColors();
-  const p = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    p.set(withTiming(on ? 1 : 0, { duration: 160, easing: EASE_OUT_EXPO, reduceMotion: ReduceMotion.System }));
-  }, [on, p]);
-  const [bg, off, full] = [c.enamel, c.lineStrong, c.cobalt];
-  const disc = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.get(), [0, 1], [bg, full]), borderColor: interpolateColor(p.get(), [0, 1], [off, full]) }));
-  const check = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ scale: 0.6 + 0.4 * p.get() }] }));
-  return (
-    <Animated.View style={[s.mark, disc]}>
-      <Animated.View style={check}>
-        <Check size={18} strokeWidth={3} color={c.onCobalt} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
 const useStyles = makeStyles((c) => ({
   head: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.line },
   avoid: { flexDirection: "row", gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
-  empty: { alignItems: "center", gap: 16, marginTop: 64 },
+  empty: { alignItems: "center", gap: 16, marginTop: 64, marginBottom: 40 },
   row: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 68, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.line },
-  mark: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   struck: { textDecorationLine: "line-through" },
   tacc: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   footer: { marginTop: 32 },

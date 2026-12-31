@@ -722,12 +722,13 @@ export function useCart(state: AppState | null, store?: StoreId, { enabled = tru
   };
 }
 
-/** Text version of the list, for WhatsApp or the clipboard. */
+/** Text version of the list, for WhatsApp or the clipboard. `extras`: what was added by hand, which has no price. */
 export function listAsText(
   storeName: string,
   groups: { label: string; items: { name: string; detail: string; price?: number }[] }[],
   total: number,
   formatArs: (n: number) => string,
+  extras: readonly string[] = [],
 ) {
   const out = [`Lista de compras · Qué Como · ${storeName}`, ""];
   for (const g of groups) {
@@ -736,6 +737,8 @@ export function listAsText(
     for (const it of g.items) out.push(`- ${it.name}${it.detail ? ` (${it.detail})` : ""}${it.price ? ` · ${formatArs(it.price)}` : ""}`);
     out.push("");
   }
-  out.push(`Total aproximado: ${formatArs(total)}`);
-  return out.join("\n");
+  if (extras.length) out.push("OTRAS COSAS", ...extras.map((name) => `- ${name}`), "");
+  if (!extras.length) out.push(`Total aproximado: ${formatArs(total)}`);
+  else if (groups.some((g) => g.items.length)) out.push(`Total aproximado, sin las otras cosas: ${formatArs(total)}`);
+  return out.join("\n").trimEnd();
 }

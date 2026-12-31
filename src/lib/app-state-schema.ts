@@ -40,6 +40,7 @@ import { eligibleRecipes, householdPortions, swapCandidates } from "./planner";
 import { isStoreId } from "./stores";
 import type { AppState, CartTweaks } from "./app-state";
 import { todayIso } from "./calendar";
+import { sanitizeExtras } from "./extras";
 import { isDateString, isIsoDay, isRecord } from "./guards";
 import { legacyHaveAtHome, type Pantry, type PantryItem } from "./pantry";
 import { sanitizeCapUsage, sanitizeWallet } from "./promos/wallet";
@@ -335,7 +336,8 @@ function sanitizeTweaks(raw: unknown): CartTweaks {
   // Ingredients of that week that never reached the cart; meaningless without it.
   const notBought = shoppedFor && Array.isArray(r.notBought) ? [...new Set(r.notBought.filter((id): id is string => typeof id === "string" && ingredientsById.has(id)))] : [];
   const picked = sanitizePicked(r.picked);
-  return { pantry, productChoice, qtyOverride, ...(shoppedFor ? { shoppedFor } : {}), ...(notBought.length ? { notBought } : {}), ...(picked ? { picked } : {}) };
+  const extras = sanitizeExtras(r.extras);
+  return { pantry, productChoice, qtyOverride, ...(shoppedFor ? { shoppedFor } : {}), ...(notBought.length ? { notBought } : {}), ...(picked ? { picked } : {}), ...(extras.length ? { extras } : {}) };
 }
 
 // ---------------------------------------------------------------------------

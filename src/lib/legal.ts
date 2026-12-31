@@ -5,7 +5,7 @@
 export const SUPPORT_EMAIL: string | null = "agustincastaing@gmail.com";
 /** The same policy on the web: the URL App Store Connect asks for. null until it's hosted. */
 export const PRIVACY_URL: string | null = "https://agustincastaing.github.io/que-como/privacidad.html";
-export const LEGAL_UPDATED = "21 de diciembre de 2026";
+export const LEGAL_UPDATED = "31 de diciembre de 2026";
 
 export const NOT_AFFILIATED =
   "Qué Como no está asociada con los supermercados, bancos ni billeteras que muestra. Sus nombres y logos son de sus dueños, y los precios y promociones salen de sus páginas públicas: pueden cambiar.";
@@ -27,7 +27,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: "Qué se guarda en tu teléfono",
     body: [
-      "Tus respuestas (cuántos son, días y comidas, presupuesto, dieta, lo que no pueden o no quieren comer, tiempo para cocinar, súper, código postal si lo pusiste y los bancos o billeteras que marcaste, sin números de tarjeta ni de cuenta), la semana armada, la lista de compras, lo que ya tenés en casa, las semanas anteriores y tus preferencias de la app.",
+      "Tus respuestas (cuántos son, días y comidas, presupuesto, dieta, lo que no pueden o no quieren comer, tiempo para cocinar, súper, código postal si lo pusiste y los bancos o billeteras que marcaste, sin números de tarjeta ni de cuenta), la semana armada, la lista de compras (también lo que le sumás a mano), lo que ya tenés en casa, las semanas anteriores y tus preferencias de la app.",
       "Lo que marcás como alergia o celiaquía es información de salud: se queda en el teléfono y solo se usa para elegir recetas y productos.",
     ],
   },
