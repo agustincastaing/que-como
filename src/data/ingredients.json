@@ -76,7 +76,12 @@
     "searchTerms": [
       "pechuga de pollo",
       "pechuga sin piel",
-      "pechugas de pollo x kg"
+      "suprema de pollo"
+    ],
+    "avoid": [
+      "granja del sol",
+      "sadia",
+      "congelada 2 kg"
     ],
     "pack": {
       "size": 1000,
@@ -459,6 +464,9 @@
       "ricota 500 g",
       "ricota",
       "ricotta"
+    ],
+    "avoid": [
+      "panzerott"
     ],
     "pack": {
       "size": 500,

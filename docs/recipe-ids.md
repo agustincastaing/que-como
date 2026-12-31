@@ -54,3 +54,13 @@ The fixed ids of the catalog. `scripts/validate-catalog.mjs` reads this table an
 | bowl-de-quinoa | Bowl de quinoa y vegetales asados |
 | salteado-de-tofu | Fideos salteados con tofu y vegetales |
 | guiso-de-arroz | Guiso de arroz con carne |
+| pollo-con-brocoli-y-arroz | Pollo con brócoli y arroz |
+| pollo-con-zanahorias-y-arroz | Pollo con zanahorias y arroz |
+| pollo-a-la-plancha-con-arroz-y-ensalada | Pollo a la plancha con arroz y ensalada |
+| arroz-primavera-con-pollo | Arroz primavera con pollo |
+| pollo-al-horno-con-verduras | Pollo al horno con verduras |
+| pollo-a-la-portuguesa | Pollo a la portuguesa |
+| ensalada-de-pollo-y-morrones | Ensalada de pollo y morrones asados |
+| fideos-con-tomate-y-albahaca | Fideos con tomate fresco y albahaca |
+| fideos-con-zapallitos-y-albahaca | Fideos con zapallitos y albahaca |
+| fideos-con-espinaca-y-ricota | Fideos con espinaca y ricota |

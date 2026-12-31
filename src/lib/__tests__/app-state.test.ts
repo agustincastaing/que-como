@@ -443,10 +443,10 @@ describe("onboarding draft", () => {
 
 describe("v3 → v4 (pantry)", () => {
   const today = () => todayIso();
-  // A plan that needs arroz (well over 300 g) and fideos.
+  // `arroz` is the one the tests tick by hand: never the covered or the partial line.
   const lastWeek = generatePlan(profile, catalog, { seed: 7, startDate: new Date(2026, 9, 19) });
   const needs = new Map(estimateCart(plan, catalog).map((l) => [l.ingredientId, l.needed]));
-  const [covered, partial] = [...needs.entries()].filter(([id, n]) => ingredientsById.get(id)!.pack.size * 0.5 < n).map(([id]) => id);
+  const [covered, partial] = [...needs.entries()].filter(([id, n]) => id !== "arroz" && ingredientsById.get(id)!.pack.size * 0.5 < n).map(([id]) => id);
   const unused = [...catalog.ingredients.keys()].find((id) => !needs.has(id) && id !== firstIng)!;
   const enough = firstIng;
 

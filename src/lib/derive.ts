@@ -164,19 +164,26 @@ function roundBudget(n: number, up = false) {
 const cheapestCache = new Map<string, number>();
 const CHEAPEST_MAX = 16;
 
-/** Cost of the cheapest plan the planner can build for these answers. «Más verdura» and «Menos carne roja» don't move it: they're wishes, not limits. */
+/** Room over the dearest try, so the slider's minimum doesn't hang on which dishes three tries happen to find. */
+const CHEAPEST_ROOM = 1.03;
+
+/**
+ * What a week costs at least for these answers: the dearest of three tries at the cheapest one, and a bit more. The
+ * week they get is a single try, and a minimum only one in three reaches would leave whoever picks it over their
+ * budget. «Más verdura» and «Menos carne roja» don't move it: they're wishes, not limits.
+ */
 export function cheapestPlanCost(profile: Profile): number {
   // What the plans depend on: the household's answers, today (weekend slots start from it) and our price estimates. Not the store or budget.
   const p = profile;
   const key = JSON.stringify([p.adults, p.kids, p.diet, p.avoidAllergens, p.dislikedProteins, p.dislikedIngredients, p.removedRecipes, p.time, p.meals, p.days, p.leftovers, todayIso(), estimatesVersion()]);
   const hit = cheapestCache.get(key);
   if (hit !== undefined) return hit;
-  let min = Infinity;
+  let cost = 0;
   for (const seed of [11, 23, 37]) {
     const plan = generatePlan({ ...withoutPreferences(profile), cheapest: true }, catalog, { seed });
-    min = Math.min(min, cartTotal(estimateCart(plan, catalog)));
+    cost = Math.max(cost, cartTotal(estimateCart(plan, catalog)));
   }
-  const cost = Number.isFinite(min) ? min : 0;
+  cost = Math.round(cost * CHEAPEST_ROOM);
   cheapestCache.set(key, cost);
   if (cheapestCache.size > CHEAPEST_MAX) cheapestCache.delete(cheapestCache.keys().next().value!);
   return cost;

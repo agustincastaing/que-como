@@ -326,7 +326,7 @@ const OVER_TARGET_VEG = 10;
  * one loses none, and with «Más verdura» too it only answers for this share of what that takes off.
  */
 const RED_MEAT_AGAIN = 8;
-const FIRST_RED = 0.8;
+const FIRST_RED = 0.3;
 /** «Lo más barato posible» is about price: there the two weigh this much. */
 const CHEAPEST_PREFERENCES = 0.3;
 /** How hard the two pull on a whole week: the first of these that gives a good one (`generatePlan`). */
