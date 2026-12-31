@@ -92,10 +92,8 @@ const PAGES_MAX = 25;
 /** Of those, the most a search on the side may use («Cambiar», one typed by hand): the list keeps the rest. */
 const SIDE_MAX = 8;
 const WINDOW_MS = 10 * 60_000;
-/** The first block in a row, the second, the third on. */
+/** The first block in a row, the second, the third on. Never under 30 minutes: its CDN keeps a blocked answer that long. */
 const PAUSES_MS = [30 * 60_000, 60 * 60_000, MAX_WAIT_MS];
-/** Its CDN keeps a blocked answer this long for that search: asked again before, it would only be the copy. */
-const COPY_MS = 30 * 60_000;
 
 /** `asked`: when each page of the last window was asked for (`side`: on the side). `until`: end of the pause. `blocks`: how many in a row. */
 const noLimit = () => ({ until: 0, blocks: 0, asked: [] as number[], side: [] as number[] });
@@ -103,22 +101,12 @@ let limit = noLimit();
 let loading: Promise<void> | null = null;
 /** After a pause, the one search on its way: the rest wait for it. */
 let probe: Promise<void> | null = null;
-/** Searches that came back blocked, until when their copy lasts. */
-const copies = new Map<string, number>();
 
 /** Forget the pause and the pages asked for («Borrar todo», tests). */
 export function resetLaAnonimaLimit() {
   limit = noLimit();
   loading = Promise.resolve();
   probe = null;
-  copies.clear();
-}
-
-/** «Probá de nuevo» during a pause: it ends now, and as after any pause a single search goes first. */
-export function endLaAnonimaPause() {
-  if (!limit.blocks) return;
-  limit.until = 0;
-  saveLimit();
 }
 
 /** The saved limit, read once, before the first search. Never throws. */
@@ -164,9 +152,8 @@ function checkLimit(side = false) {
   if (side && limit.side.length >= SIDE_MAX) throw new StoreWait(Math.max(...limit.side) + WINDOW_MS);
 }
 
-function blocked(term: string): StoreWait {
+function blocked(): StoreWait {
   const now = Date.now();
-  copies.set(term, now + COPY_MS);
   // The others that were on their way are the same block, not another one in a row.
   if (limit.until <= now) {
     limit.until = now + PAUSES_MS[Math.min(limit.blocks, PAUSES_MS.length - 1)];
@@ -193,15 +180,12 @@ export async function searchLaAnonima(query: string, opts: SearchOptions = {}): 
   // The site only searches letters, digits and spaces (cabecera_externa.js); "dulce de leche" stays as it is.
   const term = query.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!term) return [];
-  const now = Date.now();
-  const copy = copies.get(term) ?? 0;
-  if (copy > now && copy - now <= COPY_MS) throw new StoreWait(copy);
   while (limit.blocks && probe) await probe;
   // Checked again: other searches went out meanwhile, or the one we waited for was blocked. No await from here to the request.
   checkLimit(opts.side);
   if (opts.side) limit.side.push(Date.now());
   const page = resultsPage(`${HOME}buscar/${encodeURIComponent(term)}`, headers).catch((err: unknown) => {
-    throw err === BLANK || (err instanceof HttpError && err.status === 403) ? blocked(term) : err;
+    throw err === BLANK || (err instanceof HttpError && err.status === 403) ? blocked() : err;
   });
   if (limit.blocks) {
     const done = () => {

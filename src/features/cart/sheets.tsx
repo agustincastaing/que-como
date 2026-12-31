@@ -437,7 +437,12 @@ export interface HandoffProps {
 }
 
 /** Taking the list to the store: deep link (VTEX) or its site in-app (Coto, Jumbo, Disco, Vea), plus copy/share. */
-export function HandoffSheet({ open, onClose, store, postalCode, handoff, added, missing, lines, listText, total = null, onShop }: HandoffProps) {
+export function HandoffSheet(props: HandoffProps) {
+  const { open, onClose, store, postalCode, onShop } = props;
+  // What was taken to the store's site, until the sheet closes: the cart behind keeps changing (prices that arrive, a
+  // refresh), and neither the visit nor «¿Llegó todo?» may follow it.
+  const [taken, setTaken] = useState<HandoffProps | null>(null);
+  const { handoff, added, missing, lines, listText, total = null } = taken ?? props;
   const s = useStyles();
   const c = useColors();
   const short = shortStoreName(store.name);
@@ -489,10 +494,11 @@ export function HandoffSheet({ open, onClose, store, postalCode, handoff, added,
   const cotoLoad = cotoResult?.remaining.length ? cotoResult.remaining : cotoItems;
 
   // Each opening starts clean ("Copiada", the Coto browser and its question belong to one visit).
-  if (!open && (copied || cotoOpen || cotoAsk)) {
+  if (!open && (copied || cotoOpen || cotoAsk || taken)) {
     setCopied(false);
     setCotoOpen(false);
     setCotoAsk(null);
+    setTaken(null);
   }
 
   const copy = async () => {
@@ -549,7 +555,10 @@ export function HandoffSheet({ open, onClose, store, postalCode, handoff, added,
         label={`Abrir ${short} y cargar el carrito`}
         icon={<ShoppingCart size={18} color={cotoItems.length ? c.onCobalt : c.inkFaint} />}
         disabled={!cotoItems.length}
-        onPress={() => setCotoOpen(true)}
+        onPress={() => {
+          setTaken(taken ?? props);
+          setCotoOpen(true);
+        }}
       />
     ) : undefined;
 

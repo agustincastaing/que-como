@@ -24,7 +24,6 @@ import { estimateFor } from "./derive";
 import { cartTotal } from "./planner";
 import { forget, persist, STORAGE_KEYS } from "./storage";
 import { createStore } from "./store";
-import { tryAgainNow } from "./stores";
 import { isWaiting } from "./stores/util";
 import type { Allergen, CartLineEstimate, StoreId } from "./types";
 
@@ -45,6 +44,8 @@ type Entry =
 interface CachedLine {
   line: ResolvedLine;
   at: number;
+  /** In lastByIng: the signature it answered (same amount, same chosen product). */
+  key?: string;
 }
 
 const entries = new Map<string, Entry>();
@@ -152,9 +153,12 @@ function ingestLine(ctx: string, l: CartRequestBody["lines"][number], line: Reso
   const failed = !isAnswer(line);
   if (line.wait) held.set(lk, { until: line.wait.until, wait: line.wait.blocked ? "blocked" : "turn" });
   else held.delete(lk);
-  if (!failed || !lineCache.get(lk) || !isAnswer(lineCache.get(lk)!.line)) remember(lineCache, lk, { line, at }, MAX_LINES);
-  if (!failed || !lastByIng.get(ik) || !isAnswer(lastByIng.get(ik)!.line)) {
-    remember(lastByIng, ik, { line, at }, MAX_LINES);
+  const last = lastByIng.get(ik);
+  // Waiting to ask doesn't hide (nor drop from what's saved) the last answer for this same line, from an earlier launch: deriveCart shows it as old.
+  if (line.wait && last?.key === lk && isAnswer(last.line)) remember(lineCache, lk, last, MAX_LINES);
+  else if (!failed || !lineCache.get(lk) || !isAnswer(lineCache.get(lk)!.line)) remember(lineCache, lk, { line, at }, MAX_LINES);
+  if (!failed || !last || !isAnswer(last.line)) {
+    remember(lastByIng, ik, { line, at, key: lk }, MAX_LINES);
     bumpContext(ctx);
   }
 }
@@ -182,8 +186,6 @@ function liveEntry(key: string, now = Date.now()): Entry | undefined {
 }
 
 const isFailed = (l: ResolvedLine) => l.status === "error";
-/** What «Probá de nuevo» asks again: what failed, and what waits because the store turned this phone away. Never what waits its turn. */
-const canRetry = (l: ResolvedLine | undefined) => !!l && (isFailed(l) || !!l.wait?.blocked);
 
 /**
  * «Probá de nuevo» on what failed: the lines of this request the store failed on or a timeout gave up on
@@ -197,12 +199,11 @@ export function expireFailed(req: CartRequestBody): boolean {
   for (const l of req.lines) {
     const k = lineKey(ctx, l);
     const h = held.get(k);
-    if (h && h.wait !== "turn") {
-      if (h.wait) tryAgainNow(req.store);
+    if (h && !h.wait) {
       held.delete(k);
       any = true;
     }
-    if (canRetry(lineCache.get(k)?.line)) {
+    if (lineCache.get(k)?.line.status === "error") {
       lineCache.delete(k);
       any = true;
     }
@@ -210,7 +211,7 @@ export function expireFailed(req: CartRequestBody): boolean {
   const prefix = `${ctx.slice(0, -1)},`;
   for (const [k, e] of entries) {
     if (!k.startsWith(prefix) || e.status === "loading") continue;
-    if (e.status === "error" || e.data.lines.some(canRetry)) {
+    if (e.status === "error" || e.data.lines.some(isFailed)) {
       entries.delete(k);
       any = true;
     }
@@ -263,7 +264,7 @@ async function loadSavedLines() {
       if (isFreshAt(at, Date.now()) && !lineCache.has(key)) lineCache.set(key, { line, at });
       const prev = lastByIng.get(ingKey(ctx, id));
       if (!prev || prev.at < at) {
-        lastByIng.set(ingKey(ctx, id), { line, at });
+        lastByIng.set(ingKey(ctx, id), { line, at, key });
         bumpContext(ctx);
       }
     }
@@ -593,7 +594,7 @@ export interface CartView {
   wait: CartWait | null;
   /** Asks for the whole list again (pull to refresh, a refresh that failed offline), keeping it on screen meanwhile. */
   retry: () => void;
-  /** «Probá de nuevo» on failed prices (or on a store that turned us away): asks again for those lines only (expireFailed); the whole list if none had failed. */
+  /** «Probá de nuevo» on failed prices: asks again for those lines only (expireFailed); the whole list if none had failed. */
   retryFailed: () => void;
 }
 
