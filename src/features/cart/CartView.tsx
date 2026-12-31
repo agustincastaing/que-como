@@ -389,7 +389,7 @@ function CartScreen({ app }: { app: AppState }) {
         loading={loading}
         stale={cart.stale}
         products={lines.length}
-        estimated={health.down ? 0 : health.notFound + health.errored}
+        estimated={health.down ? 0 : missing.length}
         budget={budget}
         storeLink={storeLink}
         compareLine={compareLine}
@@ -399,7 +399,7 @@ function CartScreen({ app }: { app: AppState }) {
           track("Stores Compared", { stores_ok: cmp.compared, cheapest: cmp.cheapest, savings_vs_current: cmp.summary?.kind === "saving" ? cmp.summary.saving : null });
         }}
       />
-      <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />
+      <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} wait={cart.wait} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />
 
       <Animated.View layout={GLIDE}>
         {/* With the link above already saying another store saves as much or more, the card isn't shown against it. */}

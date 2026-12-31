@@ -8,7 +8,7 @@ import type { StoreSite } from "./site";
 import type { SearchOptions, StoreInfo, StoreProduct } from "./types";
 import { TtlCache } from "./util";
 import { isVtexStore, searchVtex, VTEX_STORES } from "./vtex";
-import { LA_ANONIMA_HOST, laAnonimaSite, searchLaAnonima } from "./laanonima";
+import { endLaAnonimaPause, LA_ANONIMA_HOST, laAnonimaSite, resetLaAnonimaLimit, searchLaAnonima } from "./laanonima";
 
 export const STORES: StoreInfo[] = [
   { id: "coto", name: "Coto Digital", handoff: "list", host: "www.coto.com.ar", color: "#e30613" },
@@ -22,6 +22,10 @@ export const STORES: StoreInfo[] = [
 ];
 
 export const storeInfo = (id: StoreId) => STORES.find((s) => s.id === id)!;
+/** The person asks a store that turned this phone away to be tried now. */
+export function tryAgainNow(id: StoreId) {
+  if (id === "laanonima") endLaAnonimaPause();
+}
 export const isStoreId = (id: unknown): id is StoreId => STORES.some((s) => s.id === id);
 
 /**
@@ -91,6 +95,7 @@ export function clearStoreCaches() {
   cache.clear();
   seen.clear();
   chosen.clear();
+  resetLaAnonimaLimit();
   clearTimeout(persistTimer);
   persistTimer = undefined;
 }

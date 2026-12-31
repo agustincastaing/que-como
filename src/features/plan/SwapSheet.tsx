@@ -78,9 +78,9 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
     if (!request || !slot) return;
     const lines = swapLines({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride }, dishes).map((l) => ({ ...l, preferredSku: productChoice[choiceKey(request.store, l.ingredientId)] }));
     if (!lines.length) return;
-    resolveCart({ ...request, lines }, { cancelled })
-      // A line the store failed on isn't an answer.
-      .then((r) => !cancelled() && setAnswers(new Map(r.lines.flatMap((line, i) => (line.status === "error" ? [] : [[answerKey(lines[i]), line] as const])))))
+    resolveCart({ ...request, lines }, { cancelled, side: true })
+      // A line the store failed on, or that has to wait, isn't an answer.
+      .then((r) => !cancelled() && setAnswers(new Map(r.lines.flatMap((line, i) => (line.status === "error" || line.status === "pending" ? [] : [[answerKey(lines[i]), line] as const])))))
       .catch(() => {});
   });
   useEffect(() => {

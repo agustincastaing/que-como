@@ -258,7 +258,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
         <WeekTotal cart={cart} budget={budget} partial={planBudget(profile) < profile.budgetWeekly} storeName={store.name} />
         {!finished && <ShoppingDayHint app={app} cart={cart} />}
 
-        {!finished && offersBudgetFix(cart, budget) && (
+        {!finished && !cart.wait && offersBudgetFix(cart, budget) && (
           // The whole note is the link (44pt); the underlined words say where it goes.
           <Tappable accessibilityRole="link" accessibilityLabel="Cambiá un plato por uno más barato o subí el presupuesto" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")} style={s.note}>
             <Info size={18} color={c.inkMuted} />

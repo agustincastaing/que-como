@@ -3,7 +3,7 @@
 
 import type { SentProduct } from "@/lib/handoff-followup";
 import { ingredientsById, recipesById } from "@/lib/catalog";
-import type { CartResponse, CartView, ResolvedLine } from "@/lib/cart-client";
+import type { CartResponse, CartView, CartWait, ResolvedLine } from "@/lib/cart-client";
 import { formatQty } from "@/lib/format";
 import { needsTaccLabel } from "@/lib/shopping-list";
 import { isPrepared, saysGluten, saysGlutenFree } from "@/lib/stores/match";
@@ -187,6 +187,16 @@ export function cleanBrand(brand?: string | null) {
   return brand && /\p{L}/u.test(brand) ? brand : null;
 }
 
+/** Prices we are waiting to ask for (cart-client's `wait`): they come on their own. */
+export function waitText(short: string, wait: CartWait) {
+  return wait === "blocked" ? `${short} dejó de respondernos por un rato. Mientras, esos precios son nuestro estimado.` : `${short} nos da los precios de a poco. Los que faltan llegan en unos minutos.`;
+}
+
+/** The same, for a search typed by hand: that one doesn't come on its own. */
+export function searchWaitText(short: string, wait: CartWait) {
+  return wait === "blocked" ? `${short} dejó de respondernos por un rato. Probá más tarde.` : `${short} nos da los precios de a poco. Probá de nuevo en unos minutos.`;
+}
+
 /** "2 x 500 g", "2 kg", "6 u". */
 export function packDetail(line: DisplayLine) {
   const r = line.resolved;
@@ -215,5 +225,5 @@ export function packLabel(line: DisplayLine) {
 export function handoffReady(cart: Pick<CartView, "data" | "status" | "stale" | "pending" | "refreshing" | "known">): boolean {
   if (!cart.data) return false;
   if (cart.status === "ok") return !cart.stale;
-  return cart.status === "loading" && !cart.refreshing && cart.pending.size > 0 && [...cart.pending].every((id) => cart.known(id)?.status === "error");
+  return cart.status === "loading" && !cart.refreshing && cart.pending.size > 0 && [...cart.pending].every((id) => ["error", "pending"].includes(cart.known(id)?.status ?? ""));
 }
