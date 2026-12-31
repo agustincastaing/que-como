@@ -16,6 +16,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Button, clear, DishPhoto, Doodle, IconButton, notifyHaptic, Stepper, Switch, T, tapHaptic, Tappable } from "@/components/ui";
 import { difficultyLabel } from "@/features/plan/actions";
 import { setDown } from "@/features/plan/meals";
+import { containsText } from "@/features/library/library";
 import { OutNotice } from "@/features/library/OutNotice";
 import { track } from "@/lib/analytics";
 import { noteSeenWeek } from "@/lib/reminder-offer";
@@ -282,7 +283,7 @@ function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: stri
             <View style={s.conflict} accessibilityRole="alert">
               <Info size={18} color={c.tomateInk} style={s.marginTop2} />
               <T v="bodySm" tone="tomate" weight="semibold" style={s.fill}>
-                {conflict.map((a) => ALLERGEN_CONTAINS[a]).join(" y ")}. No es apta para tu casa: no la sumamos a tu semana.
+                {containsText(conflict)}. No es apta para tu casa: no la sumamos a tu semana.
               </T>
             </View>
           )}

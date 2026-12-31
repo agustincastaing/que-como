@@ -4,12 +4,18 @@ import { whyNot } from "@/features/table/week-preview";
 import { ingredientsById } from "@/lib/catalog";
 import { ALLERGEN_CONTAINS, PROTEIN_LABEL } from "@/lib/derive";
 import { fold } from "@/lib/text";
-import type { Profile, Recipe } from "@/lib/types";
+import type { Allergen, Profile, Recipe } from "@/lib/types";
 
 /** `allergy`: something the household can't eat; `answers`: the diet or what they don't like; `removed`: taken out by hand, the only one that can be added back from the recipe. */
 export interface Out {
   kind: "allergy" | "answers" | "removed";
   text: string;
+}
+
+/** «Tiene TACC, lácteos y huevo». */
+export function containsText(allergens: Allergen[]): string {
+  const [first, ...rest] = allergens.map((a, i) => (i ? ALLERGEN_CONTAINS[a].replace("Tiene ", "") : ALLERGEN_CONTAINS[a]));
+  return rest.length ? `${[first, ...rest.slice(0, -1)].join(", ")} y ${rest.at(-1)}` : first;
 }
 
 /**
@@ -18,10 +24,7 @@ export interface Out {
  */
 export function outReason(recipe: Recipe, profile: Profile): Out | null {
   const has = recipe.allergens.filter((a) => profile.avoidAllergens.includes(a)).sort((a, b) => Number(b === "gluten") - Number(a === "gluten"));
-  if (has.length) {
-    const [first, ...rest] = has.map((a, i) => (i ? ALLERGEN_CONTAINS[a].replace("Tiene ", "") : ALLERGEN_CONTAINS[a]));
-    return { kind: "allergy", text: rest.length ? `${[first, ...rest.slice(0, -1)].join(", ")} y ${rest.at(-1)}` : first };
-  }
+  if (has.length) return { kind: "allergy", text: containsText(has) };
   const answers = whyNot(recipe, profile);
   if (answers) return { kind: "answers", text: answers };
   return profile.removedRecipes?.includes(recipe.id) ? { kind: "removed", text: "Lo sacaste" } : null;

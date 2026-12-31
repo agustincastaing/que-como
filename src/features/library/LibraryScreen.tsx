@@ -171,6 +171,8 @@ export function LibraryScreen() {
         initialNumToRender={5}
         windowSize={seen ? 7 : 1}
         contentInsetAdjustmentBehavior="automatic"
+        // Without it iOS stops a scrollTo at 0, a status bar short of the top: the title would stay hidden.
+        scrollToOverflowEnabled
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -246,7 +248,8 @@ const useStyles = makeStyles((c) => ({
   list: { flex: 1, marginHorizontal: -20 },
   content: { paddingHorizontal: 20, paddingBottom: 32 },
   search: { backgroundColor: c.enamel, paddingBottom: 4 },
-  softEdge: { position: "absolute", top: "100%", left: 0, right: 0, height: 12 },
+  // Hung from the bottom: a percentage `top` has no height to measure here and lands on the box itself.
+  softEdge: { position: "absolute", bottom: -12, left: 0, right: 0, height: 12 },
   row: { flexDirection: "row", gap: 12, paddingVertical: 12 },
   card: { flex: 1, minWidth: 0 },
   photo: { width: "100%", aspectRatio: 1, borderRadius: radius.md },

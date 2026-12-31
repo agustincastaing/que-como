@@ -64,6 +64,11 @@ it("under a Dynamic Island the search row never starts above the list: RN's stic
   expect(Math.max(54, minHeight) - 62).toBeGreaterThanOrEqual(0);
 });
 
+it("tapping the open tab can reach the title: the list lets a scroll go past 0, where iOS keeps the status bar's room", async () => {
+  await act(async () => root.render(<LibraryScreen />));
+  expect(all((p) => p.scrollToOverflowEnabled === true)).not.toHaveLength(0);
+});
+
 it("nothing found says what to try, and the search is counted without its text", async () => {
   await act(async () => root.render(<LibraryScreen />));
   await search("sushi");

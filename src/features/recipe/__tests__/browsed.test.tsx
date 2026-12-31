@@ -2,7 +2,7 @@
 
 import { act } from "react";
 import { createRoot } from "test-renderer";
-import { hydrateAppState } from "@/lib/app-state";
+import { hydrateAppState, setState } from "@/lib/app-state";
 import { RecipeScreen } from "../RecipeScreen";
 
 const mockParams: { current: Record<string, string> } = { current: {} };
@@ -54,6 +54,17 @@ it("from the tab or its search: the source goes, the week wasn't seen", async ()
     expect(await open({ desde: source })).toEqual([["Recipe Viewed", { recipe_id: "locro", from_plan: false, source }]]);
     expect(mockSeen).not.toHaveBeenCalled();
   }
+});
+
+it("a dish with two things this household can't have says both in one sentence", async () => {
+  setState({ profile: { adults: 2, kids: 0, budgetWeekly: 60000, diet: "omnivoro", avoidAllergens: ["gluten", "huevo"], dislikedProteins: [], dislikedIngredients: [], time: "normal", meals: ["cena"], days: 5, leftovers: false, store: "coto" } });
+  mockParams.current = { id: "empanadas-de-carne" };
+  const root = createRoot();
+  await act(async () => root.render(<RecipeScreen />));
+  const texts = root.container.queryAll((n) => n.type === "Text").map((n) => n.children.filter((c) => typeof c === "string").join(""));
+  expect(texts.join("\n")).toMatch(/^Tiene (TACC y huevo|huevo y TACC)\. No es apta/m);
+  await act(async () => root.unmount());
+  setState({ profile: null });
 });
 
 it("from anywhere else, as always; a made-up source isn't sent", async () => {
