@@ -4,6 +4,7 @@
 // Pure functions: the catalog is passed in, so this runs anywhere (the phone, Node scripts, tests).
 
 import { dayDate, isoDay } from "./calendar";
+import { estPrice } from "./estimates";
 import type {
   CartLineEstimate,
   Ingredient,
@@ -83,7 +84,7 @@ export function recipeCostPerPortion(recipe: Recipe, catalog: Catalog): number {
   for (const ri of recipe.ingredients) {
     const ing = catalog.ingredients.get(ri.ingredientId);
     if (!ing) continue;
-    total += (ri.qty / ing.pack.size) * ing.estPriceArs;
+    total += (ri.qty / ing.pack.size) * estPrice(ing);
   }
   return total;
 }
@@ -142,10 +143,10 @@ export function estimateCart(plan: Pick<Plan, "meals">, catalog: Catalog): CartL
 export function packFor(needed: number, ing: Ingredient): Pick<CartLineEstimate, "packs" | "weightToBuy" | "estCost"> {
   if (ing.soldByWeight && ing.pack.unit === "g") {
     const grams = Math.ceil(needed / WEIGHT_STEP_G) * WEIGHT_STEP_G;
-    return { packs: grams / ing.pack.size, weightToBuy: grams, estCost: Math.round((grams / ing.pack.size) * ing.estPriceArs) };
+    return { packs: grams / ing.pack.size, weightToBuy: grams, estCost: Math.round((grams / ing.pack.size) * estPrice(ing)) };
   }
   const packs = Math.max(1, Math.ceil(needed / ing.pack.size - 0.05));
-  return { packs, estCost: Math.round(packs * ing.estPriceArs) };
+  return { packs, estCost: Math.round(packs * estPrice(ing)) };
 }
 
 /** What `packFor` brings home, in the ingredient's unit. */

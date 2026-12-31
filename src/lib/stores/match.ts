@@ -1,6 +1,7 @@
 // Picks the product that best covers an ingredient need: relevant to the
 // ingredient, available, and cheapest for the quantity actually needed.
 
+import { estPrice } from "../estimates";
 import { fold } from "../text";
 import type { Allergen, Ingredient, IngredientCategory } from "../types";
 import type { StoreProduct } from "./types";
@@ -145,7 +146,7 @@ export function unitsFor(product: StoreProduct, ing: Ingredient, needed: number)
 const MAX_OVER_ESTIMATE = 8;
 
 /** Our estimate for this much of it, or for one pack when that's more (the store may only sell the whole kilo). */
-const estimateOf = (ing: Ingredient, needed: number) => Math.max(1, Math.ceil(needed / ing.pack.size - 0.05)) * ing.estPriceArs;
+const estimateOf = (ing: Ingredient, needed: number) => Math.max(1, Math.ceil(needed / ing.pack.size - 0.05)) * estPrice(ing);
 
 export interface Pick {
   product: StoreProduct;

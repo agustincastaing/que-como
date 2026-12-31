@@ -17,6 +17,7 @@ import { AppState, Networking, Platform } from "react-native";
 import { analyticsAppStateChanged, initAnalytics, takeFirstOpen, track } from "@/lib/analytics";
 import { flushState, getState, hydrateAppState } from "@/lib/app-state";
 import { restoreCarts } from "@/lib/cart-client";
+import { refreshEstimates, restoreEstimates } from "@/lib/estimates-feed";
 import { warnInDev } from "@/lib/log";
 import { useMealReminders } from "@/lib/notifications";
 import { restorePromoFeed } from "@/lib/promos/feed";
@@ -68,9 +69,11 @@ export function useBoot(background: string) {
   useEffect(() => {
     // The first frame needs the state and the small caches; the saved carts (up to ~500 KB) and promo
     // feed (~100 KB) load alongside and fill in when ready (useCart waits for the carts before fetching).
-    Promise.all([loadAppearance(), hydrateAppState(), restoreChosenProducts(), restorePromoLocal()]).finally(() => {
+    // The estimates feed (~3 KB) too: the first totals already use this week's prices.
+    Promise.all([loadAppearance(), hydrateAppState(), restoreChosenProducts(), restorePromoLocal(), restoreEstimates()]).finally(() => {
       setStateReady(true);
       startAnalytics();
+      refreshEstimates();
     });
     restoreCarts();
     restorePromoFeed();
@@ -81,6 +84,7 @@ export function useBoot(background: string) {
     // iOS stops timers in the background: a change made right before leaving must not wait for its debounce.
     const sub = AppState.addEventListener("change", (s) => {
       if (s !== "active") flushState();
+      else refreshEstimates();
       // Back after 30 minutes or more away: a new visit (retention counts these).
       if (analyticsAppStateChanged(s)) track("App Opened", { is_first_open: takeFirstOpen(), source: "foreground", has_plan: !!getState().plan });
     });

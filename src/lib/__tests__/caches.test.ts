@@ -44,7 +44,9 @@ describe("restoreCarts", () => {
   });
 
   it("lines saved earlier today are fresh after a relaunch (no refetch); older ones show while they reload", async () => {
-    const now = Date.now();
+    // Noon in Argentina: two hours ago is after this morning's 06:00 repricing.
+    const now = Date.UTC(2027, 0, 15, 15);
+    jest.spyOn(Date, "now").mockReturnValue(now);
     const { storage, cart } = launch();
     const old = { ...goodLine, ingredientId: "fideos-spaghetti", needed: 500 };
     await storage.setItem(
@@ -58,6 +60,26 @@ describe("restoreCarts", () => {
     const derived = cart.deriveCart({ store: "coto", lines: [{ ingredientId: "arroz", needed: 500 }, { ingredientId: "fideos-spaghetti", needed: 500 }] });
     expect(derived.missing.map((l) => l.ingredientId)).toEqual(["fideos-spaghetti"]);
     expect(derived.data?.lines).toEqual([goodLine, old]);
+    jest.restoreAllMocks();
+  });
+
+  it("lines saved before this morning's 06:00 (Argentina) are asked again, even within FRESH_TTL", async () => {
+    const now = Date.UTC(2027, 0, 15, 10); // 07:00 in Argentina
+    jest.spyOn(Date, "now").mockReturnValue(now);
+    const { storage, cart } = launch();
+    const old = { ...goodLine, ingredientId: "fideos-spaghetti", needed: 500 };
+    await storage.setItem(
+      CARTS,
+      JSON.stringify([
+        [lineKey("arroz"), now - 30 * 60_000, goodLine], // 06:30: after the repricing
+        [lineKey("fideos-spaghetti"), now - 2 * 3600_000, old], // 05:00: before it
+      ]),
+    );
+    await cart.restoreCarts();
+    const derived = cart.deriveCart({ store: "coto", lines: [{ ingredientId: "arroz", needed: 500 }, { ingredientId: "fideos-spaghetti", needed: 500 }] });
+    expect(derived.missing.map((l) => l.ingredientId)).toEqual(["fideos-spaghetti"]);
+    expect(derived.data?.lines).toEqual([goodLine, old]);
+    jest.restoreAllMocks();
   });
 
   it("discards a cache that isn't a list", async () => {
