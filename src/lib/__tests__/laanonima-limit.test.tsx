@@ -94,22 +94,22 @@ describe("blocked", () => {
     // Only the ones already on their way when the first answer came.
     expect(pages.length).toBeLessThanOrEqual(3);
     const asked = pages.length;
-    expect(data.lines.every((l) => l.status === "pending" && l.wait?.blocked && l.wait.until === start + 30 * MIN && l.estCost)).toBe(true);
+    expect(data.lines.every((l) => l.status === "pending" && l.wait?.blocked && l.wait.until === start + 31 * MIN && l.estCost)).toBe(true);
     expect(storeHealth(data.lines)).toEqual({ down: false, errored: 0, notFound: 0 });
     expect(cartState(req())).toMatchObject({ status: "ok", wait: "blocked", missingReq: null, pending: [] });
     expect(failures()).toEqual([expect.objectContaining({ kind: "down", failed_lines: 45 })]);
 
-    jest.setSystemTime(start + 30 * MIN - 1000);
+    jest.setSystemTime(start + 31 * MIN - 1000);
     await fetchCart(req(), { force: true });
     expect(pages).toHaveLength(asked);
     expect(failures()).toHaveLength(1);
   });
 
-  it("each pause ends with a single search: still blocked, 30, 60 and then 120 minutes; answered, the rest follow", async () => {
+  it("each pause ends with a single search: still blocked, 31, 60 and then 120 minutes; answered, the rest follow", async () => {
     site = () => res("&nbsp;");
     await fetchCart(req());
     let now = NOON;
-    for (const [pause, next] of [[30, 60], [60, 120], [120, 120]]) {
+    for (const [pause, next] of [[31, 60], [60, 120], [120, 120]]) {
       now += pause * MIN;
       jest.setSystemTime(now);
       pages = [];
@@ -141,7 +141,7 @@ describe("blocked", () => {
     expect(expireFailed(req())).toBe(false);
     const data = await fetchCart(req(), { force: true });
     expect(pages).toEqual([]);
-    expect(data.lines.every((l) => l.wait?.until === NOON + 30 * MIN)).toBe(true);
+    expect(data.lines.every((l) => l.wait?.until === NOON + 31 * MIN)).toBe(true);
   });
 
   it("an empty results page is an answer, not a block", async () => {
@@ -156,10 +156,10 @@ describe("blocked", () => {
     pages = [];
     jest.setSystemTime(NOON + 20 * MIN);
     const after = await relaunch();
-    await expect(after.searchLaAnonima("papa")).rejects.toMatchObject({ blocked: true, until: NOON + 30 * MIN });
+    await expect(after.searchLaAnonima("papa")).rejects.toMatchObject({ blocked: true, until: NOON + 31 * MIN });
     expect(pages).toEqual([]);
     site = (term) => res(pageOf(term));
-    jest.setSystemTime(NOON + 30 * MIN);
+    jest.setSystemTime(NOON + 31 * MIN);
     await expect(after.searchLaAnonima("papa")).resolves.toHaveLength(1);
   });
 });

@@ -115,7 +115,7 @@ export function preferencePhrases(plan: Pick<Plan, "meals">, p: Pick<Profile, "m
   const recipes = plan.meals.flatMap((m) => recipesById.get(m.recipeId) ?? []);
   const veg = recipes.filter((r) => vegGrams(r, ingredientsById) >= PLENTY_OF_VEG_G).length;
   const red = recipes.filter(isRedMeat).length;
-  return [...(p.moreVeg ? [`${veg || "ninguna comida"} con bastante verdura`] : []), ...(p.lessRedMeat ? [red ? `${red} con carne roja` : "sin carne roja"] : [])];
+  return [...(p.moreVeg ? [`${veg || "ninguna comida"} con bastante verdura`] : []), ...(p.lessRedMeat ? [red ? `${red} con carne roja` : "ningún plato de carne roja"] : [])];
 }
 
 /** Grams of veg per portion to say of a dish, to the nearest 10, when the household asked for more and it has plenty; null when there's nothing to say. */

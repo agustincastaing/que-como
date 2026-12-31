@@ -422,7 +422,7 @@ function CartScreen({ app }: { app: AppState }) {
   const footer = (
     <T v="meta" tone="faint" style={s.footer}>
       {cart.data ? `Precios de ${short} del ${stamp(cart.data.fetchedAt)}. ` : ""}
-      Sal, aceite y especias no están en la lista: sumalos acá si te faltan.
+      Sal, aceite y especias no están en la lista.
     </T>
   );
 

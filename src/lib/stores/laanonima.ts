@@ -92,8 +92,8 @@ const PAGES_MAX = 25;
 /** Of those, the most a search on the side may use («Cambiar», one typed by hand): the list keeps the rest. */
 const SIDE_MAX = 8;
 const WINDOW_MS = 10 * 60_000;
-/** The first block in a row, the second, the third on. Never under 30 minutes: its CDN keeps a blocked answer that long. */
-const PAUSES_MS = [30 * 60_000, 60 * 60_000, MAX_WAIT_MS];
+/** The first block in a row, the second, the third on. The first is just past the 30 minutes its CDN keeps a blocked answer: sooner, the search after it would get that copy. */
+const PAUSES_MS = [31 * 60_000, 60 * 60_000, MAX_WAIT_MS];
 
 /** `asked`: when each page of the last window was asked for (`side`: on the side). `until`: end of the pause. `blocks`: how many in a row. */
 const noLimit = () => ({ until: 0, blocks: 0, asked: [] as number[], side: [] as number[] });

@@ -189,7 +189,7 @@ export function cleanBrand(brand?: string | null) {
 
 /** Prices we are waiting to ask for (cart-client's `wait`): they come on their own. */
 export function waitText(short: string, wait: CartWait) {
-  return wait === "blocked" ? `${short} dejó de respondernos por un rato. Mientras, esos precios son nuestro estimado.` : `${short} nos da los precios de a poco. Los que faltan llegan en unos minutos.`;
+  return wait === "blocked" ? `${short} dejó de respondernos por un rato. Los precios que faltan son nuestro estimado: volvemos a probar solos.` : `${short} nos da los precios de a poco. Los que faltan llegan en unos minutos.`;
 }
 
 /** The same, for a search typed by hand: that one doesn't come on its own. */

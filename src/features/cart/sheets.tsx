@@ -213,7 +213,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
         </View>
       ) : (
         <T tone="muted" style={s.marginTop8}>
-          {r?.status === "pending" ? `Todavía no tenemos el precio de ${short}.` : r?.status === "error" ? `${short} no respondió por este producto.` : `No lo encontramos en ${short}.`} Buscá uno parecido abajo.
+          {r?.status === "pending" ? `Todavía no tenemos el precio de ${short}: llega solo, en un rato.` : `${r?.status === "error" ? `${short} no respondió por este producto.` : `No lo encontramos en ${short}.`} Buscá uno parecido abajo.`}
         </T>
       )}
 
@@ -541,9 +541,11 @@ export function HandoffSheet(props: HandoffProps) {
     if (opened === "inApp") browserClosed();
   };
 
+  // Not at this store, or only not asked for yet (La Anónima gives its prices little by little).
+  const waiting = lines.some((l) => l.resolved?.status === "pending");
   const missingNote = missing.length > 0 && (
     <Warn>
-      {missing.length === 1 ? "No va 1 producto" : `No van ${missing.length} productos`}: {missing.join(", ")}.
+      {missing.length === 1 ? "No va 1 producto" : `No van ${missing.length} productos`}: {missing.join(", ")}.{waiting ? " Hay precios que todavía no llegaron: si esperás un rato, van más." : ""}
     </Warn>
   );
 

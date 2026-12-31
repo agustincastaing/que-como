@@ -166,7 +166,7 @@ function useSaySwaps(preview: WeekPreview | null, draft: Draft) {
     const prev = before.current;
     before.current = preview;
     if (!prev || !preview || prev.plan === preview.plan) return;
-    if (!!prev.profile.moreVeg !== !!preview.profile.moreVeg || !!prev.profile.lessRedMeat !== !!preview.profile.lessRedMeat) {
+    if (prev.profile.diet === preview.profile.diet && (!!prev.profile.moreVeg !== !!preview.profile.moreVeg || !!prev.profile.lessRedMeat !== !!preview.profile.lessRedMeat)) {
       const had = new Set(prev.plan.meals.map((m) => m.recipeId));
       const changed = new Set(preview.plan.meals.map((m) => m.recipeId).filter((id) => !had.has(id))).size;
       if (changed) AccessibilityInfo.announceForAccessibility([`Cambiamos ${plural(changed, "plato", "platos")} de la semana`, ...preferencePhrases(preview.plan, preview.profile)].join(". ") + ".");

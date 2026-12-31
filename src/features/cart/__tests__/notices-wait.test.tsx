@@ -22,7 +22,7 @@ async function say(wait: CartWait | null, errored = 0) {
 
 it("says why the prices are missing, with nothing to retry", async () => {
   expect(await say("turn")).toEqual(["La Anónima nos da los precios de a poco. Los que faltan llegan en unos minutos."]);
-  expect(await say("blocked")).toEqual(["La Anónima dejó de respondernos por un rato. Mientras, esos precios son nuestro estimado."]);
+  expect(await say("blocked")).toEqual(["La Anónima dejó de respondernos por un rato. Los precios que faltan son nuestro estimado: volvemos a probar solos."]);
   expect(await say(null)).toEqual([]);
 });
 

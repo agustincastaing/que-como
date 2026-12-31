@@ -60,15 +60,24 @@ describe("a week in a «de todo» household with a normal budget", () => {
     expect(more.meat).toBeGreaterThan(today.meat * 0.95);
   });
 
-  it("«Menos carne roja»: half of it or less, and not none", () => {
-    const less = live({ ...p, lessRedMeat: true });
-    expect(less.red).toBeLessThan(today.red / 2);
-    expect(less.red).toBeGreaterThan(0);
+  it("«Menos carne roja» with «Más verdura»: both count", () => {
     const both = live({ ...p, moreVeg: true, lessRedMeat: true });
-    expect(both.red).toBeLessThan(today.red / 2);
-    expect(both.red).toBeGreaterThan(0);
+    expect(both.red).toBeLessThan(today.red);
     expect(both.veg).toBeGreaterThan(today.veg * 1.4);
   });
+});
+
+it("«Menos carne roja» is less, not none", () => {
+  // Four at the table eat it once or twice a week: down to about one, and with «Más verdura» too it still shows up.
+  const family = at({ kids: 2 }, "normal");
+  const now = live(family).red;
+  const less = live({ ...family, lessRedMeat: true }).red;
+  expect(less).toBeLessThan(now * 0.75);
+  expect(less).toBeGreaterThan(0.6);
+  expect(live({ ...family, lessRedMeat: true, moreVeg: true }).red).toBeGreaterThan(0.3);
+  // With more meals there's more to take out: half of it.
+  const both = at({ meals: ["almuerzo", "cena"], days: 7 }, "normal");
+  expect(live({ ...both, lessRedMeat: true }).red).toBeLessThan(live(both).red * 0.55);
 });
 
 it("fitting the week to a tight budget doesn't undo it", () => {
@@ -172,7 +181,7 @@ describe("what the screens say", () => {
     expect(preferencePhrases(week(rich, rich, poor), {})).toEqual([]);
     expect(preferencePhrases(week(rich, rich, poor), { moreVeg: true })).toEqual(["2 con bastante verdura"]);
     expect(preferencePhrases(week(rich, rich, poor), { moreVeg: true, lessRedMeat: true })).toEqual(["2 con bastante verdura", "1 con carne roja"]);
-    expect(preferencePhrases(week(rich), { lessRedMeat: true })).toEqual(["sin carne roja"]);
+    expect(preferencePhrases(week(rich), { lessRedMeat: true })).toEqual(["ningún plato de carne roja"]);
     expect(preferencePhrases(week(poor), { moreVeg: true })).toEqual(["ninguna comida con bastante verdura"]);
   });
 

@@ -321,9 +321,12 @@ const MEATLESS_RED = 0.6;
 /** What going over the cost target weighs, and with «Más verdura»: the veg shouldn't come with the dearest dishes. */
 const OVER_TARGET = 4;
 const OVER_TARGET_VEG = 10;
-/** «Menos carne roja»: points lost by the week's first red meat dish, and what each one already in it adds. */
-const RED_MEAT = 2;
+/**
+ * «Menos carne roja»: points lost by a red meat dish for each one already in the week. «Menos» isn't «nada»: the first
+ * one loses none, and with «Más verdura» too it only answers for this share of what that takes off.
+ */
 const RED_MEAT_AGAIN = 8;
+const FIRST_RED = 0.8;
 /** «Lo más barato posible» is about price: there the two weigh this much. */
 const CHEAPEST_PREFERENCES = 0.3;
 /** How hard the two pull on a whole week: the first of these that gives a good one (`generatePlan`). */
@@ -344,16 +347,18 @@ export function withoutPreferences(profile: Profile): Profile {
 /** How much a dish goes against «Más verdura» and «Menos carne roja», in score() points (0 with neither on). `others`: the week's other dishes. */
 function againstPreferences(recipe: Recipe, others: Recipe[], profile: Profile, catalog: Catalog): number {
   let points = 0;
+  const reds = others.filter(isRedMeat).length;
+  const first = profile.lessRedMeat && isRedMeat(recipe) && !reds ? FIRST_RED : 1;
   if (profile.moreVeg) {
-    points += LITTLE_VEG * (1 - Math.min(vegGrams(recipe, catalog.ingredients), ENOUGH_VEG_G) / ENOUGH_VEG_G);
+    points += first * LITTLE_VEG * (1 - Math.min(vegGrams(recipe, catalog.ingredients), ENOUGH_VEG_G) / ENOUGH_VEG_G);
     const meaty = (r: Recipe) => MEAT.has(r.protein) && !(profile.lessRedMeat && isRedMeat(r));
     if (profile.diet === "omnivoro" && !meaty(recipe)) {
       const cooked = profile.days * profile.meals.length - (profile.leftovers && profile.meals.length === 2 ? profile.days - 1 : 0);
       const over = others.filter((r) => !meaty(r)).length + 1 - cooked * MEATLESS_SHARE;
-      if (over > 0) points += MEATLESS * Math.min(over, 2) * (isRedMeat(recipe) ? MEATLESS_RED : 1);
+      if (over > 0) points += MEATLESS * Math.min(over, 2) * (isRedMeat(recipe) ? MEATLESS_RED * first : 1);
     }
   }
-  if (profile.lessRedMeat && isRedMeat(recipe)) points += RED_MEAT + RED_MEAT_AGAIN * others.filter(isRedMeat).length;
+  if (profile.lessRedMeat && isRedMeat(recipe)) points += RED_MEAT_AGAIN * reds;
   return profile.cheapest ? points * CHEAPEST_PREFERENCES : points;
 }
 

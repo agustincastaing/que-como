@@ -204,7 +204,7 @@ export function ExtrasRow({ extras, short, onPress }: { extras: Extra[]; short: 
   const c = useColors();
   const n = extras.length;
   const title = n ? `Otras cosas · ${n}` : "Sumar otras cosas";
-  const detail = n ? `${extrasPhrase(extras)}. ${n === 1 ? "No entra en el total ni va" : "No entran en el total ni van"} al carrito de ${short}.` : "Yerba, lavandina, lo que no sale de las recetas";
+  const detail = n ? `${extrasPhrase(extras)}. ${n === 1 ? "No entra en el total ni va" : "No entran en el total ni van"} al carrito de ${short}.` : `Yerba, sal, lavandina: lo que no sale de las recetas. No va al carrito de ${short}.`;
   return (
     <Tappable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} accessibilityHint="Abre la lista para sumar" onPress={onPress} style={s.link}>
       <View style={s.fill}>

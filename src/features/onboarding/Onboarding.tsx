@@ -336,8 +336,11 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
       // would scroll it, and with eight stores the reason under it sat behind the button.
       const noStore = step.id === "super" && !draft.storeTouched;
       // Nothing to focus there: what's missing is over the stores.
-      if (noStore) scrollRef.current?.scrollTo({ y: 0, animated: true });
-      else reveal();
+      if (noStore) {
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+        // iOS reads neither the alert nor the live region, and no field takes the focus: it's said.
+        AccessibilityInfo.announceForAccessibility(validation);
+      } else reveal();
       if (!editing) track("Onboarding Blocked", { step: step.id, reason: noStore ? "no_store" : "invalid" });
       return;
     }

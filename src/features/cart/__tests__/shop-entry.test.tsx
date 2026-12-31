@@ -142,7 +142,7 @@ describe("«Sumar otras cosas»", () => {
   }
 
   it("is always there, leads to the field, and says what was added and that it isn't in the total", async () => {
-    expect(row().props.accessibilityLabel).toBe("Sumar otras cosas. Yerba, lavandina, lo que no sale de las recetas");
+    expect(row().props.accessibilityLabel).toBe("Sumar otras cosas. Yerba, sal, lavandina: lo que no sale de las recetas. No va al carrito de Coto.");
     await open();
     expect(mockPush.mock.calls).toEqual([["/lista?sumar=1"]]);
     await act(async () => setState((st) => ({ tweaks: { ...st.tweaks, extras: [extra("Yerba"), extra("Lavandina", true), extra("Pan")] } })));
