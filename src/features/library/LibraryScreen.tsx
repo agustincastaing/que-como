@@ -1,8 +1,8 @@
 // Recetas: every dish of the catalog in two columns, photo first, with a search that stays in reach. The ones the
 // planner can't propose to this household go last, with the photo turned down and the reason in words.
 
-import { Link, useIsFocused } from "expo-router";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useIsFocused, useScrollToTop } from "expo-router";
+import { useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, FlatList, Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DishPhoto, Doodle, Screen, T, Tappable, TextField } from "@/components/ui";
@@ -12,6 +12,7 @@ import { useAppState } from "@/lib/app-state";
 import { recipes } from "@/lib/catalog";
 import { plural } from "@/lib/derive";
 import { formatMinutes } from "@/lib/format";
+import { MAX_TEXT_SCALE } from "@/components/ui/Text";
 import { makeStyles, radius, useColors } from "@/theme";
 import { type Card, libraryCards, searchCards } from "./library";
 
@@ -81,11 +82,14 @@ export function LibraryScreen() {
   const list = useRef<FlatList<Row>>(null);
   const [titleH, setTitleH] = useState(0);
   const pinnedAt = Math.max(0, titleH - insets.top);
+  // Tapping the open tab goes back up. The native tab bar does it by itself only when it finds the list, and here it doesn't.
+  const toTop = useRef<{ scrollToTop: () => void }>(null);
+  useImperativeHandle(toTop, () => ({ scrollToTop: () => list.current?.scrollToOffset({ offset: Platform.OS === "ios" ? -insets.top : 0, animated: true }) }), [insets.top]);
+  useScrollToTop(toTop);
   const pinSearch = (animated: boolean) => list.current?.scrollToOffset({ offset: pinnedAt, animated });
 
   return (
     <Screen static noTopInset>
-      {/* First child all the way down: tapping the open tab again scrolls the first scroll view it finds there. */}
       <FlatList
         ref={list}
         data={rows}
@@ -122,6 +126,8 @@ export function LibraryScreen() {
                       placeholder="Buscá un plato o ingrediente"
                       placeholderTextColor={c.inkMuted}
                       accessibilityLabel="Buscar un plato o ingrediente"
+                      // Scrolling the results closes the keyboard: the way to clear the search stays.
+                      clearButtonMode="always"
                     />
                   </View>
                 </View>
@@ -174,10 +180,13 @@ export function LibraryScreen() {
 }
 
 const STICKY = [1];
+/** Android before 10 has no blend modes: the layer that takes the colour out would cover the photo. */
+const CAN_BLEND = Platform.OS !== "android" || Number(Platform.Version) >= 29;
 
 function DishCard({ card: { recipe, out }, wide, source }: { card: Card; wide: boolean; source: "library" | "search" }) {
   const s = useStyles();
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   const meta = out?.text ?? formatMinutes(recipe.timeMinutes);
   return (
     <Link href={`/receta/${recipe.id}?desde=${source}`} asChild>
@@ -191,14 +200,15 @@ function DishCard({ card: { recipe, out }, wide, source }: { card: Card; wide: b
       >
         <Link.AppleZoom>
           <View style={out && s.dim}>
-            <DishPhoto recipe={recipe} decorative fast style={wide ? s.photoWide : s.photo} />
+            <DishPhoto recipe={recipe} decorative fast transition={0} style={wide ? s.photoWide : s.photo} />
+            {out && CAN_BLEND && <View pointerEvents="none" style={s.gray} />}
           </View>
         </Link.AppleZoom>
         <T v="title" tone={out ? "muted" : "ink"} style={s.name}>
           {recipe.name}
         </T>
         <View style={s.meta}>
-          {out?.kind === "allergy" && <Info size={14} color={c.inkMuted} />}
+          {out?.kind === "allergy" && <Info size={Math.round(14 * Math.min(fontScale, MAX_TEXT_SCALE))} color={c.inkMuted} />}
           <T v="meta" tone="muted" style={s.metaText}>
             {meta}
           </T>
@@ -217,8 +227,9 @@ const useStyles = makeStyles((c) => ({
   card: { flex: 1, minWidth: 0 },
   photo: { width: "100%", aspectRatio: 1, borderRadius: radius.md },
   photoWide: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md },
-  // Only the photo: the name and the reason stay at full contrast.
-  dim: { opacity: 0.4 },
+  // Only the photo: the name and the reason stay at full contrast. In grey as well as lighter: on the dark ground, lighter alone still reads as a dish on the table.
+  dim: { opacity: 0.5, isolation: "isolate", borderRadius: radius.md, overflow: "hidden" },
+  gray: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.shadow, mixBlendMode: "saturation" },
   name: { marginTop: 8 },
   meta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { flexShrink: 1 },

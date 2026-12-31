@@ -19,7 +19,7 @@ jest.mock("@/components/ui/Toaster", () => ({ Toaster: () => null }));
 jest.mock("@/components/ui/haptics", () => ({ tapHaptic: jest.fn(), softHaptic: jest.fn(), landHaptic: jest.fn(), notifyHaptic: jest.fn() }));
 jest.mock("expo-router", () => {
   const passthrough = ({ children }: { children: unknown }) => children;
-  return { useSegments: () => ["(tabs)", "recetas"], useIsFocused: () => true, Link: Object.assign(passthrough, { AppleZoom: passthrough }) };
+  return { useSegments: () => ["(tabs)", "recetas"], useIsFocused: () => true, useScrollToTop: () => {}, Link: Object.assign(passthrough, { AppleZoom: passthrough }) };
 });
 const mockTrack = jest.fn();
 jest.mock("@/lib/analytics", () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
@@ -50,7 +50,7 @@ it("a dish with TACC says so, dimmed, in words and aloud; one that fits is a pla
   await search("fideos con tuco");
   expect(labels()).toEqual(["Fideos con tuco. Tiene TACC. No te lo proponemos"]);
   expect(texts()).toEqual(expect.arrayContaining(["No te los proponemos", "Tiene TACC"]));
-  expect(all((p) => (StyleSheet.flatten(p.style as object | undefined) as { opacity?: number } | undefined)?.opacity === 0.4)).toHaveLength(1);
+  expect(all((p) => (StyleSheet.flatten(p.style as object | undefined) as { opacity?: number } | undefined)?.opacity === 0.5)).toHaveLength(1);
   await search("humita");
   expect(labels()).toEqual(["Humita en olla, 35 min"]);
   expect(texts()).not.toContain("No te los proponemos");
