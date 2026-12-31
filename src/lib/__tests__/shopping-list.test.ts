@@ -3,6 +3,7 @@
 import { decodeStoredState, storedForm } from "../app-state-schema";
 import { type CartTweaks, tweaksForNewWeek } from "../app-state";
 import { todayIso } from "../calendar";
+import { tweakAtHome } from "../cart-tweaks";
 import { catalog, ingredientsById } from "../catalog";
 import { generatePlan, replaceMeal, replan } from "../planner";
 import { amountLabel, avoidPhrase, shoppingAisles, type ShoppingLine, shoppingLines, taccNote, tweakPicked } from "../shopping-list";
@@ -123,10 +124,13 @@ it("a new week starts with nothing ticked", () => {
   expect(tweaksForNewWeek(tickAll(clean, plan), { start: nextStart, finished: plan })).not.toHaveProperty("picked");
 });
 
-it("leaves over what the pack ticked had, not what the store's product has", () => {
-  const p = week("fideos-con-pesto");
-  const roll = (t: CartTweaks) => tweaksForNewWeek({ ...t, shoppedFor: p.id }, { start: nextStart, finished: p, bought: new Map([["fideos-spaghetti", 1000]]) }).pantry["fideos-spaghetti"]?.qty ?? 0;
-  expect(roll(clean) - roll(tick(clean, p, "fideos-spaghetti"))).toBe(500);
+it("ticks never count what's at home twice: an amount noted in Compras after buying leaves nothing over", () => {
+  const p = week("tarta-de-atun");
+  const bought = { ...tick(clean, p, "atun-lata"), shoppedFor: p.id };
+  const roll = (t: CartTweaks) => tweaksForNewWeek(t, { start: nextStart, finished: p }).pantry["atun-lata"];
+  expect(roll(bought)).toEqual(roll({ ...clean, shoppedFor: p.id }));
+  const noted = tweakAtHome(bought, "atun-lata", 170, new Date(2026, 10, 3, 12), "2026-11-03");
+  expect(roll(noted)).toEqual(roll(tweakAtHome({ ...clean, shoppedFor: p.id }, "atun-lata", 170, new Date(2026, 10, 3, 12), "2026-11-03")));
 });
 
 describe("saved on the phone", () => {
