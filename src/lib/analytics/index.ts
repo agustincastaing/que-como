@@ -33,7 +33,7 @@ export {
   useAnalyticsSending,
 } from "./client";
 export { EVENT_NAMES, profileSummary, profileUserProps } from "./events";
-export type { EventName, EventProps, FollowUpAnswer, PmfAnswer, ProfileSummary } from "./events";
+export type { EventName, EventProps, FollowUpAnswer, PmfAnswer, ProfileSummary, StoreSiteStep } from "./events";
 
 type Args<E extends EventName> = EventProps[E] extends NoProps ? [props?: NoProps] : [props: EventProps[E]];
 

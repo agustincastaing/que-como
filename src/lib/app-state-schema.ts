@@ -43,6 +43,7 @@ import { todayIso } from "./calendar";
 import { isDateString, isIsoDay, isRecord } from "./guards";
 import { legacyHaveAtHome, type Pantry, type PantryItem } from "./pantry";
 import { sanitizeCapUsage, sanitizeWallet } from "./promos/wallet";
+import type { Picked } from "./shopping-list";
 import type { Allergen, Diet, MealType, Plan, PlannedMeal, Profile, Protein, StoreId, TimePreference } from "./types";
 
 /** Version written by this bundle. Bump it together with a new entry in MIGRATIONS. */
@@ -309,6 +310,13 @@ function sanitizePantry(raw: unknown): Pantry {
   return out;
 }
 
+/** The ticks of a week bought in person: without its date nothing says whose they are. */
+function sanitizePicked(raw: unknown): Picked | undefined {
+  if (!isRecord(raw) || !isIsoDay(raw.week) || !isRecord(raw.items)) return undefined;
+  const items = Object.fromEntries(Object.entries(raw.items).filter((e): e is [string, number] => ingredientsById.has(e[0]) && isPositive(e[1])));
+  return { week: raw.week, items };
+}
+
 function sanitizeTweaks(raw: unknown): CartTweaks {
   const r = isRecord(raw) ? raw : {};
   const pantry = sanitizePantry(r.pantry);
@@ -326,7 +334,8 @@ function sanitizeTweaks(raw: unknown): CartTweaks {
   const shoppedFor = typeof r.shoppedFor === "string" && r.shoppedFor ? r.shoppedFor : undefined;
   // Ingredients of that week that never reached the cart; meaningless without it.
   const notBought = shoppedFor && Array.isArray(r.notBought) ? [...new Set(r.notBought.filter((id): id is string => typeof id === "string" && ingredientsById.has(id)))] : [];
-  return { pantry, productChoice, qtyOverride, ...(shoppedFor ? { shoppedFor } : {}), ...(notBought.length ? { notBought } : {}) };
+  const picked = sanitizePicked(r.picked);
+  return { pantry, productChoice, qtyOverride, ...(shoppedFor ? { shoppedFor } : {}), ...(notBought.length ? { notBought } : {}), ...(picked ? { picked } : {}) };
 }
 
 // ---------------------------------------------------------------------------

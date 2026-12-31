@@ -26,6 +26,7 @@ export { default as Fish } from "lucide-react-native/icons/fish";
 export { default as Flag } from "lucide-react-native/icons/flag";
 export { default as Ham } from "lucide-react-native/icons/ham";
 export { default as Info } from "lucide-react-native/icons/info";
+export { default as ListChecks } from "lucide-react-native/icons/list-checks";
 export { default as LockKeyhole } from "lucide-react-native/icons/lock-keyhole";
 export { default as Milk } from "lucide-react-native/icons/milk";
 export { default as Minus } from "lucide-react-native/icons/minus";

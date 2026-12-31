@@ -10,13 +10,14 @@
 
 import * as Linking from "expo-linking";
 import { ChevronLeft, CircleCheck, LockKeyhole, RotateCw, TriangleAlert, X } from "@/components/ui/icons";
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Platform, ScrollView, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewNavigation, WebViewOpenWindowEvent } from "react-native-webview/lib/WebViewTypes";
 import { useBottomInset, Button, IconButton, notifyHaptic, T } from "@/components/ui";
+import { type StoreSiteStep, track } from "@/lib/analytics";
 import { markSentToStore } from "@/lib/analytics/props";
 import { cotoPrivate } from "@/lib/coto-session";
 import { sentAmounts, setSent } from "@/lib/handoff-followup";
@@ -142,6 +143,16 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   })();
 
   useEffect(() => () => clearTimeout(watchdog.current), []);
+  // Where a visit stops, each step as it happens: a phone that kills the app with the site open still says how far it got.
+  const [openedAt] = useState(() => Date.now());
+  const told = useRef(new Set<StoreSiteStep>());
+  const tell = (step: StoreSiteStep) => {
+    if (told.current.has(step)) return;
+    told.current.add(step);
+    track("Store Site Step", { store: site.id, step, seconds: Math.round((Date.now() - openedAt) / 1000) });
+  };
+  const tellOpened = useEffectEvent(() => tell("opened"));
+  useEffect(() => tellOpened(), []);
   // An OTA reload would restart the app over a half-loaded cart (and its "already loaded" guard): not while this is open.
   useEffect(() => holdMidTask("coto"), []);
   // A page whose load never reports its end (one the site cancels) doesn't keep the button off. One that hasn't begun to
@@ -168,6 +179,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   /** Stop listening to the current run and keep what it reported, so resuming never adds an item twice. */
   const interrupt = (reason: "login" | "interrupted", at?: number) => {
     clearTimeout(watchdog.current);
+    tell(reason === "login" ? "login_required" : "interrupted");
     const r = run.current;
     runId.current = newId();
     // A whole list loaded again («Cargar de nuevo») and cut short takes nothing away from what had gone in.
@@ -183,6 +195,11 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     watchdog.current = setTimeout(() => interrupt("interrupted"), 45_000);
   };
 
+  const pageFailed = () => {
+    setLoadFailed(true);
+    tell("page_failed");
+  };
+
   const probe = () => site.probe && web.current?.injectJavaScript(site.probe(probeId.current));
 
   const start = (base = from < total ? from : 0) => {
@@ -196,6 +213,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     runId.current = newId();
     run.current = { base, done: 0, added: 0, failed: [] };
     setPhase({ kind: "running", done: 0 });
+    tell("load_tapped");
     armWatchdog();
     web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentBefore(sentAmounts(site.id), items, base)));
   };
@@ -226,6 +244,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     setFrom(total);
     setExtra(others);
     setPhase({ kind: "done" });
+    tell(allAdded > 0 ? "loaded" : "nothing_added");
     if (allAdded > 0) {
       if (loaded) setSent(site.id, items.flatMap((i) => (loaded[i.skuId] ? [{ sku: i.skuId, name: i.name, qty: loaded[i.skuId] }] : [])));
       lastLoadedKey = listKey(site, items);
@@ -242,6 +261,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     const session = parseCartMessage(e.nativeEvent.data, probeId.current);
     if (session?.type === "session") {
       setLoggedIn(session.loggedIn);
+      if (session.loggedIn) tell("signed_in");
       return;
     }
     // Counts must fit the items this run injected; anything else (a page script posting with our run id) is dropped.
@@ -305,12 +325,14 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
   };
 
   // What went in, counting a run cut short by «Salir igual», and what was never tried.
-  const onClose = () =>
+  const onClose = () => {
+    tell("closed");
     report(
       running
         ? storeCartResult(items, Math.max(from, run.current.base + run.current.done), added + run.current.added, [...failed, ...run.current.failed])
         : storeCartResult(items, phase.kind === "done" ? total : from, added, failed),
     );
+  };
 
   const close = () => {
     if (!running) return onClose();
@@ -380,9 +402,9 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
             setProgress(e.nativeEvent.progress);
             if (e.nativeEvent.progress >= 1) setNav((n) => ({ ...n, loading: false }));
           }}
-          onError={() => setLoadFailed(true)}
+          onError={pageFailed}
           onHttpError={(e) => {
-            if (e.nativeEvent.statusCode >= 500 && site.isOwn(e.nativeEvent.url)) setLoadFailed(true);
+            if (e.nativeEvent.statusCode >= 500 && site.isOwn(e.nativeEvent.url)) pageFailed();
           }}
           renderError={() => (
             <View style={s.loadError}>
