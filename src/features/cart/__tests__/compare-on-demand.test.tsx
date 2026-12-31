@@ -94,7 +94,8 @@ async function advance(ms: number) {
 
 let root: ReturnType<typeof createRoot> | null = null;
 beforeEach(async () => {
-  jest.useFakeTimers();
+  // Noon in Argentina: an answer from an hour ago is after this morning's repricing (cart-client).
+  jest.useFakeTimers({ now: Date.UTC(2027, 0, 15, 15) });
   resetCartCache();
   clearCompareAsked();
   mockCalls.length = 0;

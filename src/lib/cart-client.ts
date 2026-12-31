@@ -14,6 +14,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useEffectEvent, useMemo, useSyncExternalStore } from "react";
 import { AppState as RNAppState } from "react-native";
+import { lastReprice } from "./calendar";
 import { type EventProps, track } from "./analytics";
 import { estimateLineCost, resolveCart, storeHealth, summarizeLines, type CartResponse, type ResolvedLine } from "./cart";
 import type { AppState } from "./app-state";
@@ -57,6 +58,8 @@ const CACHE_KEY = STORAGE_KEYS.carts;
  * is asked again (it keeps showing meanwhile, stale, also offline). Shelf prices move daily, not hourly.
  */
 export const FRESH_TTL = 8 * 3600_000;
+/** An answer still stands: younger than FRESH_TTL and fetched after the last overnight repricing. */
+export const isFreshAt = (at: number, now: number) => now - at < FRESH_TTL && at >= lastReprice(now);
 /** A failed answer (a rejected fetch, or lines the store failed on) stands for this long; then those lines are asked again. */
 export const ERROR_RETRY_MS = 30_000;
 const MAX_LINES = 300;
@@ -126,10 +129,10 @@ function remember(map: Map<string, CachedLine>, key: string, value: CachedLine, 
 }
 
 /**
- * False once a line needs asking again: a store failure after ERROR_RETRY_MS, an answer after FRESH_TTL
- * (shelf prices move; an app kept open for days must not show Monday's). It keeps showing meanwhile.
+ * False once a line needs asking again: a store failure after ERROR_RETRY_MS, an answer after FRESH_TTL or
+ * from before this morning's repricing (shelf prices move; an app kept open for days must not show Monday's). It keeps showing meanwhile.
  */
-const isCurrent = (c: CachedLine, now: number) => now - c.at < (c.line.status === "error" ? ERROR_RETRY_MS : FRESH_TTL);
+const isCurrent = (c: CachedLine, now: number) => (c.line.status === "error" ? now - c.at < ERROR_RETRY_MS : isFreshAt(c.at, now));
 
 /** Keep what the store answered for one requested line. A store error never replaces a real answer. */
 function ingestLine(ctx: string, l: CartRequestBody["lines"][number], line: ResolvedLine, at = Date.now()) {
@@ -164,7 +167,7 @@ function liveEntry(key: string, now = Date.now()): Entry | undefined {
   const e = entries.get(key);
   if (!e || e.status === "loading") return e;
   const failed = e.status === "error" || e.data.lines.some((l) => l.status === "error");
-  return now - e.at >= (failed ? ERROR_RETRY_MS : FRESH_TTL) ? undefined : e;
+  return (failed ? now - e.at < ERROR_RETRY_MS : isFreshAt(e.at, now)) ? e : undefined;
 }
 
 /**
@@ -237,7 +240,7 @@ async function loadSavedLines() {
       const ok = parseSavedLine(entry);
       if (!ok) continue;
       const { key, ctx, id, at, line } = ok;
-      if (Date.now() - at < FRESH_TTL && !lineCache.has(key)) lineCache.set(key, { line, at });
+      if (isFreshAt(at, Date.now()) && !lineCache.has(key)) lineCache.set(key, { line, at });
       const prev = lastByIng.get(ingKey(ctx, id));
       if (!prev || prev.at < at) {
         lastByIng.set(ingKey(ctx, id), { line, at });
