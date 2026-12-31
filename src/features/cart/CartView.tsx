@@ -396,7 +396,7 @@ function CartScreen({ app }: { app: AppState }) {
         onShare={share}
         onStores={() => {
           setStoresOpen(true);
-          track("Stores Compared", { stores_ok: cmp.compared, cheapest: cmp.cheapest, savings_vs_current: cmp.summary?.kind === "saving" ? cmp.summary.saving : null });
+          track("Stores Compared", { stores_ok: cmp.compared, stores_loading: cmp.loading, cheapest: cmp.cheapest, savings_vs_current: cmp.summary?.kind === "saving" ? cmp.summary.saving : null });
         }}
       />
       <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />

@@ -104,7 +104,7 @@ export function regenerateWeek(profile: Profile, before: Plan) {
   });
   serveWeek(plan.id);
   setState({ plan, tweaks });
-  track("Week Rebuilt");
+  track("Week Rebuilt", { recipes: cookedRecipeIds({ meals: plan.meals.filter((m) => m.day >= today) }) });
   clearHistory();
   showToast("Rearmamos tu semana.", { label: "Deshacer", onClick: undoTo(plan, { plan: before }, tweaksBefore, tweaks) });
 }
@@ -138,7 +138,7 @@ function startNextWeek(profile: Profile, mode: "new" | "repeat", build: (opts: P
   serveWeek(plan.id);
   setState({ plan, history, tweaks, profile: weekProfile });
   // A week planned ahead and planned again is still one week.
-  track("Next Week Planned", { mode, weeks_planned: replacing ? (analyticsFacts()?.weeksPlanned ?? 0) : countWeekPlanned() });
+  track("Next Week Planned", { mode, weeks_planned: replacing ? (analyticsFacts()?.weeksPlanned ?? 0) : countWeekPlanned(), recipes: cookedRecipeIds(plan) });
   // Only after a week that was lived: one planned today and followed by the next says nothing yet.
   if (current && !replacing && planDate(current, 0).getTime() < startOfToday().getTime()) wantReview(plan.id);
   clearHistory();

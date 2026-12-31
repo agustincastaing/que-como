@@ -59,6 +59,8 @@ export interface EventProps {
     estimated_total: number | null;
     budget_weekly: number | null;
     over_budget: boolean | null;
+    /** The dishes it proposes (catalog ids): with «Meal Swapped», how often each one is turned down. */
+    recipes: string[];
   };
   "Plan Generation Failed": { reason: "failed" | "slow" | "no_prices" };
   // Engagement
@@ -66,8 +68,8 @@ export interface EventProps {
   "Swap Undone": NoProps;
   "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" };
   "Recipe Restored": { recipe_id: string };
-  "Week Rebuilt": NoProps;
-  "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number };
+  "Week Rebuilt": { recipes: string[] };
+  "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number; recipes: string[] };
   "Recipe Viewed": { recipe_id: string; from_plan: boolean };
   "Cooking Mode Started": { recipe_id: string };
   "Recipe Cooked": { recipe_id: string; steps: number };
@@ -75,7 +77,7 @@ export interface EventProps {
   // Cart and handoff
   "Cart Viewed": { store: StoreId; lines: number; not_found: number; total: number; budget_weekly: number | null; over_budget: boolean | null; estimated: boolean; picked: number };
   "Store Switched": { from: StoreId; to: StoreId; source: "picker" | "promo" | "onboarding" };
-  "Stores Compared": { stores_ok: number; cheapest: StoreId | null; savings_vs_current: number | null };
+  "Stores Compared": { stores_ok: number; stores_loading: number; cheapest: StoreId | null; savings_vs_current: number | null };
   "Product Chosen": { ingredient_id: string; store: StoreId };
   "Item Marked At Home": { ingredient_id: string };
   "List Shared": { method: "share" | "copy" | "copy_missing"; store: StoreId };

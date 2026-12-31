@@ -76,9 +76,12 @@ export function useComparison(app: AppState, cart: CartView) {
   const cheapest = !summary || summary.kind === "pending" || summary.tied ? null : summary.kind === "cheapest" ? app.store : summary.id;
   const compared = summary && summary.kind !== "pending" ? priced.filter((p) => p.lines).length : 0;
 
+  /** Still asking when looked at: a comparison without answers yet isn't one that came back empty. */
+  const loading = rows.filter((r) => r.state.kind === "loading" || pending.includes(r.meta.id)).length;
+
   const compare = (id: StoreId) => askCompare(id);
   const retry = (id: StoreId) => rows.find((r) => r.meta.id === id)?.cart?.retry();
-  return { rows, summary, cheapest, compared, a, b, cartA, cartB, compare, retry };
+  return { rows, summary, cheapest, compared, loading, a, b, cartA, cartB, compare, retry };
 }
 
 /** After the JS thread has had a moment once `ready` turns true (launch, the first list), then stays true. */

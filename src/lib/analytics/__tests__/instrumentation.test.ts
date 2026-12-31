@@ -4,9 +4,9 @@
 
 import { newDraft } from "@/features/onboarding/draft";
 import { commitOnboarding, saveEditedStep } from "@/features/onboarding/commit";
-import { applySwap, planNextWeek, repeatWeek } from "@/features/plan/actions";
+import { applySwap, planNextWeek, regenerateWeek, repeatWeek } from "@/features/plan/actions";
 import { initAnalytics, resetAnalyticsForTests } from "@/lib/analytics/client";
-import { markSentToStore } from "@/lib/analytics/props";
+import { markSentToStore, planGeneratedProps } from "@/lib/analytics/props";
 import { getState, markShopped, resetAppStateForTests, setState } from "@/lib/app-state";
 import type { CartRequest } from "@/lib/cart";
 import { fetchCart, FETCH_FAILED_EVERY_MS, resetCartCache } from "@/lib/cart-client";
@@ -90,6 +90,16 @@ it("planNextWeek and repeatWeek → Next Week Planned with their mode", () => {
   planNextWeek(profile);
   repeatWeek(profile, getState().plan!);
   expect(events("Next Week Planned").map((p) => p.mode)).toEqual(["new", "repeat"]);
+});
+
+it("every week proposed says its dishes, so a swap can be read against them", () => {
+  setState({ profile, plan });
+  const cooked = (p: typeof plan) => [...new Set(p.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId))];
+  expect(planGeneratedProps(plan, profile, true, 0).recipes).toEqual(cooked(plan));
+  planNextWeek(profile);
+  expect(events("Next Week Planned")[0].recipes).toEqual(cooked(getState().plan!));
+  regenerateWeek(profile, getState().plan!);
+  expect(events("Week Rebuilt")[0].recipes).toEqual(cooked(getState().plan!));
 });
 
 it("Cart Sent To Store is first_for_plan only the first time for a week", () => {

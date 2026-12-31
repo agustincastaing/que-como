@@ -5,6 +5,7 @@ import { getState, markShopped } from "../app-state";
 import { estimateFor } from "../derive";
 import { planBudget } from "../planner";
 import type { Plan, Profile } from "../types";
+import { cookedRecipeIds } from "../weeks";
 import { analyticsFacts, noteCartSent } from "./client";
 import type { EventProps } from "./events";
 import { track } from "./index";
@@ -32,6 +33,7 @@ export function planGeneratedProps(plan: Plan, profile: Profile, withPrices: boo
     estimated_total: estimated,
     budget_weekly: budget,
     over_budget: overBudget(estimated, budget),
+    recipes: cookedRecipeIds(plan),
   };
 }
 
