@@ -186,7 +186,7 @@ describe("pitchLine and pitchRows", () => {
   const beans = { recipeId: idOf("legumbres"), fromLeftovers: false };
 
   it("with something that may be frozen, the freezer is part of it", () => {
-    expect(pitchLine([beans, beef], "Coto")).toBe("Cuándo comprar y si hay descuento en Coto, qué sacar del freezer, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
+    expect(pitchLine([beans, beef], "Coto").replace(/\u00a0/g, " ")).toBe("Cuándo comprar y si hay promo en Coto, qué descongelar, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
     expect(pitchRows([beef], "Coto").map((r) => r.text)).toEqual([
       "Cuándo comprar, y si hay descuento en Coto",
       "Qué sacar del freezer, la noche antes",
@@ -198,7 +198,7 @@ describe("pitchLine and pitchRows", () => {
   it("without it (or only as leftovers), no freezer promised", () => {
     const meals = [beans, { ...beef, fromLeftovers: true }];
     expect(pitchLine(meals, null)).toMatch(/^Cuándo comprar, qué cocinar/);
-    expect(pitchLine(meals, "Coto")).toBe("Cuándo comprar y si hay descuento en Coto, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
+    expect(pitchLine(meals, "Coto").replace(/\u00a0/g, " ")).toBe("Cuándo comprar y si hay promo en Coto, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
     expect(pitchRows(meals, "Coto").map((r) => r.kind)).toEqual(["buy", "cook", "plan"]);
   });
 });

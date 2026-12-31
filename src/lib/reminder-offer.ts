@@ -34,10 +34,13 @@ export function canOfferReminders({ enabled, chosen, permission, answered }: Off
 
 type PitchMeal = Pick<PlannedMeal, "recipeId" | "fromLeftovers">;
 
+/** Never split across two lines. */
+const ONE_A_DAY = "un aviso por día".replace(/ /g, "\u00a0");
+
 /** The card's one sentence: only what this week can really get. `promosAt`: the store, for who told us what they pay with. */
 export function pitchLine(meals: readonly PitchMeal[], promosAt: string | null): string {
-  const freezer = thaws(meals) ? "qué sacar del freezer, " : "";
-  return `Cuándo comprar${promosAt ? ` y si hay descuento en ${promosAt}` : ""}, ${freezer}qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.`;
+  const freezer = thaws(meals) ? "qué descongelar, " : "";
+  return `Cuándo comprar${promosAt ? ` y si hay promo en ${promosAt}` : ""}, ${freezer}qué cocinar y cuándo armar la que viene. Como mucho ${ONE_A_DAY}.`;
 }
 
 /** The same, row by row, for the sheet after the handoff. */

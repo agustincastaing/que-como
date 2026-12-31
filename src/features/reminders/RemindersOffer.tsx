@@ -107,23 +107,27 @@ export function useRemindersCard(visible: boolean) {
   const answers = useOfferAnswers(softLayout, true, surface);
   useOfferShown(visible && focused && answers.offer, surface);
   // Answering hides the offer at once: the card stays while the OS asks.
-  const card = visible && (answers.offer || answers.busy) ? <RemindersCard busy={answers.busy} onAccept={answers.accept} onDismiss={answers.dismiss} /> : null;
+  const card = visible && (answers.offer || answers.busy) ? <RemindersCard top={top} busy={answers.busy} onAccept={answers.accept} onDismiss={answers.dismiss} /> : null;
   return { top, card };
 }
 
-/** Not a modal: the pitch in one sentence and its two answers. */
-export function RemindersCard({ busy, onAccept, onDismiss }: { busy: boolean; onAccept: () => void; onDismiss: () => void }) {
+/** Not a modal: the pitch in one sentence and its two answers. Quiet buttons: the dish is what the screen is about. */
+export function RemindersCard({ top, busy, onAccept, onDismiss }: { top: boolean; busy: boolean; onAccept: () => void; onDismiss: () => void }) {
   const s = useStyles();
+  const c = useColors();
   const app = useAppState();
   return (
-    <View style={s.card}>
+    <View style={[s.card, top && s.cardTop]}>
       <T v="title" accessibilityRole="header">
         {OFFER_TITLE}
       </T>
       <T v="bodySm" tone="muted" style={s.body}>
         {pitchLine(app?.plan?.meals ?? [], promosAt(app))}
       </T>
-      <OfferButtons busy={busy} onAccept={onAccept} onDismiss={onDismiss} />
+      <View style={s.answers}>
+        <Button variant="secondary" haptic label="Activar avisos" icon={<Bell size={18} color={c.ink} />} loading={busy} onPress={onAccept} accessibilityHint="Te pide permiso para mandarte notificaciones." />
+        <Button variant="quiet" label="Ahora no" disabled={busy} onPress={onDismiss} />
+      </View>
     </View>
   );
 }
@@ -134,6 +138,9 @@ const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   gap8: { gap: 8 },
   center: { alignSelf: "center" },
-  card: { marginTop: 24, padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line },
-  body: { marginTop: 4, marginBottom: 16 },
+  // In the list the day above leaves its own space, and the next one brings 22.
+  card: { marginTop: 8, padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line },
+  cardTop: { marginTop: 24 },
+  body: { marginTop: 4, marginBottom: 12 },
+  answers: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
 }));
