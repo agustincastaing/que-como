@@ -96,6 +96,7 @@ export async function enableReminders(): Promise<ReminderPermission> {
   if (!isNative) return "denied";
   const perm = await ensureReminderPermission();
   if (perm !== "granted") return perm;
+  await enqueue(async () => writeLog((await readLog()) ?? []));
   writePref(true);
   return "granted";
 }
@@ -111,7 +112,7 @@ export async function disableReminders({ keepAsked = true }: { keepAsked?: boole
     await Notifications.cancelAllScheduledNotificationsAsync().catch(warnInDev("no pudimos cancelar los avisos"));
     const spec = keepAsked ? asked.get() : null;
     // What already went out today still counts if they're turned back on.
-    await writeLog(nextLog(await readLog(), []));
+    await writeLog(nextLog((await readLog()) ?? [], []));
     if (spec && spec.date.getTime() > Date.now() + 60_000) await scheduleAsked(spec);
   });
 }
@@ -122,7 +123,7 @@ async function scheduleAsked(spec: ReminderSpec) {
   await Notifications.cancelScheduledNotificationAsync(ASKED_ID).catch(warnInDev("no pudimos cancelar el aviso de la promo"));
   await submit(ASKED_ID, spec).catch(warnInDev("no pudimos programar el aviso de la promo"));
   // Noted, so turning the rest on that day doesn't add a second one.
-  await writeLog(nextLog(await readLog(), [spec]));
+  await writeLog(nextLog((await readLog()) ?? [], [spec]));
 }
 
 const ASKED_ID = "promo-pedido";
@@ -136,8 +137,10 @@ const submit = (identifier: string, r: ReminderSpec) =>
 // ---------------------------------------------------------------------------
 // What was scheduled (reminder-schedule.ts › the log). Read and written inside the queue only.
 
-async function readLog(): Promise<LogEntry[]> {
-  return parseLog(await AsyncStorage.getItem(STORAGE_KEYS.remindersLog).catch(() => null));
+/** Null: turned on by a version that kept no log. */
+async function readLog(): Promise<LogEntry[] | null> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.remindersLog).catch(() => null);
+  return raw === null ? null : parseLog(raw);
 }
 
 async function writeLog(log: LogEntry[]) {
@@ -233,7 +236,8 @@ function currentBuy(state: BuyState | null, log: readonly LogEntry[], plan: Plan
 export async function reschedule(input: Pick<ScheduleInput, "plan" | "tail" | "shopped">) {
   await ensureChannel();
   const now = new Date();
-  const log = await readLog();
+  // Without a log, an older version may have sent today's already: today counts as taken.
+  const log = (await readLog()) ?? [{ kind: "pedido" as const, at: now.getTime(), week: "" }];
   const chosen = chooseReminders({ ...input, buy: currentBuy(buying.get(), log, input.plan), asked: asked.get(), log }, now);
   const wanted = new Map(chosen.map((r) => [reminderId(r), r]));
   const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch((e: unknown) => {

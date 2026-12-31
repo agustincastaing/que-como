@@ -32,6 +32,7 @@ const buy: BuyDay = { days: [addDays(isoDay(new Date()), 2)], title: "Hoy convie
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  await AsyncStorage.setItem(STORAGE_KEYS.remindersLog, "[]");
   mockScheduled.clear();
   resetReminderSources();
   Object.assign(mockCalls, { getAll: 0, cancelAll: 0, cancel: 0, schedule: 0 });
@@ -49,6 +50,23 @@ it("what an older version left scheduled goes", async () => {
   mockScheduled.set("qc-vieja", { identifier: "qc-vieja", content: { title: "Hoy: Milanesas", data: { kind: "" } }, trigger: { date: start } });
   await run();
   expect(mockScheduled.has("qc-vieja")).toBe(false);
+});
+
+it("turned on by an older version, which may have sent today's already: nothing more today", async () => {
+  const today = generatePlan(profile, catalog, { seed: 1, startDate: new Date() });
+  jest.useFakeTimers({ now: new Date(new Date().setHours(9, 0, 0, 0)), doNotFake: ["nextTick", "setImmediate"] });
+  try {
+    await AsyncStorage.removeItem(STORAGE_KEYS.remindersLog);
+    setBuyDay({ status: "ready", buy: { ...buy, days: [isoDay(new Date())] } });
+    await run(today);
+    const onToday = () => [...mockScheduled.values()].filter((r) => isoDay(r.trigger.date) === isoDay(new Date()));
+    expect(onToday()).toEqual([]);
+    await AsyncStorage.setItem(STORAGE_KEYS.remindersLog, "[]");
+    await run(today);
+    expect(onToday()).toHaveLength(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it("a cold start without a cart keeps the best day scheduled, unless what it was worked out for changed", async () => {
