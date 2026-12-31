@@ -107,8 +107,10 @@ export const STEPS: StepDef[] = [
     // With cards picked, the step itself says what the promos ask for (SuperStep).
     helper: (d) => (hasPicks(d.wallet) ? "" : "Usamos sus precios y productos."),
     validate: (d, facts) =>
-      d.postalCode && !/^\d{4}$/.test(d.postalCode)
-        ? "Son 4 números, ej.: 1414."
+      !d.storeTouched
+        ? "Elegí dónde comprás."
+        : d.postalCode && !/^\d{4}$/.test(d.postalCode)
+          ? "Son 4 números, ej.: 1414."
         : // Its prices and stock are per branch, and it sells online only in some cities.
           d.store === "laanonima" && !d.postalCode
           ? "La Anónima tiene precios por sucursal: poné tu código postal."

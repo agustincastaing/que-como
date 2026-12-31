@@ -26,6 +26,8 @@ export interface ProfileSummary {
   days: number;
   meals: "almuerzo" | "cena" | "ambas";
   cooking_time: Profile["time"];
+  /** Cooks dinner for the next day's lunch too (only with both meals). */
+  leftovers: boolean;
 }
 
 export type OnboardingStepAnswer = Partial<ProfileSummary> & { issuers_count?: number; disliked_count?: number };
@@ -184,6 +186,7 @@ export function profileSummary(p: Profile): ProfileSummary {
     days: p.days,
     meals: p.meals.length > 1 ? "ambas" : (p.meals[0] ?? "cena"),
     cooking_time: p.time,
+    leftovers: p.leftovers,
   };
 }
 

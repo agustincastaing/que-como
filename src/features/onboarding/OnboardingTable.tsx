@@ -136,6 +136,7 @@ function useMiddle(step: StepId, draft: Draft, preview: WeekPreview | null, r: n
     case "pago":
       return { key: "cards", node: <Cards picks={draft.wallet} /> };
     case "super": {
+      if (!draft.storeTouched) return { key: "trolley", node: <Doodle name="changuito" size={Math.round(r * 0.66)} /> };
       const store = storeMeta(draft.store);
       const logo = PROMO_LOGOS[store.id];
       return {

@@ -40,11 +40,11 @@ Cada evento responde una de estas cinco preguntas:
 
 ## Super propiedades
 
-Van en todos los eventos: `platform`, `os_version`, `app_version`, `build_number`, `channel` (el canal de expo-updates, o «development»), `runtime_version`, `update_id` (8 caracteres, o «embedded»), `days_since_first_open`, `onboarded`, `current_store` (el súper en uso; el `store` de un evento es el súper del que habla), `household_size` (adultos + chicos, con onboarding hecho) y `weeks_planned` (semanas armadas en este teléfono, con un contador propio: el historial solo guarda 8).
+Van en todos los eventos: `platform`, `os_version`, `app_version`, `build_number`, `channel` (el canal de expo-updates, o «development»), `runtime_version`, `update_id` (8 caracteres, o «embedded»), `days_since_first_open`, `onboarded`, `current_store` (el súper en uso, con onboarding hecho; el `store` de un evento es el súper del que habla), `household_size` (adultos + chicos, con onboarding hecho) y `weeks_planned` (semanas armadas en este teléfono, con un contador propio: el historial solo guarda 8).
 
 Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), `distinct_id` (el id anónimo; sin `$device_id`, porque nunca identificamos a nadie y así eventos y perfil se unen por el mismo id), `$os`, `$app_version_string`. Sin ubicación: se manda `ip=0`. Cuando exista el token, revisá en *Live View* que un evento y su perfil tengan el mismo `distinct_id`.
 
-**Perfil de usuario** (`/engage`): `first_seen` (una sola vez), `adults`, `kids`, `diet`, `allergens_count`, `budget_weekly`, `store`, `days`, `meals` (almuerzo, cena o ambas), `cooking_time`, `reminders_enabled`, `wallet_issuers_count`, `weeks_planned` y `last_cart_sent_at`. Se actualiza al terminar o editar el onboarding y cuando cambian.
+**Perfil de usuario** (`/engage`): `first_seen` (una sola vez), `adults`, `kids`, `diet`, `allergens_count`, `budget_weekly`, `store`, `days`, `meals` (almuerzo, cena o ambas), `cooking_time`, `leftovers` (cocinan de más para el almuerzo siguiente), `reminders_enabled`, `wallet_issuers_count`, `weeks_planned` y `last_cart_sent_at`. Se actualiza al terminar o editar el onboarding y cuando cambian.
 
 ## Eventos
 
@@ -64,7 +64,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Onboarding Step Viewed` | Se muestra cada paso (primera vez, no al editar desde Vos) | `step`, `index`, `total` | `onboarding/Onboarding.tsx` |
 | `Onboarding Step Completed` | «Continuar» (o «Saltear») avanza | `step`, `index`, `skipped`, `duration_ms`, y la respuesta del paso sin datos personales (adults/kids, days/meals, budget_weekly, allergens_count, diet, disliked_count, issuers_count, store) | `onboarding/Onboarding.tsx` |
 | `Onboarding Step Back` | Vuelven un paso | `step`, `index` | `onboarding/Onboarding.tsx` |
-| `Onboarding Blocked` | Aparece el motivo que apaga «Continuar», o una validación lo rechaza | `step`, `reason` (no_meal, no_recipes, invalid) | `onboarding/Onboarding.tsx` |
+| `Onboarding Blocked` | Aparece el motivo que apaga «Continuar», o una validación lo rechaza | `step`, `reason` (no_meal, no_recipes, no_store: no eligieron súper, invalid) | `onboarding/Onboarding.tsx` |
 | `Onboarding Completed` | `commitOnboarding` | `duration_s`, `is_first`, y el resumen del perfil (las mismas claves que el perfil de usuario, más `household_size`) | `onboarding/commit.ts` |
 | `Onboarding Step Edited` | `saveEditedStep` desde Vos | `step`, `week_rebuilt`; si rearmó la semana, también `plan_id` y `recipes` (los platos que quedaron) | `onboarding/commit.ts` |
 | `Plan Generated` | La semana se guarda (`goToPlan`) | `is_first_plan`, `with_prices`, `duration_ms`, `meals_count`, `days`, `estimated_total`, `budget_weekly`, `over_budget`, `recipes` (los platos que propone, por id), `plan_id` | `plan/Generating.tsx` |

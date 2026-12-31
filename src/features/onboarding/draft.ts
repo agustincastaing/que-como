@@ -25,6 +25,8 @@ export interface Draft extends Profile {
   seed: number;
   /** False until the person moves the slider or picks a preset: the default follows the household. */
   budgetTouched: boolean;
+  /** False until the person picks a store: `store` holds a default the types need, never shown as their answer. */
+  storeTouched: boolean;
   /** "No quiero poner tope": the plan is built against the top of the scale. */
   noCap?: boolean;
   /** The step the first run was left at (its id), so reopening the app goes on from there. */
@@ -61,6 +63,7 @@ export function newDraft(): Draft {
     haveAtHome: [],
     seed: newSeed(),
     budgetTouched: false,
+    storeTouched: false,
     noCap: false,
     wallet: EMPTY_PICKS,
   };
@@ -83,6 +86,8 @@ export function sanitizeDraft(raw: unknown): Draft {
     haveAtHome: Array.isArray(r.haveAtHome) ? [...new Set(r.haveAtHome.filter((id): id is string => typeof id === "string" && ingredientsById.has(id)))] : [],
     seed: typeof r.seed === "number" && Number.isFinite(r.seed) ? r.seed : base.seed,
     budgetTouched: r.budgetTouched === true,
+    // In a draft from before this was kept, any store but the default was picked.
+    storeTouched: typeof r.storeTouched === "boolean" ? r.storeTouched : r.fromProfile === true || (fields.store !== undefined && fields.store !== base.store),
     noCap: r.noCap === true,
     at: typeof r.at === "string" ? r.at : undefined,
     wallet: sanitizePicks(r.wallet) ?? EMPTY_PICKS,
@@ -134,7 +139,7 @@ export function withWeek(d: Draft, today = todayIso()): Draft {
 
 async function readDraft(): Promise<Draft> {
   const recovered = takeRecoveredProfile();
-  if (recovered) return sanitizeDraft({ ...recovered, haveAtHome: Object.keys(getState().tweaks.pantry), budgetTouched: recovered.budgetWeekly !== undefined, wallet: savedWalletPicks() });
+  if (recovered) return sanitizeDraft({ ...recovered, haveAtHome: Object.keys(getState().tweaks.pantry), budgetTouched: recovered.budgetWeekly !== undefined, storeTouched: recovered.store !== undefined, wallet: savedWalletPicks() });
   const st = getState();
   try {
     const raw = await AsyncStorage.getItem(KEY);
@@ -163,7 +168,7 @@ export function clearDraft() {
 }
 
 export function draftFromProfile(profile: Profile, haveAtHome: string[], seed: number, wallet: WalletPicks = EMPTY_PICKS): Draft {
-  return { ...newDraft(), ...profile, weekDays: fullWeekDays(profile), postalCode: profile.postalCode ?? "", haveAtHome, seed, budgetTouched: true, wallet };
+  return { ...newDraft(), ...profile, weekDays: fullWeekDays(profile), postalCode: profile.postalCode ?? "", haveAtHome, seed, budgetTouched: true, storeTouched: true, wallet };
 }
 
 /** The first day the draft plans (local noon): its `start`, or today. */

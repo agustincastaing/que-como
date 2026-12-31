@@ -135,3 +135,8 @@ export function runSpan(run: DayRun, today: string): string {
   if (run.days === 1) return rel ? `para ${rel}` : `para el ${dayWord(run.start)}`;
   return rel ? `de ${rel} al ${dayWord(last)}` : `del ${dayWord(run.start)} al ${dayWord(last)}`;
 }
+
+/** What cooking dinner for the next day's lunch saves in a week of both meals. The first lunch has no dinner before it: it's cooked too. */
+export function extraPhrase(days: number): string {
+  return days > 1 ? `Cocinás ${days + 1} veces en vez de ${days * 2}: la cena alcanza para el almuerzo.` : "La cena alcanza para el almuerzo de mañana";
+}

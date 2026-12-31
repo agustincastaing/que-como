@@ -1,7 +1,10 @@
 // The week row: Monday to Sunday, this week or the next, and the run of days
 // inside it, moved one tap at a time.
 
-import { defaultRun, fitRun, mondayIndex, runPhrase, runSpan, runWeek, switchWeek, tapDay, tapEffect, weekDays, weekDaysAfter } from "../week";
+import { catalog } from "@/lib/catalog";
+import { generatePlan } from "@/lib/planner";
+import { finalProfile, newDraft } from "../draft";
+import { defaultRun, extraPhrase, fitRun, mondayIndex, runPhrase, runSpan, runWeek, switchWeek, tapDay, tapEffect, weekDays, weekDaysAfter } from "../week";
 
 // Wednesday 18 of November 2026.
 const WED = "2026-11-18";
@@ -77,4 +80,14 @@ it("says the run the way the step and the armando read it", () => {
   expect(runSpan({ start: WED, days: 5 }, WED)).toBe("de hoy al domingo 22");
   expect(runSpan({ start: "2026-11-23", days: 5 }, WED)).toBe("del lunes 23 al viernes 27");
   expect(runSpan({ start: "2026-11-19", days: 1 }, WED)).toBe("para mañana");
+});
+
+it("says how many times they cook as the planner plans it", () => {
+  const profile = finalProfile({ ...newDraft(), meals: ["almuerzo", "cena"], leftovers: true, budgetTouched: true, budgetWeekly: 150_000, storeTouched: true });
+  for (const days of [2, 5, 7]) {
+    const plan = generatePlan({ ...profile, days }, catalog, { seed: 1, startDate: new Date(2026, 10, 16, 12) });
+    expect(extraPhrase(days)).toContain(`Cocinás ${plan.meals.filter((m) => !m.fromLeftovers).length} veces en vez de ${plan.meals.length}:`);
+  }
+  // One day saves nothing.
+  expect(extraPhrase(1)).not.toMatch(/\d/);
 });

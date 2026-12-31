@@ -38,7 +38,7 @@ export function stepAnswer(step: StepId, d: Draft): Partial<EventProps["Onboardi
     case "hogar":
       return { adults: p.adults, kids: p.kids, household_size: p.household_size };
     case "dias":
-      return { days: p.days, meals: p.meals };
+      return { days: p.days, meals: p.meals, leftovers: p.leftovers };
     case "presupuesto":
       return { budget_weekly: p.budget_weekly };
     case "alergias":

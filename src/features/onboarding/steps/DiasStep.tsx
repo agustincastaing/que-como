@@ -12,7 +12,7 @@ import { mealsPhrase, weekdayName } from "@/lib/derive";
 import type { MealType, Plan } from "@/lib/types";
 import { DUR, EASE_OUT_EXPO, EASE_STANDARD, HIT, makeStyles, radius, type, useColors } from "@/theme";
 import { bothMeals, perWeek } from "../draft";
-import { daysToSunday, type DayRun, fitRun, mondayIndex, runPhrase, runWeek, switchWeek, tapDay, type TapEffect, tapEffect, weekDays, weekDaysAfter } from "../week";
+import { daysToSunday, type DayRun, extraPhrase, fitRun, mondayIndex, runPhrase, runWeek, switchWeek, tapDay, type TapEffect, tapEffect, weekDays, weekDaysAfter } from "../week";
 import { fadeIn, type StepProps } from "./shared";
 
 const MEAL_OPTIONS = [
@@ -204,7 +204,7 @@ export function DiasStep({ d, set, editing, table }: StepProps) {
         <View style={table ? undefined : s.minHeight98}>
           {bothMeals(d) && (
             <Animated.View entering={fadeIn} style={s.marginTop8}>
-              <Switch checked={d.leftovers} onChange={(leftovers) => set({ leftovers })} label="Cocinar de más a la noche" description="La cena alcanza para el almuerzo de mañana" />
+              <Switch checked={d.leftovers} onChange={(leftovers) => set({ leftovers })} label="Cocinar de más a la noche" description={extraPhrase(run.days)} />
             </Animated.View>
           )}
         </View>

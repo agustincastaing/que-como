@@ -333,8 +333,11 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
       setAttempt((a) => a + 1);
       // The step focuses its field; with no keyboard coming up (a hardware one, or it was already up) nothing else
       // would scroll it, and with eight stores the reason under it sat behind the button.
-      reveal();
-      if (!editing) track("Onboarding Blocked", { step: step.id, reason: "invalid" });
+      const noStore = step.id === "super" && !draft.storeTouched;
+      // Nothing to focus there: what's missing is over the stores.
+      if (noStore) scrollRef.current?.scrollTo({ y: 0, animated: true });
+      else reveal();
+      if (!editing) track("Onboarding Blocked", { step: step.id, reason: noStore ? "no_store" : "invalid" });
       return;
     }
     tapHaptic();
