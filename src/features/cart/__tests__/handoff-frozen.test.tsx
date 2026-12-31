@@ -75,3 +75,17 @@ it.each<[StoreId, string]>([["laanonima", "La Anónima"], ["coto", "Coto"]])("%s
   expect(root.container.queryAll((n) => ["cebolla", "ajo"].includes(n.props.accessibilityLabel as string) && n.type === "Text")).toHaveLength(2);
   await act(async () => root.unmount());
 });
+
+it("a visit that loaded nothing lets go of its copy: what arrived meanwhile goes in the next one", async () => {
+  await hydrateAppState();
+  const root = createRoot();
+  const show = (c: ReturnType<typeof cart>) => act(async () => root.render(<HandoffSheet open onClose={() => {}} store={storeMeta("laanonima")} postalCode="8400" {...c} />));
+  await show(cart(["arroz"], ["papa"]));
+  await press(root, "Abrir La Anónima y cargar el carrito");
+  await show(cart(["arroz", "papa"], []));
+  expect(mockSite.current!.items).toHaveLength(1);
+  await act(async () => mockSite.current!.onClose({ added: 0, failed: [], pending: [], remaining: [] }));
+  await press(root, "Abrir La Anónima y cargar el carrito");
+  expect(mockSite.current!.items.map((i) => i.skuId)).toEqual(["arroz", "papa"]);
+  await act(async () => root.unmount());
+});
