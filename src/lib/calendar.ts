@@ -82,3 +82,12 @@ export const WEEKDAY_SHORT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
 /** By `Date.getMonth()`. */
 export const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] as const;
 export const MONTH_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
+
+/** Stores reprice overnight: 06:00 in Argentina (UTC−3 all year, no daylight saving) is 09:00 UTC. */
+const REPRICE_UTC_MS = 9 * 3600_000;
+const DAY_MS = 24 * 3600_000;
+
+/** The last overnight repricing at or before `now`: 06:00 Argentina today, or yesterday's before that hour. */
+export function lastReprice(now: number): number {
+  return Math.floor((now - REPRICE_UTC_MS) / DAY_MS) * DAY_MS + REPRICE_UTC_MS;
+}

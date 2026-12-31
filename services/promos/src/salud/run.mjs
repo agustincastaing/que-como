@@ -32,6 +32,10 @@ const WEBHOOK_FILE = process.env.SALUD_WEBHOOK_FILE ?? "/run/secrets/t3-webhook"
 const STAPLES = ["leche", "arroz", "huevos", "fideos-spaghetti", "harina-000", "pure-tomate"];
 /** Una cadena por empresa (Jumbo, Disco y Vea son Cencosud, con los mismos precios). */
 const ESTIMATE_STORES = ["coto", "carrefour", "dia", "jumbo", "changomas"];
+/** La Anónima contesta a la app pero no a Node (una página vacía): acá siempre daría rota. Sacarla de la lista cuando ande. */
+const HEALTH_SKIP = ["laanonima"];
+/** Los estimados salen los lunes: más viejos que esto, la corrida semanal murió sin avisar. */
+const ESTIMATES_LATE_DAYS = 8;
 const RETRY_AFTER_MS = 20_000;
 const ARCHIVE_KEEP = 12;
 
@@ -124,7 +128,7 @@ async function probeError(store, ingredientId) {
 const started = new Date();
 const day = artDay(started);
 const only = arg("stores")?.split(",");
-const stores = STORES.map((s) => s.id).filter((id) => !only || only.includes(id));
+const stores = STORES.map((s) => s.id).filter((id) => (only ? only.includes(id) : !HEALTH_SKIP.includes(id)));
 
 // 1. Salud: unas pocas líneas por súper.
 const checks = [];
@@ -200,7 +204,10 @@ if (flag("estimates")) {
 }
 
 // 3. Alerta, estado y log.
-const body = alertBody(day, checks, estimates?.problem ?? null);
+const age = published ? (Date.now() - Date.parse(published.generatedAt)) / 86_400_000 : 0;
+const late = !estimates && age > ESTIMATES_LATE_DAYS ? `el feed de estimados tiene ${Math.floor(age)} días: la corrida del lunes no terminó` : null;
+if (late) log(`ALERT estimados: ${late}`);
+const body = alertBody(day, checks, estimates?.problem ?? late);
 const alertFile = join(STATE, "health", "alert.json");
 const lastAlert = readJson(alertFile)?.day ?? null;
 let alert = { sent: false, detail: body ? "" : "nada roto" };

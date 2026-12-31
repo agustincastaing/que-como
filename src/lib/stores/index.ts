@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { lastReprice } from "../calendar";
 import { forget, persist, STORAGE_KEYS } from "../storage";
 import type { StoreId } from "../types";
 import { cencosudSite, isCencosud } from "./cencosud";
@@ -145,7 +146,8 @@ export async function refreshProduct(store: StoreId, product: StoreProduct, opts
 const inflight = new Map<string, Promise<StoreProduct[]>>();
 
 export async function searchStore(store: StoreId, query: string, opts: SearchOptions = {}): Promise<StoreProduct[]> {
-  const key = `${store}|${query.toLowerCase()}|${opts.postalCode ?? ""}|${opts.branch ?? ""}|${opts.limit ?? 8}`;
+  // An answer from before this morning's repricing must not come back as today's price.
+  const key = `${store}|${query.toLowerCase()}|${opts.postalCode ?? ""}|${opts.branch ?? ""}|${opts.limit ?? 8}|${lastReprice(Date.now())}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const pending = inflight.get(key);

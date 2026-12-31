@@ -102,7 +102,7 @@ ssh pi 'cat ~/apps/que-como-datos/public/promos/status.json' | jq '{ok, generate
 
 La app no tiene servidor de precios: cada teléfono le pregunta a los súpers en vivo (`src/lib/stores/`). Si un súper cambia su API, la app se entera por las quejas. Para eso, en la Pi y con el mismo código de la app (`resolveCart` y los adaptadores, vía `scripts/lib/app.mjs`, como `scripts/calibrate-prices.mjs`):
 
-- **Salud** (`que-como-salud.timer`, todos los días 7:30 AR): en cada súper de `STORES` busca seis básicos (leche, arroz, huevos, fideos, harina, puré de tomate); las líneas que fallan se piden de nuevo a los 20 s.
+- **Salud** (`que-como-salud.timer`, todos los días 7:30 AR): en cada súper de `STORES` (menos La Anónima, que a Node le contesta una página vacía: `HEALTH_SKIP`) busca seis básicos (leche, arroz, huevos, fideos, harina, puré de tomate); las líneas que fallan se piden de nuevo a los 20 s.
 - **Estimados** (`que-como-estimados.timer`, lunes 6:00 AR): todo el catálogo en un súper por empresa (Coto, Carrefour, Día, Jumbo, ChangoMás), mediana por paquete del catálogo, y publica `estimates/v1.json`. También corre la salud.
 
 Mismo contenedor que el pipeline (`que-como-promos:latest`), servicio `salud` del compose con `node src/salud/run.mjs`. Reglas en `src/salud/check.ts` (con tests en `test/salud.test.ts`).
@@ -167,7 +167,7 @@ Si algo está roto, un POST JSON al webhook de `secrets/t3-webhook` (una tarea p
 - Por ingrediente: mediana de los súpers que lo tienen, sin contar muestras fuera de 0,2×–5× del valor anterior. Hacen falta 2 súpers; si no, queda el anterior.
 - Cada semana un valor se mueve como mucho ±35 % contra el publicado antes (contra `ingredients.json` la primera vez), y nunca sale de 0,2×–5× de `ingredients.json` (la app descarta lo que quede afuera).
 - Si más del 30 % de los ingredientes no tiene dato, no se publica (queda el anterior) y va en la alerta.
-- Se escribe atómico; los anteriores quedan en `state/estimates/archive/` (12). Volver a uno: `cp` del archivo a `public/estimates/v1.json.tmp` y `mv` a `v1.json` (con `sudo systemctl stop que-como-estimados.timer` antes, si hace falta que no lo pise). Para que la app vuelva a `ingredients.json`, publicar uno con `"prices": {}` y un `generatedAt` nuevo: un 404 no alcanza, el teléfono se queda con el último que bajó.
+- Se escribe atómico; los anteriores quedan en `state/estimates/archive/` (12). Volver a uno: `cp` del archivo a `public/estimates/v1.json.tmp`, **ponerle un `generatedAt` de ahora** (el teléfono rechaza uno más viejo que el que ya bajó, y también uno con fecha futura) y `mv` a `v1.json` (con `sudo systemctl stop que-como-estimados.timer` antes, si hace falta que no lo pise). Para que la app vuelva a `ingredients.json`, publicar uno con `"prices": {}` y un `generatedAt` nuevo: un 404 no alcanza, el teléfono se queda con el último que bajó.
 
 ## Web (nginx) e imágenes
 

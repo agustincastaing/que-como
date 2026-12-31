@@ -36,6 +36,23 @@ describe("searchStore in-flight dedupe", () => {
     expect(again[0].skuId).toBe("s2");
   });
 
+  it("an answer from before the 06:00 repricing (Argentina) doesn't come back as today's price", async () => {
+    const now = jest.spyOn(Date, "now");
+    const fetchMock = jest.fn(async () => new Response(cotoBody("s4"), { status: 200 }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    try {
+      now.mockReturnValue(Date.UTC(2027, 0, 15, 8, 30)); // 05:30
+      await searchStore("coto", "leche de anoche");
+      await searchStore("coto", "leche de anoche");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      now.mockReturnValue(Date.UTC(2027, 0, 15, 9, 1)); // 06:01
+      await searchStore("coto", "leche de anoche");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   // Prices stuck on «Cargando precio» until a relaunch (persona test, 2026-11-01): one plausible cause is
   // a request the platform's fetch never ends despite the abort. The shared search held it forever.
   it("a request that never ends, even when aborted, fails at the deadline and frees the search for the next call", async () => {

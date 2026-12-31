@@ -3,14 +3,15 @@ import { estimateLineCost } from "@/lib/cart";
 import { ingredientsById } from "@/lib/catalog";
 import { cheapestPlanCost } from "@/lib/derive";
 import { applyEstimates, estPrice, sanitizeEstimates } from "@/lib/estimates";
-import { ESTIMATES_TTL_MS, ESTIMATES_URL, refreshEstimates, resetEstimates, restoreEstimates } from "@/lib/estimates-feed";
+import { ESTIMATES_MAX_AGE_MS, ESTIMATES_TTL_MS, ESTIMATES_URL, refreshEstimates, resetEstimates, restoreEstimates } from "@/lib/estimates-feed";
 import { packFor } from "@/lib/planner";
 import type { Profile } from "@/lib/types";
 
 const KEY = "que-como:estimates";
 const arroz = ingredientsById.get("arroz")!;
 const leche = ingredientsById.get("leche")!;
-const feed = (prices: Record<string, unknown>, generatedAt = "2027-01-11T09:00:00.000Z") => ({ schema: 1, generatedAt, prices });
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+const feed = (prices: Record<string, unknown>, generatedAt = daysAgo(3)) => ({ schema: 1, generatedAt, prices });
 
 describe("sanitizeEstimates", () => {
   it("refuses another schema, no date or no prices", () => {
@@ -94,6 +95,18 @@ describe("the estimates feed on the phone", () => {
     expect(await AsyncStorage.getItem(KEY)).toBeNull();
   });
 
+  it("a saved feed nobody renewed for weeks gives way to the bundled prices", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify({ feed: feed({ arroz: 3000 }, daysAgo(ESTIMATES_MAX_AGE_MS / 86_400_000 + 1)), checkedAt: 5 }));
+    await restoreEstimates();
+    expect(estPrice(arroz)).toBe(arroz.estPriceArs);
+  });
+
+  it("a feed dated ahead of time is refused: it would outlive the ones after it", async () => {
+    fetchMock.mockResolvedValueOnce(ok(feed({ arroz: 3000 }, daysAgo(-3))));
+    await refreshEstimates({ now: 1_000 });
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+  });
+
   it("downloads it for the next launch (nothing on screen changes price), asks again only after 24 h, with If-None-Match", async () => {
     fetchMock.mockResolvedValueOnce(ok(feed({ arroz: 3000 })));
     await refreshEstimates({ now: 1_000 });
@@ -128,7 +141,7 @@ describe("the estimates feed on the phone", () => {
     await attempt();
     fetchMock.mockResolvedValueOnce(ok({ schema: 9 }));
     await attempt();
-    fetchMock.mockResolvedValueOnce(ok(feed({ arroz: 3500 }, "2026-01-01T00:00:00.000Z")));
+    fetchMock.mockResolvedValueOnce(ok(feed({ arroz: 3500 }, daysAgo(30))));
     await attempt();
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(estPrice(arroz)).toBe(3000);

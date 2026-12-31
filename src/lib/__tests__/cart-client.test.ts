@@ -1,6 +1,7 @@
 import type { AppState } from "@/lib/app-state";
 import type { CartRequest, ResolvedLine } from "@/lib/cart";
-import { boughtByCart, buildRequest, cartState, deriveCart, ERROR_RETRY_MS, fetchCart, FRESH_TTL, isFreshAt, knownLine, lastReprice, listAsText, liveTotal, requestKey, resetCartCache, type CartRequestBody } from "@/lib/cart-client";
+import { boughtByCart, buildRequest, cartState, deriveCart, ERROR_RETRY_MS, fetchCart, FRESH_TTL, isFreshAt, knownLine, listAsText, liveTotal, requestKey, resetCartCache, type CartRequestBody } from "@/lib/cart-client";
+import { lastReprice } from "@/lib/calendar";
 import { catalog, ingredientsById } from "@/lib/catalog";
 import { estimateFor } from "@/lib/derive";
 import { generatePlan } from "@/lib/planner";

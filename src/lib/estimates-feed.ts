@@ -16,6 +16,8 @@ export const ESTIMATES_TTL_MS = 24 * 3600_000;
 /** After a failed attempt, wait this long before trying again. */
 const RETRY_MS = 30 * 60_000;
 const TIMEOUT_MS = 12_000;
+/** Older than this, the bundled prices of a recent update are the better guess. */
+export const ESTIMATES_MAX_AGE_MS = 45 * 24 * 3600_000;
 /** Today's feed is ~3 KB. */
 const MAX_CHARS = 100_000;
 const KEY = STORAGE_KEYS.estimates;
@@ -47,7 +49,7 @@ export function restoreEstimates(): Promise<void> {
       const feed = sanitizeEstimates(saved.feed, ingredientsById);
       if (!feed) throw new Error("estimados guardados inválidos");
       current = { feed, checkedAt: typeof saved.checkedAt === "number" ? saved.checkedAt : 0, ...(typeof saved.etag === "string" ? { etag: saved.etag } : {}) };
-      applyEstimates(feed);
+      if (Date.now() - Date.parse(feed.generatedAt) < ESTIMATES_MAX_AGE_MS) applyEstimates(feed);
     })
     .catch(() => {
       forget(KEY);
@@ -76,7 +78,8 @@ export function refreshEstimates({ now = Date.now() } = {}): Promise<void> {
       const text = await res.text();
       if (text.length > MAX_CHARS) throw new Error("demasiado grande");
       const feed = sanitizeEstimates(JSON.parse(text), ingredientsById);
-      if (!feed) throw new Error("feed inválido");
+      // A date ahead of ours would outlive every feed that comes after it.
+      if (!feed || Date.parse(feed.generatedAt) > Date.now() + 24 * 3600_000) throw new Error("feed inválido");
       // A cache somewhere served an older copy: keep ours, but it was checked.
       if (current && Date.parse(current.feed.generatedAt) > Date.parse(feed.generatedAt)) {
         keep({ ...current, checkedAt: Date.now() });

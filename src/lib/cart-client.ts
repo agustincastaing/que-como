@@ -14,6 +14,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useEffectEvent, useMemo, useSyncExternalStore } from "react";
 import { AppState as RNAppState } from "react-native";
+import { lastReprice } from "./calendar";
 import { type EventProps, track } from "./analytics";
 import { estimateLineCost, resolveCart, storeHealth, summarizeLines, type CartResponse, type ResolvedLine } from "./cart";
 import type { AppState } from "./app-state";
@@ -57,15 +58,6 @@ const CACHE_KEY = STORAGE_KEYS.carts;
  * is asked again (it keeps showing meanwhile, stale, also offline). Shelf prices move daily, not hourly.
  */
 export const FRESH_TTL = 8 * 3600_000;
-/** Stores reprice overnight: 06:00 in Argentina (UTC−3 all year, no daylight saving) is 09:00 UTC. */
-const REPRICE_UTC_MS = 9 * 3600_000;
-const DAY_MS = 24 * 3600_000;
-
-/** The last overnight repricing at or before `now`: 06:00 Argentina today, or yesterday's before that hour. */
-export function lastReprice(now: number): number {
-  return Math.floor((now - REPRICE_UTC_MS) / DAY_MS) * DAY_MS + REPRICE_UTC_MS;
-}
-
 /** An answer still stands: younger than FRESH_TTL and fetched after the last overnight repricing. */
 export const isFreshAt = (at: number, now: number) => now - at < FRESH_TTL && at >= lastReprice(now);
 /** A failed answer (a rejected fetch, or lines the store failed on) stands for this long; then those lines are asked again. */
