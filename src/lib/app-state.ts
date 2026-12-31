@@ -50,8 +50,10 @@ export interface NewWeek {
  * product picks stay.
  */
 export function tweaksForNewWeek(tweaks: CartTweaks, { start, finished, bought }: NewWeek): CartTweaks {
+  // What was ticked in person is the pack the list asked for, not the store's online product.
+  const inPerson = finished && tweaks.picked?.week === finished.startDate ? Object.entries(tweaks.picked.items) : [];
   const pantry = finished
-    ? carryOver(tweaks.pantry, finished, { start, bought, asked: tweaks.qtyOverride, shopped: tweaks.shoppedFor === finished.id, notBought: tweaks.notBought })
+    ? carryOver(tweaks.pantry, finished, { start, bought: new Map([...(bought ?? []), ...inPerson]), asked: tweaks.qtyOverride, shopped: tweaks.shoppedFor === finished.id, notBought: tweaks.notBought })
     : Object.fromEntries(Object.entries(tweaks.pantry).filter(([id, item]) => !isExpired(id, item, start)));
   const { shoppedFor: _, notBought: __, picked: ___, ...rest } = tweaks;
   return { ...rest, pantry, qtyOverride: {} };

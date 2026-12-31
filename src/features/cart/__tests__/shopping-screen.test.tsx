@@ -177,6 +177,27 @@ it("the screen stays on while the list is in use, and goes back to normal when i
   expect(deactivateKeepAwake).toHaveBeenCalledTimes(1);
 });
 
+it("left alone for five minutes the screen may go off, and a touch keeps it on again", async () => {
+  const { activateKeepAwakeAsync, deactivateKeepAwake } = jest.requireMock("expo-keep-awake");
+  activateKeepAwakeAsync.mockClear();
+  deactivateKeepAwake.mockClear();
+  jest.useFakeTimers();
+  try {
+    const root = await mount();
+    const touch = async () => act(async () => root.container.queryAll((n) => typeof n.props.onTouchStart === "function")[0].props.onTouchStart());
+    act(() => jest.advanceTimersByTime(4 * 60_000));
+    await touch();
+    act(() => jest.advanceTimersByTime(4 * 60_000));
+    expect(deactivateKeepAwake).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(deactivateKeepAwake).toHaveBeenCalledTimes(1);
+    await touch();
+    expect(activateKeepAwakeAsync).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("ticking drops «¿Llegó todo al carrito?» of a cart opened before, also when it was already waiting in Compras", async () => {
   startHandoff({ short: "Carrefour", missing: [], listText: "" });
   const root = await mount();

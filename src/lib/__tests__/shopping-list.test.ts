@@ -122,6 +122,12 @@ it("a new week starts with nothing ticked", () => {
   expect(tweaksForNewWeek(tickAll(clean, plan), { start: nextStart, finished: plan })).not.toHaveProperty("picked");
 });
 
+it("leaves over what the pack ticked had, not what the store's product has", () => {
+  const p = week("fideos-con-pesto");
+  const roll = (t: CartTweaks) => tweaksForNewWeek({ ...t, shoppedFor: p.id }, { start: nextStart, finished: p, bought: new Map([["fideos-spaghetti", 1000]]) }).pantry["fideos-spaghetti"]?.qty ?? 0;
+  expect(roll(clean) - roll(tick(clean, p, "fideos-spaghetti"))).toBe(500);
+});
+
 describe("saved on the phone", () => {
   const state = (picked: unknown) => {
     const data = { ...storedForm({ profile, plan, store: "coto", tweaks: clean, history: [], wallet: null, capUsage: [] }) };
