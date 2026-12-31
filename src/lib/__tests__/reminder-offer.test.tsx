@@ -12,8 +12,9 @@ jest.mock("expo-notifications", () => ({
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act } from "react";
 import { createRoot } from "test-renderer";
+import { catalog } from "@/lib/catalog";
 import { disableReminders } from "@/lib/notifications";
-import { canOfferReminders, markReminderOfferAnswered, type OfferInputs, pitchRows, resetReminderOffer, useReminderOffer } from "@/lib/reminder-offer";
+import { canOfferReminders, markReminderOfferAnswered, type OfferInputs, pitchRows, resetReminderOffer, useReminderOffer, pitchLine } from "@/lib/reminder-offer";
 
 const base: OfferInputs = { enabled: false, chosen: false, permission: "undetermined", answered: false };
 
@@ -179,19 +180,24 @@ describe("useReminderOffer", () => {
   });
 });
 
-describe("pitchRows", () => {
-  const dinner = { meal: "cena" as const, fromLeftovers: false };
-  const lunch = { meal: "almuerzo" as const, fromLeftovers: false };
-  const texts = (meals: Parameters<typeof pitchRows>[0]) => pitchRows(meals).map((r) => r.text);
-  it("dinners only: 18 h and the freezer", () => {
-    expect(texts([dinner])).toEqual(["Qué cocinar, a las 18", "Qué sacar del freezer, a la mañana", "Cuándo armar la semana que viene", "Cuándo hay descuento en tu súper"]);
-    expect(texts([])[0]).toBe("Qué cocinar, a las 18");
+describe("pitchLine and pitchRows", () => {
+  const idOf = (protein: string) => catalog.recipes.find((r) => r.protein === protein)!.id;
+  const beef = { recipeId: idOf("vacuna"), fromLeftovers: false };
+  const beans = { recipeId: idOf("legumbres"), fromLeftovers: false };
+
+  it("with something that may be frozen, the freezer is part of it", () => {
+    expect(pitchLine([beans, beef], "Coto")).toBe("Cuándo comprar y si hay descuento en Coto, qué sacar del freezer, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
+    expect(pitchRows([beef], "Coto").map((r) => r.text)).toEqual([
+      "Cuándo comprar, y si hay descuento en Coto",
+      "Qué sacar del freezer, la noche antes",
+      "Qué toca cocinar, un par de veces por semana",
+      "Cuándo armar la semana que viene",
+    ]);
   });
-  it("with lunches cooked that day, the 10:30 one too (as in Vos)", () => {
-    expect(texts([lunch, dinner])[0]).toBe("Qué cocinar, a las 10:30 y a las 18");
-    expect(texts([lunch])).toEqual(["Qué toca almorzar, a las 10:30", "Cuándo armar la semana que viene", "Cuándo hay descuento en tu súper"]);
-  });
-  it("lunch from last night's leftovers has no reminder of its own", () => {
-    expect(texts([dinner, { meal: "almuerzo", fromLeftovers: true }])[0]).toBe("Qué cocinar, a las 18");
+
+  it("without it (or only as leftovers), no freezer promised", () => {
+    const meals = [beans, { ...beef, fromLeftovers: true }];
+    expect(pitchLine(meals, "Coto")).toBe("Cuándo comprar y si hay descuento en Coto, qué cocinar y cuándo armar la que viene. Como mucho un aviso por día.");
+    expect(pitchRows(meals, "Coto").map((r) => r.kind)).toEqual(["buy", "cook", "plan"]);
   });
 });

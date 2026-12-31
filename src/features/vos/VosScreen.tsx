@@ -27,6 +27,7 @@ import { seedDemo } from "./demo";
 import { PantrySheet, pantrySummary } from "./PantrySheet";
 import { RemovedSheet, removedSummary } from "./RemovedSheet";
 import { PaymentMethodsSheet, useWalletSummary } from "@/features/promos/PaymentMethodsSheet";
+import { REMINDERS_ON } from "@/features/reminders/RemindersOffer";
 import { openInApp, openInSystem } from "@/lib/open-link";
 import { REVIEW_URL } from "@/lib/store-review";
 import { warnInDev } from "@/lib/log";
@@ -391,7 +392,7 @@ function Reminders() {
         setUserProps({ reminders_enabled: res === "granted" });
         if (res === "granted") {
           notifyHaptic("success");
-          showToast("Listo: te avisamos qué cocinar cada día.");
+          showToast(REMINDERS_ON);
         }
         else explainDenied();
       } else {
@@ -412,7 +413,7 @@ function Reminders() {
         checked={!!on && !offInSettings}
         onChange={onChange}
         label="Avisos de la semana"
-        description="Qué cocinar, cuándo planear y qué día comprar."
+        description="Como mucho uno por día: compras y descuentos, freezer, qué cocinar y la semana que viene."
       />
       {offInSettings && (
         <View style={s.paddingBottom12Gap4}>

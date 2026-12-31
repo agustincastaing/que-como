@@ -130,7 +130,7 @@ it("«Sí, ya está» marks the week bought and offers the reminders, the first 
   const root = await mount();
   await press(root, "Sí, ya está");
   expect(getState().tweaks.shoppedFor).toBe(getState().plan!.id);
-  expect(view?.title).toBe("¿Te avisamos qué cocinar?");
+  expect(view?.title).toBe("¿Te avisamos durante la semana?");
   expect(done).toBe(0);
   await press(root, "Ahora no");
   expect(done).toBe(1);

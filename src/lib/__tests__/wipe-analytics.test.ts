@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { initAnalytics, resetAnalyticsForTests } from "@/lib/analytics/client";
 import { wipeAll } from "@/lib/wipe";
 
-jest.mock("@/lib/notifications", () => ({ disableReminders: async () => {}, setExtraReminders: () => {} }));
+jest.mock("@/lib/notifications", () => ({ disableReminders: async () => {}, resetReminderSources: () => {} }));
 jest.mock("@/theme", () => ({ setAppearance: async () => {} }));
 const mockTrack = jest.fn();
 jest.mock("@/lib/analytics", () => ({ ...jest.requireActual("@/lib/analytics"), track: (...args: unknown[]) => mockTrack(...args) }));

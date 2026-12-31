@@ -50,7 +50,7 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | Evento | Cuándo | Propiedades | Dónde |
 |---|---|---|---|
 | `App Opened` | Arranque en frío (con el estado ya cargado) y al volver de segundo plano después de 30 minutos o más | `is_first_open`, `source` (cold, foreground, reset: después de «Borrar mis datos», para que el id nuevo abra el embudo antes de su onboarding), `has_plan` | `features/app/boot.ts`, `lib/wipe.ts` |
-| `Notification Opened` | Tocan un aviso local | `kind` (meal, plan-next, promo-dia, promo-pedido, other) | `lib/notifications.ts` |
+| `Notification Opened` | Tocan un aviso local | `kind` (planear, comprar, lista, freezer, cocinar, ultimo, promo-pedido; meal, plan-next, promo-dia, other en avisos programados por una versión anterior) | `lib/notifications.ts` |
 
 ### Activación
 
@@ -104,7 +104,8 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 | `Best Day Viewed` | Se ve la tarjeta del mejor día (una vez por semana y estado, por sesión) | `status` | `promos/BestDayCard.tsx` |
 | `Promo Opened` | Se abre el detalle de una promo | `store`, `issuer` | `promos/PromoSheet.tsx` |
 | `Wallet Saved` | Se guardan los medios de pago (onboarding o Vos) | `issuers_count` | `onboarding/commit.ts` |
-| `Reminders Offer Answered` | Contestan la oferta de avisos | `accepted`, `permission` (granted, denied, undetermined), `surface` (semana, follow_up) | `reminders/RemindersOffer.tsx` |
+| `Reminders Offer Shown` | Semana (o la hoja de «¿Llegó todo?») muestra la oferta de avisos, una vez por sesión y `surface`. En `semana_list` puede quedar más abajo, sin llegar a verse | `surface` (semana_top, semana_list, follow_up) | `reminders/RemindersOffer.tsx` |
+| `Reminders Offer Answered` | Contestan la oferta de avisos | `accepted`, `permission` (granted, denied, undetermined), `surface` (semana_top, semana_list, follow_up) | `reminders/RemindersOffer.tsx` |
 | `Reminders Toggled` | El switch de avisos en Vos | `enabled` | `vos/VosScreen.tsx` |
 
 ### Otros
