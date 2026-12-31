@@ -13,7 +13,7 @@ import { track } from "@/lib/analytics";
 import { type AppState, markShopped, setState, useAppState } from "@/lib/app-state";
 import { cancelHandoff, endFollowUp } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
-import { avoidPhrase, shoppingAisles, type ShoppingLine, shoppingLines, taccNote, tweakPicked } from "@/lib/shopping-list";
+import { avoidPhrase, needsTaccLabel, shoppingAisles, type ShoppingLine, shoppingLines, taccNote, tweakPicked } from "@/lib/shopping-list";
 import type { Plan, Profile } from "@/lib/types";
 import { showToast } from "@/lib/ui-store";
 import { EASE_OUT_EXPO, makeStyles, useColors } from "@/theme";
@@ -140,14 +140,15 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
           <ChevronLeft size={22} color={c.ink} />
         </IconButton>
         <View style={s.fill}>
-          <T v="title" accessibilityRole="header">
-            En el súper
-          </T>
+          {/* The figure looked at in every aisle leads; the screen's name steps back. */}
           {lines.length > 0 && (
-            <T v="bodySm" tone="muted" tabular>
+            <T v="day" tabular>
               {picked} de {lines.length} en el changuito
             </T>
           )}
+          <T v="bodySm" tone="muted" accessibilityRole="header">
+            En el súper
+          </T>
         </View>
       </View>
       {!!avoid && lines.length > 0 && (
@@ -163,7 +164,7 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
           <View key={a.id}>
             <AisleHeader title={a.label} count={a.lines.filter((l) => !l.picked).length} total={a.lines.length} />
             {a.lines.map((l) => (
-              <ShoppingRow key={l.ingredientId} id={l.ingredientId} name={l.name} amount={l.amount} forWhat={usedByPhrase(l.usedBy)} tacc={celiac ? taccNote(l.ingredientId, l.category) : null} picked={l.picked} onTick={onTick} />
+              <ShoppingRow key={l.ingredientId} id={l.ingredientId} name={l.name} amount={l.amount} forWhat={usedByPhrase(l.usedBy)} tacc={celiac ? taccNote(l.ingredientId, l.category) : null} label={needsTaccLabel(l.ingredientId, l.category)} picked={l.picked} onTick={onTick} />
             ))}
           </View>
         ))}
@@ -189,11 +190,13 @@ interface RowProps extends Pick<ShoppingLine, "name" | "amount" | "picked"> {
   forWhat: string;
   /** What a celiac household has to look at on this one (shopping-list.ts `taccNote`). */
   tacc: string | null;
+  /** It's on the label (Sin TACC), not advice on the cut. */
+  label: boolean;
   onTick: (id: string, on: boolean) => void;
 }
 
 /** The whole row ticks: one thumb, the other hand on the trolley. */
-const ShoppingRow = memo(function ShoppingRow({ id, name, amount, forWhat, tacc, picked, onTick }: RowProps) {
+const ShoppingRow = memo(function ShoppingRow({ id, name, amount, forWhat, tacc, label, picked, onTick }: RowProps) {
   const s = useStyles();
   const c = useColors();
   return (
@@ -221,8 +224,9 @@ const ShoppingRow = memo(function ShoppingRow({ id, name, amount, forWhat, tacc,
         {/* Also once ticked: it may already be in the trolley when the household says so. */}
         {tacc && (
           <View style={s.tacc}>
-            <WheatOff size={16} color={c.yemaInk} />
-            <T v="bodySm" tone="yema" weight="semibold">
+            {/* Yellow is for what's still to check: ticked, or only advice, it says the same quietly. */}
+            <WheatOff size={16} color={picked ? c.inkFaint : label ? c.yemaInk : c.inkMuted} />
+            <T v="bodySm" tone={picked ? "faint" : label ? "yema" : "muted"} weight={label && !picked ? "semibold" : undefined}>
               {tacc}
             </T>
           </View>

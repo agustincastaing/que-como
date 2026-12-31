@@ -49,7 +49,7 @@ describe("the list", () => {
 
   it("reads as at the counter, for one or several of every ingredient", () => {
     const say = (id: string, packs: number) => amountLabel(ingredientsById.get(id)!.pack.size * packs, ingredientsById.get(id)!);
-    expect(["ajo", "acelga", "palta", "huevos", "tapas-tarta", "lentejas-lata", "arroz", "wraps", "caldo-verdura"].map((id) => [say(id, 1), say(id, 2)])).toEqual([
+    expect(["ajo", "acelga", "palta", "huevos", "tapas-tarta", "lentejas-lata", "arroz", "wraps", "caldo-verdura", "pure-tomate"].map((id) => [say(id, 1), say(id, 2)])).toEqual([
       ["1 cabeza (~50 g)", "2 cabezas (~50 g)"],
       ["1 atado (~500 g)", "2 atados (~500 g)"],
       ["1 palta", "2 paltas"],
@@ -59,6 +59,7 @@ describe("the list", () => {
       ["1 kg", "2 de 1 kg"],
       ["paquete de 10", "2 paquetes de 10"],
       ["caja de 12", "2 cajas de 12"],
+      ["brik 520 g", "2 briks de 520 g"],
     ]);
     for (const l of shoppingLines(week(...catalog.recipes.map((r) => r.id)), clean)) {
       expect(l.name).not.toMatch(/\sx\d+\)?$|\d+ L$/);

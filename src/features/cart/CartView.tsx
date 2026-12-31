@@ -74,7 +74,7 @@ export function CartView() {
 
 /** Clear of the dock: its first button, and what the second adds. */
 const SCROLL_END = 112;
-const SHOP_ROOM = 52;
+const SHOP_ROOM = 48;
 
 /** What opens the list to buy in person: how it's going, once it's started. */
 export function shopLabel(picked: number, total: number) {
@@ -447,7 +447,7 @@ function CartScreen({ app }: { app: AppState }) {
       dock={
         <View style={s.dock}>
           <Button label={`Llevar al carrito de ${short}`} onPress={openHandoff} accessibilityHint={canHandoff ? undefined : "Los precios todavía se están actualizando"} />
-          {toShop.length > 0 && <Button variant="secondary" haptic fullWidth label={shopLabel(picked, toShop.length)} onPress={() => shop()} />}
+          {toShop.length > 0 && <Button variant="link" haptic fullWidth label={shopLabel(picked, toShop.length)} onPress={() => shop()} />}
         </View>
       }
     >
@@ -546,5 +546,5 @@ function choiceIgnored(app: AppState, l: DisplayLine) {
 
 const useStyles = makeStyles((c) => ({
   footer: { marginTop: 32 },
-  dock: { gap: 8 },
+  dock: { gap: 4 },
 }));

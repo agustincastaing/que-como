@@ -49,7 +49,7 @@ function plainName(ing: Ingredient) {
   return ing.name.replace(/\s*\(maple x12\)$/, "").replace(/\s+(?:x\s?\d+|\d+\s?(?:kg|g|ml|l))$/i, "");
 }
 
-const plural = (word: string) => (/[aeiouáéíóú]$/i.test(word) ? `${word}s` : `${word}es`);
+const plural = (word: string) => (/[aeiouáéíóúk]$/i.test(word) ? `${word}s` : `${word}es`);
 
 /** Catalog pack labels said as at the counter, one or several of them. */
 export function amountLabel(needed: number, ing: Ingredient): string {
