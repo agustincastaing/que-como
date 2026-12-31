@@ -11,7 +11,7 @@ import { catalog, recipesById } from "@/lib/catalog";
 import { type ResolvedLine, resolveCart } from "@/lib/cart";
 import type { CartRequestBody } from "@/lib/cart-client";
 import { choiceKey } from "@/lib/cart-tweaks";
-import { planDate, slotKey, weekdayName } from "@/lib/derive";
+import { planDate, slotKey, vegToSay, weekdayName } from "@/lib/derive";
 import type { Pantry } from "@/lib/pantry";
 import { isEligible, swapCandidates } from "@/lib/planner";
 import { swapCost, swapLines } from "@/lib/swap-cost";
@@ -176,12 +176,13 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
             // What the week's cart changes by (the cart after the swap minus the cart now), not a per-portion difference.
             const { text: price, cheaper } = swapPriceText(swapCost({ plan, day: slot.day, meal: slot.meal, pantry, qtyOverride, known, priced }, r.id));
             const already = inPlan.get(r.id);
+            const veg = vegToSay(r, profile);
             return (
               <Animated.View key={r.id} entering={i >= FIRST ? MORE_IN : undefined}>
               <Tappable
                 onPress={() => pick(r.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${r.name}. ${formatMinutes(r.timeMinutes)}, ${price}${already ? `. ${alreadyPhrase(already)}` : ""}`}
+                accessibilityLabel={`${r.name}. ${formatMinutes(r.timeMinutes)}, ${price}${veg ? `, ${veg} gramos de verdura por porción` : ""}${already ? `. ${alreadyPhrase(already)}` : ""}`}
                 accessibilityHint="Cambia la comida y cierra"
                 style={[s.option, i > 0 && s.divider]}
               >
@@ -196,6 +197,11 @@ export function SwapSheet({ plan, profile, open, slot, known, request, pantry, q
                       {price.replace(" en la semana", "")}
                     </T>
                   </T>
+                  {veg && (
+                    <T v="meta" tone="muted" style={s.marginTop2}>
+                      {veg} g de verdura
+                    </T>
+                  )}
                   {already && (
                     <T v="meta" tone="faint" style={s.marginTop2}>
                       {alreadyPhrase(already)}

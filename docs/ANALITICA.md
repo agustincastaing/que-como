@@ -29,6 +29,7 @@ Cada evento responde una de estas cinco preguntas:
 | **Tiempo de onboarding** | Mediana de `duration_s` de `Onboarding Completed` (meta de PRODUCT.md: menos de 2 minutos). |
 | **Aceptación de la semana** | `Meal Swapped` / (`Plan Generated` + `Next Week Planned`), es decir, cambios por semana armada (meta: pocos). `plan_id` en `Meal Swapped` permite verlo por semana. |
 | **Rechazo por plato** | Por id de receta: (`Meal Swapped` con ese `from_recipe` y `from_picked` = false + `Recipe Removed`) / veces que aparece en `recipes` de `Plan Generated`, `Next Week Planned` (`mode` = new), `Week Rebuilt` y `Onboarding Step Edited`. Se lee con unas 100 semanas propuestas, y sumando platos parecidos (proteína, tipo): uno solo sale en pocas semanas. |
+| **Más verdura / menos carne roja** | Usuarios únicos con `Onboarding Completed` con `more_veg` o `less_red_meat` = true / usuarios únicos con `Onboarding Completed` que traiga `more_veg` (los de una versión que ya lo tiene). Se mira con 60 personas: con menos de 10 % se rediseña o se saca; con 25 % anduvo. Los cambios de plato de quienes lo prenden se miran, no deciden. |
 | **Retención** | D1 y D7: primer evento `App Opened` con `is_first_open` = true, vuelta `App Opened`. W1 y W4: primer evento `Plan Generated` con `is_first_plan` = true, vuelta `Next Week Planned`, `Cart Viewed` o `Recipe Viewed`. |
 | **Calidad del carrito** | `Handoff Follow-Up Answered` con `answer` = all contra missing; `added` y `failed` de `Cart Sent To Store`. |
 | **Compra en persona** | Usuarios únicos con `Shopping List Used` con `ticking_s` ≥ 60 (cinco tildes en unos segundos es probar) / usuarios únicos con `Cart Viewed` que traiga `picked` (los de una versión con la lista). Se mira con 60 personas: funcionó si 12 o más abren la lista (sin contar `source` = add) y 6 o más la usan así. |
@@ -45,7 +46,7 @@ Van en todos los eventos: `platform`, `os_version`, `app_version`, `build_number
 
 Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), `distinct_id` (el id anónimo; sin `$device_id`, porque nunca identificamos a nadie y así eventos y perfil se unen por el mismo id), `$os`, `$app_version_string`. Sin ubicación: se manda `ip=0`. Cuando exista el token, revisá en *Live View* que un evento y su perfil tengan el mismo `distinct_id`.
 
-**Perfil de usuario** (`/engage`): `first_seen` (una sola vez), `adults`, `kids`, `diet`, `allergens_count`, `budget_weekly`, `store`, `days`, `meals` (almuerzo, cena o ambas), `cooking_time`, `leftovers` (cocinan de más para el almuerzo siguiente), `reminders_enabled`, `wallet_issuers_count`, `weeks_planned` y `last_cart_sent_at`. Se actualiza al terminar o editar el onboarding y cuando cambian.
+**Perfil de usuario** (`/engage`): `first_seen` (una sola vez), `adults`, `kids`, `diet`, `more_veg` y `less_red_meat` («Más verdura» y «Menos carne roja», true o false), `allergens_count`, `budget_weekly`, `store`, `days`, `meals` (almuerzo, cena o ambas), `cooking_time`, `leftovers` (cocinan de más para el almuerzo siguiente), `reminders_enabled`, `wallet_issuers_count`, `weeks_planned` y `last_cart_sent_at`. Se actualiza al terminar o editar el onboarding y cuando cambian.
 
 ## Eventos
 

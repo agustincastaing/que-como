@@ -10,7 +10,7 @@ import { addDays, dayDate, ISO_DAY, todayIso } from "@/lib/calendar";
 import { budgetScale, cheapestPlanCost, startOfToday } from "@/lib/derive";
 import { isRecord } from "@/lib/guards";
 import { pantryForPlanner, type Pantry } from "@/lib/pantry";
-import { fullWeekDays, generatePlan } from "@/lib/planner";
+import { fullWeekDays, generatePlan, withoutPreferences } from "@/lib/planner";
 import { getPromoFeed, issuerMap } from "@/lib/promos/feed";
 import { EMPTY_PICKS, picksFromWallet, sanitizePicks, type WalletPicks } from "@/lib/promos/wallet";
 import { forget, persist, STORAGE_KEYS } from "@/lib/storage";
@@ -211,6 +211,9 @@ export function baseProfile(d: Draft): Profile {
     cheapest: d.cheapest,
     // Only when set, so a profile saved before this field existed still compares equal to itself.
     ...(d.noCap && !d.cheapest ? { noCap: true } : {}),
+    ...(d.moreVeg ? { moreVeg: true } : {}),
+    // The chip is only there with «De todo»: another diet leaves it out.
+    ...(d.lessRedMeat && d.diet === "omnivoro" ? { lessRedMeat: true } : {}),
     ...(d.removedRecipes?.length ? { removedRecipes: d.removedRecipes } : {}),
   };
 }
@@ -239,6 +242,19 @@ export function budgetMovedTo(stepId: StepId, d: Draft, before: Profile | null):
 
 export function finalProfile(d: Draft): Profile {
   return { ...baseProfile(d), budgetWeekly: resolveBudget(d).budget };
+}
+
+/**
+ * Editing «Cómo comen» from Vos only turned «Más verdura» or «Menos carne roja» on or off, with the week's shopping
+ * already done: the food is at home, so it's for the weeks that come.
+ */
+export function waitsForNextWeek(stepId: StepId, d: Draft): boolean {
+  const { profile: before, plan, tweaks } = getState();
+  if (stepId !== "dieta" || !before || !plan || tweaks.shoppedFor !== plan.id) return false;
+  const after = finalProfile(d);
+  if (!!after.moreVeg === !!before.moreVeg && !!after.lessRedMeat === !!before.lessRedMeat) return false;
+  const rest = (p: Profile) => JSON.stringify({ ...withoutPreferences(p), weekDays: undefined, budgetWeekly: 0 });
+  return rest(after) === rest(before);
 }
 
 export interface PlanForOptions {

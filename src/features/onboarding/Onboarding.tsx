@@ -27,7 +27,7 @@ import { EASE_OUT_EXPO, makeStyles } from "@/theme";
 import { noteOnboardingStep, stepAnswer } from "./analytics";
 import { footerHeight, headerHeight, OnboardingFooter, OnboardingHeader } from "./chrome";
 import { commitOnboarding, saveEditedStep } from "./commit";
-import { budgetMovedTo, type Draft, draftFromProfile, draftStart, finalProfile, loadDraft, perWeek, planFor, saveDraft, savedWalletPicks, takePrimedDraft, withWeek } from "./draft";
+import { budgetMovedTo, type Draft, draftFromProfile, draftStart, finalProfile, loadDraft, perWeek, planFor, saveDraft, savedWalletPicks, takePrimedDraft, waitsForNextWeek, withWeek } from "./draft";
 import { OnboardingTable, tableRadius, tableRoom, useWeekPreview } from "./OnboardingTable";
 import { fieldOffset } from "./reveal";
 import { ALIASES, STEP_COMPONENTS, STEPS } from "./step-defs";
@@ -276,11 +276,12 @@ function OnboardingFlow({ initial, editing, paso, placed }: { initial: Draft; ed
 
   const save = () => {
     const moved = budgetMovedTo(step.id, draft, getState().profile);
+    const nextWeek = waitsForNextWeek(step.id, draft);
     const replanned = saveEditedStep(step.id, draft, issuerList());
     // A budget fitted to the new scale is said out loud: the person didn't set it.
     const budgetNote = moved !== null ? ` Ajustamos el presupuesto a ${formatArs(moved)}.` : "";
     if (replanned) showToast(`Guardamos el cambio y rearmamos tu semana.${budgetNote}`, { label: "Deshacer", onClick: replanned.undo });
-    else showToast(`Guardamos el cambio.${budgetNote}`);
+    else showToast(`Guardamos el cambio.${nextWeek ? " Va desde la semana que viene." : ""}${budgetNote}`);
     leave(() => exit("/vos"));
   };
 

@@ -13,7 +13,7 @@ import { dayDate, isoDay } from "@/lib/calendar";
 import { fullWeekDays, isEligible, planBudget } from "@/lib/planner";
 import { type AppState, takeRefilledMeals, useAppState } from "@/lib/app-state";
 import { useCart } from "@/lib/cart-client";
-import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
+import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, preferencePhrases, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
 import { storeMeta } from "@/lib/store-meta";
 import { useReviewAsk } from "@/lib/store-review";
 import { useNow } from "@/lib/use-now";
@@ -174,7 +174,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   const finished = !upcoming && !featured;
   const reminders = useRemindersCard(!finished);
   const tail = useMemo(() => tailOf(app.history, plan, profile, now), [app.history, plan, profile, now]);
-  const sub = [rangeLabel(plan, days), planPhrase(profile), ...restrictionPhrase(profile)];
+  const sub = [rangeLabel(plan, days), planPhrase(profile), ...preferencePhrases(plan, profile), ...restrictionPhrase(profile)];
   const showMeal = profile.meals.length > 1;
 
   // A small pool (vegan + allergies) repeats dishes: say so instead of letting it look like a bug.
