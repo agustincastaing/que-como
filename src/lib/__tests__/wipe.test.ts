@@ -67,7 +67,7 @@ it("removes every que-como:* key, and only those", async () => {
 
 it("clears the in-memory state and caches", async () => {
   await hydrateAppState();
-  setState({ store: "dia", tweaks: { pantry: { [ING]: { since: "2026-11-02" } }, productChoice: {}, qtyOverride: {} } });
+  setState({ store: "dia", tweaks: { pantry: { [ING]: { since: "2026-11-02" } }, productChoice: {}, qtyOverride: {}, extras: [{ id: "yerba", name: "Yerba", picked: false }] } });
   await fetchCart(req);
   rememberChosenProduct(product);
   expect(knownLine(req, ING)).toBeDefined();

@@ -3,8 +3,9 @@
 
 import type { SentProduct } from "@/lib/handoff-followup";
 import { ingredientsById, recipesById } from "@/lib/catalog";
-import type { CartResponse, CartView, ResolvedLine } from "@/lib/cart-client";
+import type { CartResponse, CartView, CartWait, ResolvedLine } from "@/lib/cart-client";
 import { formatQty } from "@/lib/format";
+import { needsTaccLabel } from "@/lib/shopping-list";
 import { isPrepared, saysGluten, saysGlutenFree } from "@/lib/stores/match";
 import type { StoreProduct } from "@/lib/stores/types";
 import { AISLES, shortIngredientName } from "@/lib/derive";
@@ -175,19 +176,25 @@ export function discountNote(p: { promo: string | null; price: number; listPrice
 
 // Processed food can carry gluten even when the dish doesn't; fresh produce, meat, fish and eggs can't (their
 // aisles also sell it breaded, marinated or frozen: isPrepared).
-const FRESH: IngredientCategory[] = ["verduleria", "carniceria", "pescaderia"];
-// Sold at the butcher's counter but made, not cut: embutidos often carry gluten unless certified.
-const PROCESSED_MEAT = new Set(["chorizo-colorado"]);
 export function needsTaccCheck(line: DisplayLine, product?: StoreProduct) {
   // A product picked by hand whose name says gluten ("Pechuga rebozada") is flagged whatever its aisle.
   if (product && saysGluten(product.name)) return true;
-  const fresh = FRESH.includes(line.category) && !PROCESSED_MEAT.has(line.ingredientId);
-  return !!product && (!fresh || isPrepared(product)) && line.ingredientId !== "huevos" && !saysGlutenFree(product.name);
+  return !!product && line.ingredientId !== "huevos" && (needsTaccLabel(line.ingredientId, line.category) || isPrepared(product)) && !saysGlutenFree(product.name);
 }
 
 /** Stores sometimes send "." or "-" as the brand. */
 export function cleanBrand(brand?: string | null) {
   return brand && /\p{L}/u.test(brand) ? brand : null;
+}
+
+/** Prices we are waiting to ask for (cart-client's `wait`): they come on their own. */
+export function waitText(short: string, wait: CartWait) {
+  return wait === "blocked" ? `${short} dejó de respondernos por un rato. Los precios que faltan son nuestro estimado: volvemos a probar solos.` : `${short} nos da los precios de a poco. Los que faltan llegan en unos minutos.`;
+}
+
+/** The same, for a search typed by hand: that one doesn't come on its own. */
+export function searchWaitText(short: string, wait: CartWait) {
+  return wait === "blocked" ? `${short} dejó de respondernos por un rato. Probá más tarde.` : `${short} nos da los precios de a poco. Probá de nuevo en unos minutos.`;
 }
 
 /** "2 x 500 g", "2 kg", "6 u". */
@@ -218,5 +225,5 @@ export function packLabel(line: DisplayLine) {
 export function handoffReady(cart: Pick<CartView, "data" | "status" | "stale" | "pending" | "refreshing" | "known">): boolean {
   if (!cart.data) return false;
   if (cart.status === "ok") return !cart.stale;
-  return cart.status === "loading" && !cart.refreshing && cart.pending.size > 0 && [...cart.pending].every((id) => cart.known(id)?.status === "error");
+  return cart.status === "loading" && !cart.refreshing && cart.pending.size > 0 && [...cart.pending].every((id) => ["error", "pending"].includes(cart.known(id)?.status ?? ""));
 }

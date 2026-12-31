@@ -14,6 +14,7 @@ import type {
   Profile,
   Recipe,
 } from "./types";
+import { isRedMeat, vegGrams } from "./veg";
 
 export interface Catalog {
   recipes: Recipe[];
@@ -208,6 +209,8 @@ interface Context {
   prefer?: Set<string>;
   /** What's at home, by ingredient, drawn down as dishes are chosen. */
   pantry?: Map<string, PantryStock>;
+  /** How hard «Más verdura» and «Menos carne roja» pull. */
+  pull: number;
 }
 
 /** One ingredient at home, as the planner sees it. */
@@ -235,7 +238,7 @@ interface PantryStock {
 export const RECENT_PENALTY = [10, 6, 4, 2];
 /**
  * Going over the household's time limit. They set it, so it weighs more than having eaten the dish last week; with
- * nothing eaten lately to weigh it against, it gives way to the budget sooner.
+ * nothing eaten lately to weigh it against (nor «Más verdura» or «Menos carne roja»), it gives way to the budget sooner.
  */
 const OVER_TIME = 4;
 const OVER_TIME_OR_REPEAT = 12;
@@ -304,6 +307,61 @@ const LEFTOVER_TAG = "rinde-sobras";
 /** "Lo más barato posible": points lost per typical dish's cost; outweighs the soft rules, never the no-repeat rule. */
 const CHEAP_WEIGHT = 4;
 
+/** «Más verdura»: points lost by a dish with none, down to 0 at ENOUGH_VEG_G per portion. */
+const LITTLE_VEG = 14;
+const ENOUGH_VEG_G = 220;
+/**
+ * ...without turning a «de todo» household vegetarian: past this share of the week's dishes without meat or fish,
+ * each one more loses these points. With «Menos carne roja» too, only chicken and fish count as meat there, and
+ * beef and pork lose this part of the points.
+ */
+const MEATLESS_SHARE = 0.4;
+const MEATLESS = 7;
+const MEATLESS_RED = 0.6;
+/** What going over the cost target weighs, and with «Más verdura»: the veg shouldn't come with the dearest dishes. */
+const OVER_TARGET = 4;
+const OVER_TARGET_VEG = 10;
+/**
+ * «Menos carne roja»: points lost by a red meat dish for each one already in the week. «Menos» isn't «nada»: the first
+ * one loses none, and with «Más verdura» too it only answers for this share of what that takes off.
+ */
+const RED_MEAT_AGAIN = 8;
+const FIRST_RED = 0.3;
+/** «Lo más barato posible» is about price: there the two weigh this much. */
+const CHEAPEST_PREFERENCES = 0.3;
+/** How hard the two pull on a whole week: the first of these that gives a good one (`generatePlan`). */
+const PULLS = [1, 0.7, 0.4];
+/** ...and when a single dish is changed: softer, so last week's dishes and the ones there's no time for stay at the end. */
+const ONE_DISH_PULL = 0.5;
+/** A week with them that costs this much more than without gives way to a softer one. */
+const DEARER = 1.12;
+
+const hasPreferences = (p: Profile) => !!(p.moreVeg || p.lessRedMeat);
+
+/** The profile without «Más verdura» nor «Menos carne roja». */
+export function withoutPreferences(profile: Profile): Profile {
+  const { moreVeg: _v, lessRedMeat: _r, ...rest } = profile;
+  return rest;
+}
+
+/** How much a dish goes against «Más verdura» and «Menos carne roja», in score() points (0 with neither on). `others`: the week's other dishes. */
+function againstPreferences(recipe: Recipe, others: Recipe[], profile: Profile, catalog: Catalog): number {
+  let points = 0;
+  const reds = others.filter(isRedMeat).length;
+  const first = profile.lessRedMeat && isRedMeat(recipe) && !reds ? FIRST_RED : 1;
+  if (profile.moreVeg) {
+    points += first * LITTLE_VEG * (1 - Math.min(vegGrams(recipe, catalog.ingredients), ENOUGH_VEG_G) / ENOUGH_VEG_G);
+    const meaty = (r: Recipe) => MEAT.has(r.protein) && !(profile.lessRedMeat && isRedMeat(r));
+    if (profile.diet === "omnivoro" && !meaty(recipe)) {
+      const cooked = profile.days * profile.meals.length - (profile.leftovers && profile.meals.length === 2 ? profile.days - 1 : 0);
+      const over = others.filter((r) => !meaty(r)).length + 1 - cooked * MEATLESS_SHARE;
+      if (over > 0) points += MEATLESS * Math.min(over, 2) * (isRedMeat(recipe) ? MEATLESS_RED * first : 1);
+    }
+  }
+  if (profile.lessRedMeat && isRedMeat(recipe)) points += RED_MEAT_AGAIN * reds;
+  return profile.cheapest ? points * CHEAPEST_PREFERENCES : points;
+}
+
 /** Median cost per portion of the pool: the yardstick of the cheapest mode. */
 function medianCost(pool: Recipe[], catalog: Catalog): number {
   const costs = pool.map((r) => recipeCostPerPortion(r, catalog)).sort((a, b) => a - b);
@@ -331,7 +389,7 @@ function score(recipe: Recipe, slot: Slot, ctx: Context): number {
 
   // Time budget: soft past the limit so a small pool never leaves a slot empty.
   const limit = maxMinutes(profile, slot.weekend);
-  if (recipe.timeMinutes > limit) s -= (ctx.recent?.size ? OVER_TIME_OR_REPEAT : OVER_TIME) + (recipe.timeMinutes - limit) / 15;
+  if (recipe.timeMinutes > limit) s -= (ctx.recent?.size || hasPreferences(profile) ? OVER_TIME_OR_REPEAT : OVER_TIME) + (recipe.timeMinutes - limit) / 15;
   if (slot.weekend && (recipe.tags.includes("horno") || recipe.timeMinutes >= 60)) s += 0.8;
   if (!slot.weekend && recipe.tags.includes("rapido")) s += 0.6;
 
@@ -375,6 +433,9 @@ function score(recipe: Recipe, slot: Slot, ctx: Context): number {
   // What's at home, most of all what's about to go off. Soft, like reuse.
   if (ctx.pantry) s += pantryBonus(recipe, slot, ctx.pantry);
 
+  // What the household asked to see more or less of.
+  if (hasPreferences(profile)) s -= ctx.pull * againstPreferences(recipe, chosen.map((c) => c.recipe), profile, catalog);
+
   // Kids.
   if (profile.kids > 0 && recipe.tags.includes("para-chicos")) s += 1.2;
 
@@ -387,7 +448,7 @@ function score(recipe: Recipe, slot: Slot, ctx: Context): number {
     const ratio = cost / ctx.targetPerPortion;
     // Over target hurts a lot; far under target hurts a little, so a roomy
     // budget buys nicer dishes instead of a week of polenta.
-    if (ratio > 1) s -= (ratio - 1) * 4;
+    if (ratio > 1) s -= (ratio - 1) * (profile.moreVeg ? OVER_TARGET_VEG : OVER_TARGET);
     else s -= Math.min(Math.log(1 / ratio), 1.5) * 0.6;
   }
 
@@ -411,6 +472,12 @@ export interface GenerateOptions {
   /** What's at home (Despensa): dishes that use it, especially what's about to go off, get a soft bonus. */
   pantry?: PantryInput[];
 }
+
+/** The options of one pass, filled in. */
+type PassOptions = GenerateOptions & Required<Pick<GenerateOptions, "seed" | "startDate">> & {
+  /** How hard «Más verdura» and «Menos carne roja» pull. Default: whole. */
+  pull?: number;
+};
 
 function cookedPortions(profile: Profile, slot: Slot): number {
   if (slot.fromLeftovers) return 0;
@@ -445,12 +512,40 @@ const CHEAPEST_ENOUGH = 0.1;
 const planCost = (plan: Plan, catalog: Catalog) => cartTotal(estimateCart(plan, catalog));
 
 /**
- * The week for a household. One pass (`buildWeek`) is usually it; when it brings back last week's dishes or goes
- * over the budget, other ways to build the same week are tried, in this order of what matters: the budget, then
- * not eating the same as last week.
+ * The week for a household. «Más verdura» and «Menos carne roja» are wishes: the week that follows them is only
+ * taken when, against the one without them, it doesn't go over the budget, bring back more of last week's dishes,
+ * take longer to cook nor leave more for after it goes off. If it does, they pull less, and in the end not at all.
  */
 export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateOptions = {}): Plan {
   const o = { ...opts, seed: opts.seed ?? Math.floor(Math.random() * 2 ** 31), startDate: opts.startDate ?? new Date() };
+  if (!hasPreferences(profile)) return planWeek(profile, catalog, o);
+  const plain = planWeek(withoutPreferences(profile), catalog, o);
+  // The dishes asked for again win over any wish.
+  if (o.prefer?.length) return plain;
+
+  const plainCost = planCost(plain, catalog);
+  const cap = profile.cheapest ? plainCost : Math.max(planBudget(profile), plainCost);
+  const last = new Set(o.recent?.[0]);
+  const byId = new Map(catalog.recipes.map((r) => [r.id, r]));
+  const count = (p: Plan, bad: (m: PlannedMeal) => boolean) => p.meals.filter((m) => !m.fromLeftovers && bad(m)).length;
+  const again = (p: Plan) => count(p, (m) => last.has(m.recipeId));
+  const goneOff = (p: Plan) => count(p, (m) => pastShelf(byId.get(m.recipeId)!, m.day, catalog) > 0);
+  const dearer: Plan[] = [];
+  for (const pull of PULLS) {
+    const week = planWeek(profile, catalog, { ...o, pull });
+    const cost = planCost(week, catalog);
+    if (cost > cap || again(week) > again(plain) || goneOff(week) > goneOff(plain) || !keepsUp(week, plain, profile, catalog)) continue;
+    if (cost <= plainCost * DEARER) return week;
+    dearer.push(week);
+  }
+  return dearer.length ? cheapestOf(dearer, catalog) : plain;
+}
+
+/**
+ * One pass (`buildWeek`) is usually it; when it brings back last week's dishes or goes over the budget, other ways
+ * to build the same week are tried, in this order of what matters: the budget, then not eating the same as last week.
+ */
+function planWeek(profile: Profile, catalog: Catalog, o: PassOptions): Plan {
   const week = buildWeek(profile, catalog, o);
   if (o.prefer?.length) return week;
   const anyDish = () => buildWeek(profile, catalog, { ...o, recent: undefined });
@@ -471,7 +566,7 @@ export function generatePlan(profile: Profile, catalog: Catalog, opts: GenerateO
   if (planCost(week, catalog) <= budget) return week;
   // Over the budget (most often one near the floor): any dish goes, then the week ranked by cost alone.
   const others: Plan[] = [];
-  const cheapest = (recent?: string[][]) => () => generatePlan({ ...profile, cheapest: true }, catalog, { ...o, recent });
+  const cheapest = (recent?: string[][]) => () => planWeek({ ...profile, cheapest: true }, catalog, { ...o, recent });
   for (const build of o.recent?.length ? [anyDish, cheapest(o.recent), cheapest()] : [cheapest()]) {
     const other = build();
     if (planCost(other, catalog) <= budget) return other;
@@ -501,10 +596,10 @@ function keepsUp(plan: Plan, other: Plan, profile: Profile, catalog: Catalog): b
 function buildWeek(
   profile: Profile,
   catalog: Catalog,
-  opts: GenerateOptions & Required<Pick<GenerateOptions, "seed" | "startDate">>,
+  opts: PassOptions,
   without?: Set<string>,
 ): Plan {
-  const { seed, startDate: start } = opts;
+  const { seed, startDate: start, pull = 1 } = opts;
   const rng = mulberry32(seed);
   const pool = eligibleRecipes(profile, catalog).filter((r) => !without?.has(r.id));
   const slots = buildSlots(profile, start);
@@ -526,6 +621,7 @@ function buildWeek(
     recent: opts.recent && recentPenalties(opts.recent),
     prefer,
     pantry: opts.pantry?.length ? pantryStock(opts.pantry) : undefined,
+    pull,
   };
   const meals: PlannedMeal[] = [];
 
@@ -553,7 +649,7 @@ function buildWeek(
   };
 
   if (prefer) return plan;
-  return fitBudget(plan, profile, catalog, pool, start, { recent: ctx.recent });
+  return fitBudget(plan, profile, catalog, pool, start, { recent: ctx.recent, pull });
 }
 
 function pickBest(pool: Recipe[], slot: Slot, ctx: Context): Recipe | undefined {
@@ -579,15 +675,19 @@ interface FitOptions {
   fixed?: Set<string>;
   /** Penalty per recipe id for having been on a recent week. */
   recent?: Map<string, number>;
+  /** How hard «Más verdura» and «Menos carne roja» pull. */
+  pull: number;
 }
 
 /**
  * Swap the most expensive cooked meals for cheaper ones until the cart fits the budget. What was eaten in the
  * recent weeks counts here too: otherwise every week that needs trimming ends up with the same cheapest dish.
+ * And so do «Más verdura» and «Menos carne roja»: trimming would undo them.
  */
-function fitBudget(plan: Plan, profile: Profile, catalog: Catalog, pool: Recipe[], start: Date, { fixed, recent }: FitOptions = {}): Plan {
+function fitBudget(plan: Plan, profile: Profile, catalog: Catalog, pool: Recipe[], start: Date, { fixed, recent, pull }: FitOptions): Plan {
   const byId = new Map(catalog.recipes.map((r) => [r.id, r]));
   const slots = buildSlots(profile, start);
+  const against = (r: Recipe, others: { recipe: Recipe }[]) => (hasPreferences(profile) ? pull * againstPreferences(r, others.map((o) => o.recipe), profile, catalog) : 0);
   let current = plan;
   for (let iter = 0, max = profile.cheapest ? 30 : 12; iter < max; iter++) {
     // "Lo más barato posible" has no cap: keep swapping to cheaper dishes while one fits the week.
@@ -615,7 +715,7 @@ function fitBudget(plan: Plan, profile: Profile, catalog: Catalog, pool: Recipe[
         .filter((r) => !used.has(r.id) && r.mealTypes.includes(m.meal))
         .filter((r) => r.timeMinutes <= maxMinutes(profile, isWeekend(start, m.day)))
         .filter((r) => !noRepeats || eaten(r.id) < RECENT_PENALTY[0])
-        .map((r) => ({ r, c: recipeCostPerPortion(r, catalog), misfit: budgetMisfit(r, m, others, feedsLeftovers) + pastShelf(r, m.day, catalog) + eaten(r.id) }))
+        .map((r) => ({ r, c: recipeCostPerPortion(r, catalog), misfit: budgetMisfit(r, m, others, feedsLeftovers) + pastShelf(r, m.day, catalog) + eaten(r.id) + against(r, others) }))
         .filter((x) => x.c < currentCost * 0.8)
         .sort((a, b) => a.misfit - b.misfit || a.c - b.c)[0];
       if (!cheaper) continue;
@@ -687,6 +787,7 @@ export function swapCandidates(
     cheapRef: profile.cheapest ? medianCost(eligibleRecipes(profile, catalog), catalog) : undefined,
     rng: mulberry32(plan.seed + day * 7 + (meal === "cena" ? 1 : 0)),
     recent: recent && recentPenalties(recent),
+    pull: ONE_DISH_PULL,
   };
   const currentId = plan.meals.find((m) => m.day === day && m.meal === meal)?.recipeId;
   return eligibleRecipes(profile, catalog)
@@ -757,10 +858,15 @@ export function replan(plan: Plan, after: Profile, catalog: Catalog, todayIdx: n
     if (alt) next = replaceMeal(next, m.day, m.meal, alt.id);
   }
   // What was kept may cost more than the new budget allows: the free days make up for it.
-  const fitted = fitBudget(next, after, catalog, eligibleRecipes(after, catalog), start, { fixed, recent: recent && recentPenalties(recent) });
+  const fitted = fitBudget(next, after, catalog, eligibleRecipes(after, catalog), start, { fixed, recent: recent && recentPenalties(recent), pull: ONE_DISH_PULL });
+  const over = (p: Plan) => !after.cheapest && planCost(p, catalog) > planBudget(after);
+  // Over it for «Más verdura» or «Menos carne roja»: the budget comes first.
+  if (hasPreferences(after) && over(fitted)) {
+    return cheapestOf([fitted, replan(plan, withoutPreferences(after), catalog, todayIdx, recent, { seed, keepPicked, pantry })], catalog);
+  }
   // Still over it: the budget comes before what was eaten lately, so those dishes are back in play.
   // Only if that gets the week inside it, or closer by enough to be worth eating the same again.
-  if (recent?.length && !after.cheapest && planCost(fitted, catalog) > planBudget(after)) {
+  if (recent?.length && over(fitted)) {
     const anyDish = replan(plan, after, catalog, todayIdx, undefined, { seed, keepPicked, pantry });
     if (planCost(anyDish, catalog) <= Math.max(planBudget(after), planCost(fitted, catalog) * (1 - CHEAPER_ENOUGH))) return anyDish;
   }

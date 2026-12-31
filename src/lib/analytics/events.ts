@@ -7,6 +7,7 @@
 // or card numbers. Ids from the catalog (recipes, ingredients, stores, issuers),
 // counts, buckets and amounts are fine.
 
+import type { ExtraSuggestion } from "../extras";
 import type { Diet, MealType, Profile, StoreId } from "../types";
 
 /** An event without properties. */
@@ -18,6 +19,9 @@ export interface ProfileSummary {
   kids: number;
   household_size: number;
   diet: Diet;
+  /** «Más verdura» and «Menos carne roja», on or off. */
+  more_veg: boolean;
+  less_red_meat: boolean;
   /** Only how many: which allergies (or celiac disease) is health data and stays on the phone. */
   allergens_count: number;
   /** Null when the person chose «lo más barato» instead of a budget. */
@@ -26,12 +30,16 @@ export interface ProfileSummary {
   days: number;
   meals: "almuerzo" | "cena" | "ambas";
   cooking_time: Profile["time"];
+  /** Cooks dinner for the next day's lunch too (only with both meals). */
+  leftovers: boolean;
 }
 
 export type OnboardingStepAnswer = Partial<ProfileSummary> & { issuers_count?: number; disliked_count?: number };
 
 export type HandoffOutcome = "proceeded" | "blocked_pending" | "blocked_store_down" | "risk_sheet";
 export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app" | "cencosud_in_app" | "laanonima_in_app";
+/** How far a visit to a store's site in the app got (store-cart.tsx); each step once per visit. */
+export type StoreSiteStep = "opened" | "page_failed" | "page_loaded" | "signed_out" | "signed_in" | "load_tapped" | "login_required" | "load_resumed" | "interrupted" | "loaded" | "nothing_added" | "closed";
 export type FollowUpAnswer = "all" | "missing" | "later" | "dismissed";
 export type PmfAnswer = "muy" | "algo" | "nada" | "no_uso";
 
@@ -47,7 +55,7 @@ export interface EventProps {
   "Onboarding Step Back": { step: string; index: number };
   "Onboarding Blocked": { step: string; reason: string };
   "Onboarding Completed": { duration_s: number | null; is_first: boolean } & ProfileSummary;
-  "Onboarding Step Edited": { step: string; week_rebuilt: boolean };
+  "Onboarding Step Edited": { step: string; week_rebuilt: boolean; plan_id?: string; recipes?: string[] };
   "Plan Generated": {
     is_first_plan: boolean;
     with_prices: boolean;
@@ -57,27 +65,37 @@ export interface EventProps {
     estimated_total: number | null;
     budget_weekly: number | null;
     over_budget: boolean | null;
+    plan_id: string;
+    /** The dishes it proposes (catalog ids): with «Meal Swapped», how often each one is turned down. Left out when the household avoids an allergen (props.ts). */
+    recipes?: string[];
   };
   "Plan Generation Failed": { reason: "failed" | "slow" | "no_prices" };
   // Engagement
-  "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
+  "Meal Swapped": { plan_id: string; from_recipe: string; to_recipe: string; from_picked: boolean; day: number; meal: MealType; source: "row" | "menu" | "recipe"; price_delta?: number };
   "Swap Undone": NoProps;
-  "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" };
+  "Recipe Removed": { recipe_id: string; source: "menu" | "swap" | "vos" | "recipe" };
   "Recipe Restored": { recipe_id: string };
-  "Week Rebuilt": NoProps;
-  "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number };
-  "Recipe Viewed": { recipe_id: string; from_plan: boolean };
+  "Week Rebuilt": { plan_id: string; recipes?: string[] };
+  "Next Week Planned": { mode: "new" | "repeat"; weeks_planned: number; plan_id: string; recipes?: string[] };
+  "Recipe Viewed": { recipe_id: string; from_plan: boolean; source?: "library" | "search" };
   "Cooking Mode Started": { recipe_id: string };
   "Recipe Cooked": { recipe_id: string; steps: number };
   "Recipe Shared": { recipe_id: string };
+  "Recipe Library Viewed": NoProps;
+  "Recipe Library Searched": { results: number };
   // Cart and handoff
-  "Cart Viewed": { store: StoreId; lines: number; not_found: number; total: number; budget_weekly: number | null; over_budget: boolean | null; estimated: boolean };
+  "Cart Viewed": { store: StoreId; lines: number; not_found: number; total: number; budget_weekly: number | null; over_budget: boolean | null; estimated: boolean; picked: number };
   "Store Switched": { from: StoreId; to: StoreId; source: "picker" | "promo" | "onboarding" };
-  "Stores Compared": { stores_ok: number; cheapest: StoreId | null; savings_vs_current: number | null };
+  "Stores Compared": { stores_ok: number; stores_loading: number; cheapest: StoreId | null; savings_vs_current: number | null };
   "Product Chosen": { ingredient_id: string; store: StoreId };
   "Item Marked At Home": { ingredient_id: string };
   "List Shared": { method: "share" | "copy" | "copy_missing"; store: StoreId };
+  "Shopping List Opened": { store: StoreId; source: "cart" | "handoff" | "add"; lines: number; picked: number };
+  "Shopping List Used": { store: StoreId; lines: number; picked: number; min_since_plan: number; ticking_s: number };
+  /** `suggestion`: the fixed id of the one tapped, null for a typed one. Never what was typed. */
+  "List Item Added": { source: "typed" | "suggested"; suggestion: ExtraSuggestion["id"] | null; extras: number };
   "Handoff Tapped": { store: StoreId; outcome: HandoffOutcome };
+  "Store Site Step": { store: StoreId; step: StoreSiteStep; seconds: number };
   "Cart Sent To Store": { store: StoreId; method: CartSendMethod; lines: number; added: number; failed: number; total: number | null; first_for_plan: boolean };
   "Handoff Follow-Up Answered": { store: StoreId; answer: FollowUpAnswer };
   "Store Fetch Failed": { store: StoreId; kind: "timeout" | "lines_failed" | "down"; failed_lines: number; lines: number; background: boolean };
@@ -121,13 +139,19 @@ export const EVENT_NAMES = [
   "Cooking Mode Started",
   "Recipe Cooked",
   "Recipe Shared",
+  "Recipe Library Viewed",
+  "Recipe Library Searched",
   "Cart Viewed",
   "Store Switched",
   "Stores Compared",
   "Product Chosen",
   "Item Marked At Home",
   "List Shared",
+  "Shopping List Opened",
+  "Shopping List Used",
+  "List Item Added",
   "Handoff Tapped",
+  "Store Site Step",
   "Cart Sent To Store",
   "Handoff Follow-Up Answered",
   "Store Fetch Failed",
@@ -167,12 +191,15 @@ export function profileSummary(p: Profile): ProfileSummary {
     kids: p.kids,
     household_size: p.adults + p.kids,
     diet: p.diet,
+    more_veg: !!p.moreVeg,
+    less_red_meat: !!p.lessRedMeat,
     allergens_count: p.avoidAllergens.length,
     budget_weekly: p.cheapest ? null : p.budgetWeekly,
     store: p.store,
     days: p.days,
     meals: p.meals.length > 1 ? "ambas" : (p.meals[0] ?? "cena"),
     cooking_time: p.time,
+    leftovers: p.leftovers,
   };
 }
 

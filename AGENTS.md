@@ -8,7 +8,7 @@ Read the installed types in `node_modules/` or the versioned docs (`https://docs
 
 ## Layout
 
-- `src/app/` — routes only (thin files). `(tabs)/` = Semana · Compras · Vos as `NativeTabs`; `receta/[id]`, `empezar`, `armando`, `index` (bienvenida) are stack screens.
+- `src/app/` — routes only (thin files). `(tabs)/` = Semana · Recetas · Compras · Vos as `NativeTabs`; `receta/[id]`, `empezar`, `armando`, `index` (bienvenida) are stack screens.
 - `src/features/<area>/` — screens and their components.
 - `src/components/ui/` — shared primitives (`T`, `Button`, `IconButton`, `Chip`, `OptionCard`, `Tag`, `Sheet`, `Screen`, `DishPhoto`, `Doodle`, `Stepper`, `Switch`, `Segmented`, `Skeleton`, `Toaster`).
 - `src/theme/` — tokens ("Mesa" palette light/dark, Hanken Grotesk type roles) and `useColors()` / `makeStyles()`.

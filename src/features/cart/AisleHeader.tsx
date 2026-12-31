@@ -13,7 +13,7 @@ interface Props {
   title: string;
   /** Rows still to buy. */
   count: number;
-  /** Rows in the aisle. */
+  /** Rows in the aisle. None yet: no count. */
   total: number;
 }
 
@@ -34,9 +34,11 @@ export function AisleHeader({ title, count, total }: Props) {
         <Animated.View style={[s.check, check]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <Check size={14} strokeWidth={3} color={c.cobalt} />
         </Animated.View>
-        <Animated.View style={tally}>
-          <RollingNumber v="meta" tone="faint" text={String(count)} accessibilityLabel={done ? "Todo listo" : plural(count, "producto", "productos")} />
-        </Animated.View>
+        {total > 0 && (
+          <Animated.View style={tally}>
+            <RollingNumber v="meta" tone="faint" text={String(count)} accessibilityLabel={done ? "Todo listo" : plural(count, "producto", "productos")} />
+          </Animated.View>
+        )}
       </View>
     </View>
   );

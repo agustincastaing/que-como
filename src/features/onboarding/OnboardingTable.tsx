@@ -14,7 +14,7 @@ import { MiddleFigure, Table } from "@/features/table/Table";
 import { nextPreview, type WeekPreview, whyNot } from "@/features/table/week-preview";
 import { getState } from "@/lib/app-state";
 import { catalog, recipesById } from "@/lib/catalog";
-import { estimateFor, mealsPhrase, planDate, plural, weekdayShort } from "@/lib/derive";
+import { estimateFor, mealsPhrase, planDate, plural, preferencePhrases, weekdayShort } from "@/lib/derive";
 import { formatArs } from "@/lib/format";
 import { cartTotal, eligibleRecipes } from "@/lib/planner";
 import { PROMO_LOGOS } from "@/lib/promos/logos";
@@ -30,7 +30,7 @@ const ROOM: Partial<Record<StepId, { table: number; question: number }>> = {
   dias: { table: 288, question: 352 },
   presupuesto: { table: 288, question: 372 },
   alergias: { table: 296, question: 290 },
-  dieta: { table: 296, question: 280 },
+  dieta: { table: 296, question: 370 },
   "no-comen": { table: 288, question: 350 },
   pago: { table: 200, question: 440 },
   super: { table: 200, question: 440 },
@@ -72,6 +72,10 @@ export function useWeekPreview(draft: Draft, on: boolean): WeekPreview | null {
     }, wait);
     return () => clearTimeout(t);
   }, [draft, on]);
+  // The pace counts from when the week was ready: one that took long doesn't use up its own pause.
+  useEffect(() => {
+    last.current = Date.now();
+  }, [preview]);
   return on ? preview : null;
 }
 
@@ -136,6 +140,7 @@ function useMiddle(step: StepId, draft: Draft, preview: WeekPreview | null, r: n
     case "pago":
       return { key: "cards", node: <Cards picks={draft.wallet} /> };
     case "super": {
+      if (!draft.storeTouched) return { key: "trolley", node: <Doodle name="changuito" size={Math.round(r * 0.66)} /> };
       const store = storeMeta(draft.store);
       const logo = PROMO_LOGOS[store.id];
       return {
@@ -154,13 +159,19 @@ function useMiddle(step: StepId, draft: Draft, preview: WeekPreview | null, r: n
   }
 }
 
-/** VoiceOver doesn't see the plates change: it hears how many dishes an answer took off the table. */
+/** VoiceOver doesn't see the plates change: it hears how many dishes an answer took off the table, or moved with a preference. */
 function useSaySwaps(preview: WeekPreview | null, draft: Draft) {
   const before = useRef(preview);
   useEffect(() => {
     const prev = before.current;
     before.current = preview;
     if (!prev || !preview || prev.plan === preview.plan) return;
+    if (prev.profile.diet === preview.profile.diet && (!!prev.profile.moreVeg !== !!preview.profile.moreVeg || !!prev.profile.lessRedMeat !== !!preview.profile.lessRedMeat)) {
+      const had = new Set(prev.plan.meals.map((m) => m.recipeId));
+      const changed = new Set(preview.plan.meals.map((m) => m.recipeId).filter((id) => !had.has(id))).size;
+      if (changed) AccessibilityInfo.announceForAccessibility([`Cambiamos ${plural(changed, "plato", "platos")} de la semana`, ...preferencePhrases(preview.plan, preview.profile)].join(". ") + ".");
+      return;
+    }
     const gone = prev.plan.meals.filter((m) => {
       const r = recipesById.get(m.recipeId);
       return !m.fromLeftovers && r && whyNot(r, preview.profile);

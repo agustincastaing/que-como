@@ -7,8 +7,11 @@ import { tapHaptic } from "./haptics";
 import { APressable, clear, useSelect, usePress } from "./press";
 import { T } from "./Text";
 
-/** Outlined pill. Selected = filled ink. role=checkbox (multi) or radio. */
-export function Chip({ label, selected, onPress, multi = true, disabled, icon }: { label: string; selected: boolean; onPress: () => void; multi?: boolean; disabled?: boolean; icon?: ReactNode }) {
+/**
+ * Outlined pill. Selected = filled ink. role=checkbox (multi) or radio. With `action`, what a tap does said in words
+ * ("Sumar yerba"): it isn't a choice but a button, and that is its spoken name.
+ */
+export function Chip({ label, selected = false, onPress, multi = true, disabled, icon, action }: { label: string; selected?: boolean; onPress: () => void; multi?: boolean; disabled?: boolean; icon?: ReactNode; action?: string }) {
   const s = useStyles();
   const c = useColors();
   const sel = useSelect(selected);
@@ -26,8 +29,9 @@ export function Chip({ label, selected, onPress, multi = true, disabled, icon }:
   if (!iconChanged && !!icon !== firstIcon) setIconChanged(true);
   return (
     <APressable
-      accessibilityRole={multi ? "checkbox" : "radio"}
-      accessibilityState={{ checked: selected, disabled }}
+      accessibilityRole={action ? "button" : multi ? "checkbox" : "radio"}
+      accessibilityState={action ? { disabled } : { checked: selected, disabled }}
+      accessibilityLabel={action}
       disabled={disabled}
       {...press.handlers}
       onPress={() => {

@@ -33,6 +33,7 @@
 // cart) is optional without a version bump: absent reads as none, and an older
 // bundle that drops it only credits those leftovers as before.
 // `profile.removedRecipes` (dishes taken out by hand) is optional the same way: an older bundle proposes them again.
+// So are `profile.moreVeg` and `profile.lessRedMeat`: an older bundle plans without them.
 
 import { ALLERGEN_LABEL, DIET_LABEL, MEAL_LABEL, PROTEIN_LABEL, TIME_LABEL } from "./derive";
 import { catalog, ingredientsById, recipesById } from "./catalog";
@@ -40,9 +41,11 @@ import { eligibleRecipes, householdPortions, swapCandidates } from "./planner";
 import { isStoreId } from "./stores";
 import type { AppState, CartTweaks } from "./app-state";
 import { todayIso } from "./calendar";
+import { sanitizeExtras } from "./extras";
 import { isDateString, isIsoDay, isRecord } from "./guards";
 import { legacyHaveAtHome, type Pantry, type PantryItem } from "./pantry";
 import { sanitizeCapUsage, sanitizeWallet } from "./promos/wallet";
+import type { Picked } from "./shopping-list";
 import type { Allergen, Diet, MealType, Plan, PlannedMeal, Profile, Protein, StoreId, TimePreference } from "./types";
 
 /** Version written by this bundle. Bump it together with a new entry in MIGRATIONS. */
@@ -160,6 +163,8 @@ export function profileFields(raw: unknown): ProfileFields {
   if (typeof r.postalCode === "string" && /^\d{4}$/.test(r.postalCode)) f.postalCode = r.postalCode;
   if (typeof r.cheapest === "boolean") f.cheapest = r.cheapest;
   if (r.noCap === true && !f.cheapest) f.noCap = true;
+  if (r.moreVeg === true) f.moreVeg = true;
+  if (r.lessRedMeat === true && f.diet === "omnivoro") f.lessRedMeat = true;
   const removed = knownIds<string>(r.removedRecipes, (id) => recipesById.has(id));
   if (removed?.ids.length) f.removedRecipes = removed.ids;
 
@@ -176,7 +181,11 @@ interface ProfileResult {
 function sanitizeProfile(raw: unknown): ProfileResult {
   if (raw === null || raw === undefined) return { profile: null };
   const { fields, missing, lostAllergen } = profileFields(raw);
-  if (missing.length || lostAllergen) return { profile: null, recovered: fields };
+  if (missing.length || lostAllergen) {
+    // A store that wasn't there (or isn't one any more) was filled in with a default: not their answer.
+    const { store, ...rest } = fields;
+    return { profile: null, recovered: isRecord(raw) && isStoreId(raw.store) ? { ...rest, store } : rest };
+  }
   return { profile: fields as Profile };
 }
 
@@ -309,6 +318,13 @@ function sanitizePantry(raw: unknown): Pantry {
   return out;
 }
 
+/** The ticks of a week bought in person: without its date nothing says whose they are. */
+function sanitizePicked(raw: unknown): Picked | undefined {
+  if (!isRecord(raw) || !isIsoDay(raw.week) || !isRecord(raw.items)) return undefined;
+  const items = Object.fromEntries(Object.entries(raw.items).filter((e): e is [string, number] => ingredientsById.has(e[0]) && isPositive(e[1])));
+  return { week: raw.week, items };
+}
+
 function sanitizeTweaks(raw: unknown): CartTweaks {
   const r = isRecord(raw) ? raw : {};
   const pantry = sanitizePantry(r.pantry);
@@ -326,7 +342,9 @@ function sanitizeTweaks(raw: unknown): CartTweaks {
   const shoppedFor = typeof r.shoppedFor === "string" && r.shoppedFor ? r.shoppedFor : undefined;
   // Ingredients of that week that never reached the cart; meaningless without it.
   const notBought = shoppedFor && Array.isArray(r.notBought) ? [...new Set(r.notBought.filter((id): id is string => typeof id === "string" && ingredientsById.has(id)))] : [];
-  return { pantry, productChoice, qtyOverride, ...(shoppedFor ? { shoppedFor } : {}), ...(notBought.length ? { notBought } : {}) };
+  const picked = sanitizePicked(r.picked);
+  const extras = sanitizeExtras(r.extras);
+  return { pantry, productChoice, qtyOverride, ...(shoppedFor ? { shoppedFor } : {}), ...(notBought.length ? { notBought } : {}), ...(picked ? { picked } : {}), ...(extras.length ? { extras } : {}) };
 }
 
 // ---------------------------------------------------------------------------

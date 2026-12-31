@@ -13,7 +13,7 @@ import { dayDate, isoDay } from "@/lib/calendar";
 import { fullWeekDays, isEligible, planBudget } from "@/lib/planner";
 import { type AppState, takeRefilledMeals, useAppState } from "@/lib/app-state";
 import { useCart } from "@/lib/cart-client";
-import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
+import { estimateFor, featuredMeal, mealsPhrase, planDate, planPhrase, plural, preferencePhrases, rangeLabel, restrictionPhrase, slotKey, startOfToday, storeCostPerPortion, todayIndex, unitPriceOf, weekdayName } from "@/lib/derive";
 import { storeMeta } from "@/lib/store-meta";
 import { useReviewAsk } from "@/lib/store-review";
 import { useNow } from "@/lib/use-now";
@@ -174,7 +174,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
   const finished = !upcoming && !featured;
   const reminders = useRemindersCard(!finished);
   const tail = useMemo(() => tailOf(app.history, plan, profile, now), [app.history, plan, profile, now]);
-  const sub = [rangeLabel(plan, days), planPhrase(profile), ...restrictionPhrase(profile)];
+  const sub = [rangeLabel(plan, days), planPhrase(profile), ...preferencePhrases(plan, profile), ...restrictionPhrase(profile)];
   const showMeal = profile.meals.length > 1;
 
   // A small pool (vegan + allergies) repeats dishes: say so instead of letting it look like a bug.
@@ -258,7 +258,7 @@ function Week({ app, plan, profile }: { app: AppState; plan: Plan; profile: Prof
         <WeekTotal cart={cart} budget={budget} partial={planBudget(profile) < profile.budgetWeekly} storeName={store.name} />
         {!finished && <ShoppingDayHint app={app} cart={cart} />}
 
-        {!finished && offersBudgetFix(cart, budget) && (
+        {!finished && !cart.wait && offersBudgetFix(cart, budget) && (
           // The whole note is the link (44pt); the underlined words say where it goes.
           <Tappable accessibilityRole="link" accessibilityLabel="Cambiá un plato por uno más barato o subí el presupuesto" onPress={() => router.push("/empezar?paso=presupuesto&editar=1")} style={s.note}>
             <Info size={18} color={c.inkMuted} />

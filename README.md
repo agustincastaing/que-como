@@ -81,7 +81,7 @@ Onboarding ──► Profile (AsyncStorage)
 - **A seeded planner.** `src/lib/planner.ts` is a pure function of the profile, the catalog and a seed: hard filters for diet and allergens, then greedy scoring per slot (cooking time, variety, ingredient reuse, perishables early, budget, pantry).
 - **Heuristic matching.** `src/lib/stores/match.ts` turns "500 g de nalga" into a product: it discards the wrong aisles and trap words, ranks by relevance and picks the cheapest option that covers the quantity.
 - **Bank promos.** The only remote piece the project owns is a static JSON feed of bank and wallet promotions, built by the pipeline in [`services/promos`](services/promos) and bundled as a snapshot for when it is unreachable.
-- **Its own catalog.** 50 everyday Argentine recipes and 77 ingredients with typical pack sizes and estimated prices (`src/data/`). `pnpm validate` checks allergens and diets: an allergen error is treated as a safety bug.
+- **Its own catalog.** 60 everyday Argentine recipes and 77 ingredients with typical pack sizes and estimated prices (`src/data/`). `pnpm validate` checks allergens and diets: an allergen error is treated as a safety bug.
 - **Native where it counts.** System tab bar and sheets, haptics, share sheet, local reminders, one a day at most ("Hoy conviene comprar en Coto", "¿El pollo está en el freezer?") and a kitchen mode that keeps the screen awake.
 
 The full design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

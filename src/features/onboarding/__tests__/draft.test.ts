@@ -114,6 +114,36 @@ describe("«No quiero poner tope» is part of the household's answers", () => {
   });
 });
 
+describe("«Más verdura» and «Menos carne roja»", () => {
+  const { profileFields } = require("@/lib/app-state-schema") as typeof import("@/lib/app-state-schema");
+  const { finalProfile } = require("@/features/onboarding/draft") as typeof import("@/features/onboarding/draft");
+
+  it("are only ever true or absent, as saved and as read back", () => {
+    const p = finalProfile({ ...newDraft(), moreVeg: true, lessRedMeat: true, removedRecipes: ["pizza-casera"] });
+    expect(p).toMatchObject({ moreVeg: true, lessRedMeat: true });
+    // The same order in both: an untouched step compares equal to the saved profile.
+    expect(JSON.stringify(profileFields(JSON.parse(JSON.stringify(p))).fields)).toBe(JSON.stringify(p));
+    expect(JSON.stringify(finalProfile(draftFromProfile(p, [], 1)))).toBe(JSON.stringify(p));
+    const plain = finalProfile(newDraft());
+    expect("moreVeg" in plain || "lessRedMeat" in plain).toBe(false);
+  });
+
+  it("anything but true is dropped, and red meat only counts with «De todo»", () => {
+    for (const bad of [false, "true", 1, null, {}]) {
+      const { fields } = profileFields({ ...finalProfile(newDraft()), moreVeg: bad, lessRedMeat: bad });
+      expect("moreVeg" in fields || "lessRedMeat" in fields).toBe(false);
+    }
+    const { fields } = profileFields({ ...finalProfile(newDraft()), diet: "pescetariano", moreVeg: true, lessRedMeat: true });
+    expect(fields.moreVeg).toBe(true);
+    expect("lessRedMeat" in fields).toBe(false);
+    expect("lessRedMeat" in finalProfile({ ...newDraft(), diet: "vegano", lessRedMeat: true })).toBe(false);
+  });
+
+  it("a draft left half way keeps them", () => {
+    expect(sanitizeDraft(JSON.parse(JSON.stringify({ ...newDraft(), moreVeg: true, lessRedMeat: true })))).toMatchObject({ moreVeg: true, lessRedMeat: true });
+  });
+});
+
 it("a draft remembers the step it was left at, and it never reaches the profile", () => {
   const { finalProfile } = require("../draft");
   expect(sanitizeDraft({ ...newDraft(), at: "dieta" }).at).toBe("dieta");

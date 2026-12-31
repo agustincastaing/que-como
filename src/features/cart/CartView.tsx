@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, RefreshControl, ScrollView, Share, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, LinearTransition, ReduceMotion } from "react-native-reanimated";
 import { Button, notifyHaptic, Screen, softHaptic, T, tapHaptic } from "@/components/ui";
 import { afterSheet } from "@/features/plan/actions";
@@ -22,6 +22,7 @@ import { choiceKey, tweakAtHome, tweakChoice, tweakHave, tweakNeeded } from "@/l
 import { recipesById } from "@/lib/catalog";
 import { editStepHref, pantrySplit, plural, pantryDay } from "@/lib/derive";
 import { useLaAnonimaReach } from "@/lib/use-la-anonima";
+import type { Extra } from "@/lib/extras";
 import { formatArs } from "@/lib/format";
 import { cancelHandoff, leftInCart, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { warnInDev } from "@/lib/log";
@@ -29,6 +30,7 @@ import { scheduleOneOff } from "@/lib/notifications";
 import { dayRef, reminderFor } from "@/lib/promos/copy";
 import { bestDays, cheaperThanOwn, type Option, pickBest, riskOf } from "@/lib/promos/engine";
 import { getPromoLocal, markRiskShown, setPromoReminder } from "@/lib/promos/local";
+import { shoppingLines } from "@/lib/shopping-list";
 import { shortStoreName, storeMeta } from "@/lib/store-meta";
 import type { StoreId } from "@/lib/types";
 import { showToast } from "@/lib/ui-store";
@@ -38,11 +40,12 @@ import { CartLine } from "./CartLine";
 import { CartNotices } from "./CartNotices";
 import { CartSkeleton, EmptyCart } from "./CartStates";
 import { CartSummary } from "./CartSummary";
+import { ExtrasRow } from "./Extras";
 import { completesAisle, useBudgetCrossing } from "./feedback";
 import { FollowUpSheet } from "./FollowUp";
 import { buildHaveLines, buildLines, type DisplayLine, displayName, groupByAisle, handoffReady, needsTaccCheck, packDetail, sentProducts } from "./model";
 import { tileImage } from "./ProductTile";
-import { HandoffSheet, ProductSheet } from "./sheets";
+import { HandoffSheet, ProductSheet, SHOP_LABEL } from "./sheets";
 import { StorePickerSheet } from "./StorePickerSheet";
 import { useComparison } from "./useComparison";
 import { WeekStrip } from "./WeekStrip";
@@ -69,6 +72,33 @@ export function CartView() {
   if (!app || !visited) return <CartSkeleton />;
   if (!app.plan || !app.profile) return <EmptyCart />;
   return <CartScreen app={app} />;
+}
+
+const NO_EXTRAS: Extra[] = [];
+
+/** Clear of the dock: its first button, and what the second adds. */
+const SCROLL_END = 112;
+const SHOP_ROOM = 48;
+
+/** What opens the list to buy in person: how it's going, once it's started. */
+export function shopLabel(picked: number, total: number) {
+  if (!picked) return SHOP_LABEL;
+  return picked < total ? `Seguir con la lista: ${total - picked === 1 ? "falta 1" : `faltan ${total - picked}`}` : "Ver la lista: tenés todo";
+}
+
+/** One navigation per time the screen is in front: a double tap doesn't open it twice. */
+function useOncePerFocus<A extends unknown[]>(go: (...args: A) => void) {
+  const gone = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      gone.current = false;
+    }, []),
+  );
+  return (...args: A) => {
+    if (gone.current) return;
+    gone.current = true;
+    go(...args);
+  };
 }
 
 /** "29 oct, 18:40" */
@@ -156,6 +186,16 @@ function CartScreen({ app }: { app: AppState }) {
   const haveLines = useMemo(() => buildHaveLines(pantrySplit(app.plan!, app.tweaks.pantry).covered, cart.known), [app.plan, app.tweaks.pantry, cart.known]);
   const groups = useMemo(() => groupByAisle([...lines, ...haveLines]), [lines, haveLines]);
 
+  // «Ir al súper con la lista» (/lista): its own ticks, over the same week.
+  const { fontScale } = useWindowDimensions();
+  const toShop = useMemo(() => shoppingLines(app.plan!, app.tweaks), [app.plan, app.tweaks]);
+  const picked = toShop.filter((l) => l.picked).length;
+  // What was added by hand is on that list too: in how it's going, never in what the events count.
+  const extras = app.tweaks.extras ?? NO_EXTRAS;
+  const shopTotal = toShop.length + extras.length;
+  const shopPicked = picked + extras.filter((e) => e.picked).length;
+  const shop = useOncePerFocus((to: "/lista" | "/lista?desde=llevar" | "/lista?sumar=1") => router.push(to));
+
   const priced = !!cart.data && !cart.stale && cart.status === "ok";
   const canHandoff = handoffReady(cart);
   const missing = lines.filter((l) => l.resolved && l.resolved.status !== "ok");
@@ -177,7 +217,7 @@ function CartScreen({ app }: { app: AppState }) {
     latest.current = { groups, crossing };
   });
   // Once per visit, when the prices settle (or after VIEW_SETTLE_MS with what is there).
-  const viewProps = { store: app.store, lines: lines.length, not_found: health.notFound, total: cart.total, budget_weekly: budget, over_budget: overBudget(cart.total, budget), estimated: cart.estimated };
+  const viewProps = { store: app.store, lines: lines.length, not_found: health.notFound, total: cart.total, budget_weekly: budget, over_budget: overBudget(cart.total, budget), estimated: cart.estimated, picked };
   const viewLatest = useRef(viewProps);
   useEffect(() => {
     viewLatest.current = viewProps;
@@ -227,6 +267,7 @@ function CartScreen({ app }: { app: AppState }) {
     groups.map((g) => ({ label: g.label, items: g.lines.filter((l) => !l.have).map((l) => ({ name: displayName(l), detail: packDetail(l), price: l.price })) })),
     cart.total,
     formatArs,
+    extras.map((e) => e.name),
   );
 
   const openHandoff = () => {
@@ -357,17 +398,17 @@ function CartScreen({ app }: { app: AppState }) {
         loading={loading}
         stale={cart.stale}
         products={lines.length}
-        estimated={health.down ? 0 : health.notFound + health.errored}
+        estimated={health.down ? 0 : missing.length}
         budget={budget}
         storeLink={storeLink}
         compareLine={compareLine}
         onShare={share}
         onStores={() => {
           setStoresOpen(true);
-          track("Stores Compared", { stores_ok: cmp.compared, cheapest: cmp.cheapest, savings_vs_current: cmp.summary?.kind === "saving" ? cmp.summary.saving : null });
+          track("Stores Compared", { stores_ok: cmp.compared, stores_loading: cmp.loading, cheapest: cmp.cheapest, savings_vs_current: cmp.summary?.kind === "saving" ? cmp.summary.saving : null });
         }}
       />
-      <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />
+      <CartNotices short={short} failed={cart.status === "error" && !cart.data} offline={offline} health={health} wait={cart.wait} taccCount={taccCount} onRetry={cart.retryFailed} onRefresh={cart.retry} />
 
       <Animated.View layout={GLIDE}>
         {/* With the link above already saying another store saves as much or more, the card isn't shown against it. */}
@@ -407,19 +448,25 @@ function CartScreen({ app }: { app: AppState }) {
       </View>,
     );
   }
+  body.push(<ExtrasRow key="extras" extras={extras} short={short} onPress={() => shop("/lista?sumar=1")} />);
   body.push(<View key="footer">{footer}</View>);
 
   return (
     <Screen
       static
-      dock={<Button label={`Llevar al carrito de ${short}`} onPress={openHandoff} accessibilityHint={canHandoff ? undefined : "Los precios todavía se están actualizando"} />}
+      dock={
+        <View style={s.dock}>
+          <Button label={`Llevar al carrito de ${short}`} onPress={openHandoff} accessibilityHint={canHandoff ? undefined : "Los precios todavía se están actualizando"} />
+          {shopTotal > 0 && <Button variant="link" haptic fullWidth label={shopLabel(shopPicked, shopTotal)} onPress={() => shop("/lista")} />}
+        </View>
+      }
     >
       {/* A plain ScrollView (a week's list is a few dozen rows): rows are animated views in normal flow, so a ticked row can glide to its new spot. */}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         // The list sits inside the screen's 20pt margins; only the meal strip bleeds to the edges (its own -20 margin).
-        contentContainerStyle={s.scroll}
+        contentContainerStyle={{ paddingBottom: SCROLL_END + (shopTotal ? SHOP_ROOM * Math.max(1, fontScale) : 0) }}
         stickyHeaderIndices={stickyIndices}
         onScrollEndDrag={() => setHolding(false)}
         refreshControl={<RefreshControl refreshing={pulled} onRefresh={refresh} tintColor={c.inkFaint} />}
@@ -488,6 +535,14 @@ function CartScreen({ app }: { app: AppState }) {
         lines={lines}
         listText={listText}
         total={cart.total}
+        onShop={
+          shopTotal
+            ? () => {
+                setHandoffOpen(false);
+                afterSheet(() => shop("/lista?desde=llevar"));
+              }
+            : undefined
+        }
       />
       <FollowUpSheet />
     </Screen>
@@ -501,5 +556,5 @@ function choiceIgnored(app: AppState, l: DisplayLine) {
 
 const useStyles = makeStyles((c) => ({
   footer: { marginTop: 32 },
-  scroll: { paddingBottom: 112 },
+  dock: { gap: 4 },
 }));

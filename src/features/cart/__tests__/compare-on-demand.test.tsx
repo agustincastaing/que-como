@@ -160,6 +160,15 @@ it("a store asked for once Coto's list is in is compared, and its row ends with 
   expect(shown().summary).toMatch(/^El más barato de 4/);
 });
 
+it("nothing is asked of La Anónima in the background, only when the person compares it", async () => {
+  await open();
+  await advance(60_000);
+  expect(mockCalls).not.toContain("laanonima");
+  await act(async () => askCompare("laanonima"));
+  await advance(500);
+  expect(mockCalls).toContain("laanonima");
+});
+
 it("asked while Coto's list is still loading, it starts right away instead of pretending to", async () => {
   mockMode.coto = "held";
   await open();

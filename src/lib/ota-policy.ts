@@ -8,9 +8,9 @@ export const CHECK_EVERY_MS = 30 * 60_000;
 /** Reload into a downloaded update only after this long in the background: the person has left what they were doing. */
 export const RELOAD_AFTER_BACKGROUND_MS = 10 * 60_000;
 
-/** Routes where a restart would throw away work in progress: onboarding, "armando", a recipe being cooked. */
+/** Routes where a restart would throw away work in progress: onboarding, "armando", a recipe being cooked, the list in the aisles. */
 export function isMidTaskRoute(pathname: string): boolean {
-  return /^\/(empezar|armando|receta)(\/|$)/.test(pathname);
+  return /^\/(empezar|armando|receta|lista)(\/|$)/.test(pathname);
 }
 
 export interface ForegroundInput {
