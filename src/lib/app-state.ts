@@ -11,6 +11,7 @@ import { decodeStoredState, EMPTY_STATE, STATE_VERSION, storedForm, type DecodeR
 import { carryOver, isExpired, type Pantry } from "./pantry";
 import type { CapUsage, UserWallet } from "./promos/types";
 import { sanitizeCapUsage, sanitizeWallet } from "./promos/wallet";
+import type { Picked } from "./shopping-list";
 import { BACKUP_PREFIX, STORAGE_KEYS } from "./storage";
 import { createStore } from "./store";
 import { hash36 } from "./text";
@@ -23,13 +24,15 @@ export interface CartTweaks {
   productChoice: Record<string, string>;
   /** Manual amount per ingredient, in the ingredient's unit (g, ml or u), set with the quantity stepper. */
   qtyOverride: Record<string, number>;
-  /** Id of the plan whose list was taken to the store (cart loaded, list shared or copied): its leftover packs count next week. */
+  /** Id of the plan whose list was taken to the store (cart loaded, list shared or copied, or nearly all of it ticked in person): its leftover packs count next week. */
   shoppedFor?: string;
   /**
    * Ingredients of `shoppedFor` that never reached the store's cart (not found, Coto couldn't add
    * them, «Faltaron cosas»): no leftover packs of theirs go to the pantry. Only kept with `shoppedFor`.
    */
   notBought?: string[];
+  /** What was ticked buying in person («Ir al súper con la lista»), for one week. See shopping-list.ts. */
+  picked?: Picked;
 }
 
 export interface NewWeek {
@@ -50,7 +53,7 @@ export function tweaksForNewWeek(tweaks: CartTweaks, { start, finished, bought }
   const pantry = finished
     ? carryOver(tweaks.pantry, finished, { start, bought, asked: tweaks.qtyOverride, shopped: tweaks.shoppedFor === finished.id, notBought: tweaks.notBought })
     : Object.fromEntries(Object.entries(tweaks.pantry).filter(([id, item]) => !isExpired(id, item, start)));
-  const { shoppedFor: _, notBought: __, ...rest } = tweaks;
+  const { shoppedFor: _, notBought: __, picked: ___, ...rest } = tweaks;
   return { ...rest, pantry, qtyOverride: {} };
 }
 

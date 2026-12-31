@@ -32,6 +32,8 @@ export type OnboardingStepAnswer = Partial<ProfileSummary> & { issuers_count?: n
 
 export type HandoffOutcome = "proceeded" | "blocked_pending" | "blocked_store_down" | "risk_sheet";
 export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app" | "cencosud_in_app" | "laanonima_in_app";
+/** How far a visit to a store's site in the app got (store-cart.tsx); each step once per visit. */
+export type StoreSiteStep = "opened" | "page_failed" | "page_loaded" | "signed_out" | "signed_in" | "load_tapped" | "login_required" | "load_resumed" | "interrupted" | "loaded" | "nothing_added" | "closed";
 export type FollowUpAnswer = "all" | "missing" | "later" | "dismissed";
 export type PmfAnswer = "muy" | "algo" | "nada" | "no_uso";
 
@@ -73,13 +75,16 @@ export interface EventProps {
   "Recipe Library Viewed": NoProps;
   "Recipe Library Searched": { results: number };
   // Cart and handoff
-  "Cart Viewed": { store: StoreId; lines: number; not_found: number; total: number; budget_weekly: number | null; over_budget: boolean | null; estimated: boolean };
+  "Cart Viewed": { store: StoreId; lines: number; not_found: number; total: number; budget_weekly: number | null; over_budget: boolean | null; estimated: boolean; picked: number };
   "Store Switched": { from: StoreId; to: StoreId; source: "picker" | "promo" | "onboarding" };
   "Stores Compared": { stores_ok: number; cheapest: StoreId | null; savings_vs_current: number | null };
   "Product Chosen": { ingredient_id: string; store: StoreId };
   "Item Marked At Home": { ingredient_id: string };
   "List Shared": { method: "share" | "copy" | "copy_missing"; store: StoreId };
+  "Shopping List Opened": { store: StoreId; source: "cart" | "handoff"; lines: number; picked: number };
+  "Shopping List Used": { store: StoreId; lines: number; picked: number; min_since_plan: number; ticking_s: number };
   "Handoff Tapped": { store: StoreId; outcome: HandoffOutcome };
+  "Store Site Step": { store: StoreId; step: StoreSiteStep; seconds: number };
   "Cart Sent To Store": { store: StoreId; method: CartSendMethod; lines: number; added: number; failed: number; total: number | null; first_for_plan: boolean };
   "Handoff Follow-Up Answered": { store: StoreId; answer: FollowUpAnswer };
   "Store Fetch Failed": { store: StoreId; kind: "timeout" | "lines_failed" | "down"; failed_lines: number; lines: number; background: boolean };
@@ -131,7 +136,10 @@ export const EVENT_NAMES = [
   "Product Chosen",
   "Item Marked At Home",
   "List Shared",
+  "Shopping List Opened",
+  "Shopping List Used",
   "Handoff Tapped",
+  "Store Site Step",
   "Cart Sent To Store",
   "Handoff Follow-Up Answered",
   "Store Fetch Failed",
