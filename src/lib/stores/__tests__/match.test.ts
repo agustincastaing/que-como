@@ -131,8 +131,13 @@ describe("relevance: trap words and wrong products", () => {
     // Egg pasta: the dishes with dry pasta are planned for vegan households.
     ["fideos-spaghetti", "Fideos Al Huevo Don Felipe Nido Spaghetti 500 g", "fideos spaghetti 500 g"],
     ["fideos-tirabuzon", "Fideos Tirabuzón Al Huevo 500 g", "fideos tirabuzon 500 g"],
-    // Breaded, and its name doesn't say it.
+    // Breaded, and the name doesn't say it.
     ["pechuga-pollo", "Supremas Pollo X4 Granja Del Sol 360 Grm", "suprema de pollo"],
+    ["pechuga-pollo", "Suprema Pollo SADIA 720 Gr", "suprema de pollo"],
+    // Filled pasta, with egg.
+    ["ricota", "Panzerottis de Ricota y Espinaca 500 g", "ricota"],
+    // 2 kg to use 300 g.
+    ["pechuga-pollo", "Suprema De Pollo Congelada 2 Kg", "suprema de pollo"],
     // Seen in carts on 2026-12-09.
     ["cebolla", "Cebolla Ahumada Locos X El Asado 60g", "cebolla x kg"],
     ["merluza-filet", "Filet Merluza Croc. Hierbas X 1 Kg Grangys", "filet de merluza"],

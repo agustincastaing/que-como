@@ -4170,6 +4170,12 @@
         "ingredientId": "limon",
         "qty": 20,
         "unit": "g"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
       }
     ],
     "pantry": [
@@ -4184,7 +4190,7 @@
       "Cocinalas en una plancha bien caliente con aceite, 4 a 6 minutos por lado, hasta que el centro no tenga nada rosado.",
       "Mientras tanto, lavá y secá la lechuga, y cortá el tomate en rodajas.",
       "Condimentá la ensalada con el jugo del limón, aceite y sal.",
-      "Serví el pollo con el arroz y la ensalada al lado."
+      "Serví el pollo con el arroz, el perejil arriba y la ensalada al lado."
     ],
     "image": "/recipes/pollo-a-la-plancha-con-arroz-y-ensalada.jpg"
   },
@@ -4399,6 +4405,12 @@
         "qty": 3,
         "unit": "g",
         "note": "picado"
+      },
+      {
+        "ingredientId": "perejil",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
       }
     ],
     "pantry": [
@@ -4410,63 +4422,68 @@
     ],
     "steps": [
       "Salpimentá el pollo y doralo en una olla con aceite por todos lados, unos 8 minutos. Reservalo en un plato.",
-      "En la misma olla rehogá la cebolla, el morrón y el ajo 6 minutos.",
-      "Sumá el tomate con su jugo, el pimentón y el laurel. Volvé a poner el pollo, tapá y cociná a fuego bajo 15 minutos.",
-      "Agregá las papas y agua caliente hasta cubrirlas a medias. Tapá y cociná 25 minutos más.",
+      "Mientras se dora, cortá las verduras. En la misma olla rehogá la cebolla, el morrón y el ajo 5 minutos.",
+      "Sumá el tomate con su jugo, el pimentón, el laurel, las papas y el pollo. Agregá agua caliente hasta cubrir las papas a medias.",
+      "Tapá y cociná a fuego medio-bajo 35 minutos. Está listo cuando las papas están tiernas y la carne se despega del hueso, sin nada rosado.",
       "Sumá las arvejas y dejá 3 minutos.",
-      "Está listo cuando las papas están tiernas y la carne se despega del hueso, sin nada rosado."
+      "Serví con el perejil picado arriba."
     ],
     "image": "/recipes/pollo-a-la-portuguesa.jpg"
   },
   {
-    "id": "fideos-con-pollo-y-espinaca",
-    "name": "Fideos con pollo y espinaca",
-    "description": "Pollo dorado en cubos, espinaca apenas cocida y ajo.",
+    "id": "ensalada-de-pollo-y-morrones",
+    "name": "Ensalada de pollo y morrones asados",
+    "description": "Pollo a la plancha tibio, morrones asados, tomate y hojas frescas.",
     "mealTypes": [
       "almuerzo",
       "cena"
     ],
-    "timeMinutes": 30,
+    "timeMinutes": 35,
     "difficulty": "facil",
-    "costTier": 1,
+    "costTier": 2,
     "diets": [
       "omnivoro"
     ],
-    "allergens": [
-      "gluten"
-    ],
+    "allergens": [],
     "protein": "pollo",
     "tags": [
       "rapido",
-      "sarten",
-      "plato-unico"
+      "liviano",
+      "verano",
+      "sarten"
     ],
     "ingredients": [
       {
-        "ingredientId": "fideos-spaghetti",
-        "qty": 80,
-        "unit": "g"
-      },
-      {
         "ingredientId": "pechuga-pollo",
-        "qty": 120,
-        "unit": "g",
-        "note": "en cubos"
-      },
-      {
-        "ingredientId": "espinaca",
         "qty": 150,
         "unit": "g"
       },
       {
-        "ingredientId": "ajo",
-        "qty": 5,
+        "ingredientId": "lechuga",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 100,
         "unit": "g",
-        "note": "picado"
+        "note": "en mitades"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 100,
+        "unit": "g",
+        "note": "en gajos"
+      },
+      {
+        "ingredientId": "cebolla-verdeo",
+        "qty": 10,
+        "unit": "g",
+        "note": "en tiras finas"
       },
       {
         "ingredientId": "limon",
-        "qty": 10,
+        "qty": 20,
         "unit": "g"
       }
     ],
@@ -4476,14 +4493,14 @@
       "aceite"
     ],
     "steps": [
-      "Lavá bien la espinaca, sacale los tallos gruesos y cortala en tiras.",
-      "Dorá el pollo salpimentado en una sartén grande con aceite 6 a 8 minutos, hasta que no quede nada rosado al cortar un cubo. Retiralo a un plato limpio.",
-      "Herví los fideos en agua con sal el tiempo del paquete. Guardá un poco del agua antes de escurrirlos.",
-      "En la sartén del pollo dorá apenas el ajo y sumá la espinaca hasta que baje, 3 minutos.",
-      "Agregá los fideos, el pollo y un chorro del agua que guardaste. Mezclá 1 minuto.",
-      "Apagá el fuego, sumá unas gotas de limón y serví."
+      "Calentá bien una plancha o sartén. Asá los morrones con la piel hacia abajo 12 minutos, hasta que se tuesten.",
+      "Tapalos en un bol 5 minutos, sacales la piel y cortalos en tiras anchas.",
+      "Mientras tanto, abrí las pechugas al medio para que queden finas y salpimentalas.",
+      "Cocinalas en la misma plancha con aceite, 4 a 6 minutos por lado, hasta que el centro no tenga nada rosado. Pasalas a un plato limpio y cortalas.",
+      "Lavá y secá la lechuga. Armá la ensalada con el tomate, los morrones y el verdeo.",
+      "Sumá el pollo tibio y condimentá con el jugo del limón, aceite, sal y pimienta."
     ],
-    "image": "/recipes/fideos-con-pollo-y-espinaca.jpg"
+    "image": "/recipes/ensalada-de-pollo-y-morrones.jpg"
   },
   {
     "id": "fideos-con-tomate-y-albahaca",
@@ -4617,7 +4634,7 @@
       "Dorá los zapallitos en una sartén grande con aceite y sal, 8 minutos a fuego fuerte, sin moverlos mucho.",
       "Bajá el fuego, sumá el ajo y cociná 2 minutos.",
       "Mientras tanto, herví los fideos el tiempo del paquete. Guardá un poco del agua antes de escurrirlos.",
-      "Mezclá los fideos con los zapallitos y un chorro del agua que guardaste, hasta que se forme una salsita.",
+      "Mezclá los fideos con los zapallitos y un chorro del agua que guardaste, hasta que se forme una salsa ligera.",
       "Apagá el fuego, sumá unas gotas de limón y la albahaca, y serví."
     ],
     "image": "/recipes/fideos-con-zapallitos-y-albahaca.jpg"

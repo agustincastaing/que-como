@@ -105,7 +105,7 @@ describe("smallPoolRepeats", () => {
   });
 
   it("counts what fits the time limit, when that is what leaves so few", () => {
-    const celiac: Profile = { ...dinners, avoidAllergens: ["gluten", "lacteos"], time: "rapido" };
+    const celiac: Profile = { ...dinners, avoidAllergens: ["gluten", "lacteos", "huevo"], time: "rapido" };
     const one = generatePlan(celiac, catalog, { seed: 1, startDate: on(2) });
     const back: Plan = { ...one, startDate: "2026-11-09" };
     const quick = recipes.filter((r) => !r.allergens.some((a) => celiac.avoidAllergens.includes(a)) && r.timeMinutes <= 35).length;

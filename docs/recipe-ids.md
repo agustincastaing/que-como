@@ -60,7 +60,7 @@ The fixed ids of the catalog. `scripts/validate-catalog.mjs` reads this table an
 | arroz-primavera-con-pollo | Arroz primavera con pollo |
 | pollo-al-horno-con-verduras | Pollo al horno con verduras |
 | pollo-a-la-portuguesa | Pollo a la portuguesa |
-| fideos-con-pollo-y-espinaca | Fideos con pollo y espinaca |
+| ensalada-de-pollo-y-morrones | Ensalada de pollo y morrones asados |
 | fideos-con-tomate-y-albahaca | Fideos con tomate fresco y albahaca |
 | fideos-con-zapallitos-y-albahaca | Fideos con zapallitos y albahaca |
 | fideos-con-espinaca-y-ricota | Fideos con espinaca y ricota |

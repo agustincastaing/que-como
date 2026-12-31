@@ -80,6 +80,7 @@
     ],
     "avoid": [
       "granja del sol",
+      "sadia",
       "congelada 2 kg"
     ],
     "pack": {
@@ -463,6 +464,9 @@
       "ricota 500 g",
       "ricota",
       "ricotta"
+    ],
+    "avoid": [
+      "panzerott"
     ],
     "pack": {
       "size": 500,

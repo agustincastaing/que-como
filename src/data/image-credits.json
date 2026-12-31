@@ -358,14 +358,7 @@
     "license": "Pexels License",
     "sourceUrl": "https://www.pexels.com/photo/spicy-pakistani-chicken-stew-with-vegetables-41456882/",
     "match": "close",
-    "notes": "Chicken stew with potatoes and peas in a red sauce; the pepper isn't visible."
-  },
-  "fideos-con-pollo-y-espinaca": {
-    "author": "Lisa Fotios",
-    "license": "Pexels License",
-    "sourceUrl": "https://www.pexels.com/photo/food-plate-salad-dinner-4730661/",
-    "match": "close",
-    "notes": "Ribbon pasta with chicken and greens. Cropped."
+    "notes": "Chicken stew with potatoes, peas and parsley in a red sauce; the pepper isn't visible. Cropped."
   },
   "fideos-con-tomate-y-albahaca": {
     "author": "Jess Ho",
@@ -385,5 +378,11 @@
     "sourceUrl": "https://www.pexels.com/photo/pasta-with-spinach-on-plate-10350293/",
     "match": "close",
     "notes": "Ribbon pasta in a creamy spinach sauce. Cropped."
+  },
+  "ensalada-de-pollo-y-morrones": {
+    "author": "Nadin Sh",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/vegetable-salad-with-chicken-breast-on-white-ceramic-plate-13312316/",
+    "match": "exact"
   }
 }

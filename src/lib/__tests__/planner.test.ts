@@ -761,8 +761,15 @@ describe('"Lo más barato posible"', () => {
       const plan = generatePlan({ ...p, cheapest: true, budgetWeekly: scale.min }, catalog, { seed, startDate: new Date(2026, 10, 2, 12) });
       const cooked = plan.meals.filter((m) => !m.fromLeftovers).map((m) => m.recipeId);
       expect(new Set(cooked).size).toBe(cooked.length);
-      // The minimum is the cheapest of three tries: with more cheap dishes to choose from, one try lands further from it.
-      expect(cartTotal(estimateCart(plan, catalog))).toBeLessThanOrEqual(scale.min * 1.2);
+      expect(cartTotal(estimateCart(plan, catalog))).toBeLessThanOrEqual(scale.min * 1.12);
+    }
+  });
+
+  it("a budget set at the slider's minimum isn't one the week goes over", () => {
+    for (const p of households) {
+      const { min } = budgetScale(p, cheapestPlanCost({ ...p, cheapest: true }));
+      const over = Array.from({ length: 20 }, (_, i) => total({ ...p, budgetWeekly: min }, 1 + i * 7919)).filter((cost) => cost > min);
+      expect(over.length).toBeLessThanOrEqual(2);
     }
   });
 
