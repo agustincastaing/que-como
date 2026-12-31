@@ -24,7 +24,7 @@ export interface CartTweaks {
   productChoice: Record<string, string>;
   /** Manual amount per ingredient, in the ingredient's unit (g, ml or u), set with the quantity stepper. */
   qtyOverride: Record<string, number>;
-  /** Id of the plan whose list was taken to the store (cart loaded, list shared or copied, or all of it ticked in person): its leftover packs count next week. */
+  /** Id of the plan whose list was taken to the store (cart loaded, list shared or copied, or nearly all of it ticked in person): its leftover packs count next week. */
   shoppedFor?: string;
   /**
    * Ingredients of `shoppedFor` that never reached the store's cart (not found, Coto couldn't add

@@ -33,7 +33,7 @@ export type OnboardingStepAnswer = Partial<ProfileSummary> & { issuers_count?: n
 export type HandoffOutcome = "proceeded" | "blocked_pending" | "blocked_store_down" | "risk_sheet";
 export type CartSendMethod = "vtex_link" | "vtex_in_app" | "coto_in_app" | "cencosud_in_app" | "laanonima_in_app";
 /** How far a visit to a store's site in the app got (store-cart.tsx); each step once per visit. */
-export type StoreSiteStep = "opened" | "page_failed" | "signed_in" | "load_tapped" | "login_required" | "interrupted" | "loaded" | "nothing_added" | "closed";
+export type StoreSiteStep = "opened" | "page_failed" | "page_loaded" | "signed_out" | "signed_in" | "load_tapped" | "login_required" | "load_resumed" | "interrupted" | "loaded" | "nothing_added" | "closed";
 export type FollowUpAnswer = "all" | "missing" | "later" | "dismissed";
 export type PmfAnswer = "muy" | "algo" | "nada" | "no_uso";
 

@@ -24,6 +24,8 @@ import { usedByPhrase } from "./model";
 const KEEP_AWAKE_TAG = "lista";
 /** Ticks in one visit that count as using the list, not as trying it. */
 const USED_AT = 5;
+/** Share of the list that can be missing from a finished shopping. */
+const LEFT_OUT = 0.2;
 /** Without a touch for this long, the screen may go off. */
 const AWAKE_MS = 5 * 60_000;
 
@@ -104,11 +106,10 @@ function Shopping({ app, plan, profile }: { app: AppState; plan: Plan; profile: 
     if (on && !rest.some((l) => l.category === line.category)) notifyHaptic("success");
     else tapHaptic();
     setState((st) => ({ tweaks: tweakPicked(st.tweaks, p, line, on) }));
-    if (done) {
-      // All of it bought: as when the list goes to the store, no more reminders to shop and its leftovers count.
-      markShopped({ planId: p.id });
-      showToast("Listo, tenés todo.");
-    }
+    // Nearly all of it (there's always something the store doesn't have): the week counts as bought, as when the list
+    // goes to the store. No more reminders to shop, and no leftovers of what wasn't ticked.
+    if (on && rest.length <= ls.length * LEFT_OUT) markShopped({ planId: p.id, notBought: rest.map((l) => l.ingredientId) });
+    if (done) showToast("Listo, tenés todo.");
     if (!on) return;
     // Buying in person: «¿Llegó todo al carrito?» about a cart opened before isn't the question any more.
     cancelHandoff();

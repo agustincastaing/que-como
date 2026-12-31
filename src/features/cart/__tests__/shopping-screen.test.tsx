@@ -110,15 +110,13 @@ it("«Used» goes once per visit, at the fifth tick, with how old the week is; t
   expect(events("Shopping List Used")).toHaveLength(2);
 });
 
-it("the last one says so and marks the week as bought (only then), and a short errand counts as used", async () => {
+it("the last one says so, and a short errand counts as used", async () => {
   const all = shoppingLines(getState().plan!, getState().tweaks);
   setState((st) => ({ tweaks: { ...st.tweaks, picked: { week: st.plan!.startDate, items: Object.fromEntries(all.slice(1).map((l) => [l.ingredientId, l.buys])) } } }));
   const root = await mount();
-  expect(getState().tweaks.shoppedFor).toBeUndefined();
   const left = rows(root).findIndex((n) => !(n.props.accessibilityState as { checked?: boolean }).checked);
   await tap(root, left);
   expect(mockToasts).toEqual(["Listo, tenés todo."]);
-  expect(getState().tweaks.shoppedFor).toBe(getState().plan!.id);
   expect(events("Shopping List Used")).toHaveLength(1);
 });
 
@@ -130,6 +128,20 @@ it("a celiac household is told on every packaged product, with no store answer a
   expect(labels.some((l) => l.includes("Fijate que diga Sin TACC"))).toBe(true);
   expect(labels.filter((l) => l.startsWith("Cebolla,")).every((l) => !l.includes("TACC"))).toBe(true);
   expect(JSON.stringify(root.container.toJSON())).toContain("maní");
+});
+
+it("nearly all of it ticked is a week bought, minus what wasn't; half of it isn't", async () => {
+  const root = await mount();
+  const n = rows(root).length;
+  const enough = Math.ceil(n * 0.8);
+  for (let i = 0; i < enough - 1; i++) await tap(root, i);
+  expect(getState().tweaks.shoppedFor).toBeUndefined();
+  await tap(root, enough - 1);
+  const { shoppedFor, notBought } = getState().tweaks;
+  expect(shoppedFor).toBe(getState().plan!.id);
+  const left = shoppingLines(getState().plan!, getState().tweaks).filter((l) => !l.picked).map((l) => l.ingredientId);
+  expect(left).toHaveLength(n - enough);
+  expect(new Set(notBought)).toEqual(new Set(left));
 });
 
 it("the app left on the list: ticks of another day are another visit", async () => {

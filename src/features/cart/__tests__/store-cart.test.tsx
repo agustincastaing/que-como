@@ -139,6 +139,27 @@ describe("what Coto reports when it closes", () => {
     act(() => root.unmount());
   });
 
+  it("tells a site that never came from one where nobody signed in", async () => {
+    const load = async (status?: number) => {
+      const { root } = await open();
+      mockTrack.mockClear();
+      const at = { nativeEvent: { url: COTO_HOME } };
+      await act(async () => mockWeb.props.onLoadStart(at));
+      if (status) await act(async () => mockWeb.props.onHttpError({ nativeEvent: { url: COTO_HOME, statusCode: status } }));
+      await act(async () => mockWeb.props.onLoadEnd(at));
+      if (!status) {
+        const id = /var ID="([^"]+)"/.exec(mockWeb.scripts.at(-1) ?? "")![1];
+        await act(async () => mockWeb.props.onMessage({ nativeEvent: { url: COTO_HOME, data: JSON.stringify({ qc: id, type: "session", loggedIn: false }) } }));
+      }
+      await press(root, "Cerrar Coto");
+      act(() => root.unmount());
+      return steps();
+    };
+    expect(await load()).toEqual(["page_loaded", "signed_out", "closed"]);
+    expect(await load(403)).toEqual(["page_failed", "closed"]);
+    expect(await load(503)).toEqual(["page_failed", "closed"]);
+  });
+
   it("says how far a visit got, step by step: closed without trying, or a page that never came", async () => {
     const { root } = await open();
     expect(steps()).toEqual(["opened"]);

@@ -195,8 +195,11 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     watchdog.current = setTimeout(() => interrupt("interrupted"), 45_000);
   };
 
-  const pageFailed = () => {
-    setLoadFailed(true);
+  // This load came back wrong: its end isn't the page being there.
+  const pageBroke = useRef(false);
+  const pageFailed = (show = true) => {
+    pageBroke.current = true;
+    if (show) setLoadFailed(true);
     tell("page_failed");
   };
 
@@ -213,7 +216,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     runId.current = newId();
     run.current = { base, done: 0, added: 0, failed: [] };
     setPhase({ kind: "running", done: 0 });
-    tell("load_tapped");
+    tell(told.current.has("load_tapped") ? "load_resumed" : "load_tapped");
     armWatchdog();
     web.current?.injectJavaScript(site.load(items.slice(base), runId.current, sentBefore(sentAmounts(site.id), items, base)));
   };
@@ -261,7 +264,7 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
     const session = parseCartMessage(e.nativeEvent.data, probeId.current);
     if (session?.type === "session") {
       setLoggedIn(session.loggedIn);
-      if (session.loggedIn) tell("signed_in");
+      if (session.loggedIn !== null) tell(session.loggedIn ? "signed_in" : "signed_out");
       return;
     }
     // Counts must fit the items this run injected; anything else (a page script posting with our run id) is dropped.
@@ -402,9 +405,10 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
             setProgress(e.nativeEvent.progress);
             if (e.nativeEvent.progress >= 1) setNav((n) => ({ ...n, loading: false }));
           }}
-          onError={pageFailed}
+          onError={() => pageFailed()}
           onHttpError={(e) => {
-            if (e.nativeEvent.statusCode >= 500 && site.isOwn(e.nativeEvent.url)) pageFailed();
+            // A 4xx (the store turning us away) is told, and its own page left on screen.
+            if (site.isOwn(e.nativeEvent.url)) pageFailed(e.nativeEvent.statusCode >= 500);
           }}
           renderError={() => (
             <View style={s.loadError}>
@@ -419,13 +423,16 @@ function StoreBrowser({ site, items, onClose: report, ref }: { site: StoreSite; 
           )}
           onLoadStart={() => {
             setLoadFailed(false);
+            pageBroke.current = false;
             setNav((n) => ({ ...n, loading: true }));
             // A full page load kills a running script: resume later from the last reported item.
             if (running) interrupt("interrupted");
           }}
           onLoadEnd={(e) => {
             setNav((n) => ({ ...n, loading: false }));
-            if (site.isOwn(e.nativeEvent.url)) probe();
+            if (!site.isOwn(e.nativeEvent.url)) return;
+            if (!pageBroke.current) tell("page_loaded");
+            probe();
           }}
           onContentProcessDidTerminate={() => web.current?.reload()}
           onRenderProcessGone={() => web.current?.reload()}
