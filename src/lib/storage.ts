@@ -30,6 +30,8 @@ export const STORAGE_KEYS = {
   legacyCarts: "que-como:carts",
   /** Products picked by hand, per store. */
   chosenProducts: "que-como:chosen-products",
+  /** La Anónima: when its pages were asked for lately, and until when it isn't asked (stores/laanonima.ts). */
+  laAnonimaLimit: "que-como:laanonima-limit",
   /** The last promos feed downloaded. */
   promosFeed: "que-como:promos:feed",
   /** The last weekly estimates feed downloaded (estimates-feed.ts). */

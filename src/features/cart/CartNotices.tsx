@@ -3,13 +3,15 @@
 // couldn't be asked for. A notice that comes or goes while Compras is open fades (what's there when it
 // opens just shows); what sits under it glides (CartView).
 
-import { TriangleAlert, WifiOff } from "@/components/ui/icons";
+import { Clock, TriangleAlert, WifiOff } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, ReduceMotion } from "react-native-reanimated";
 import { T } from "@/components/ui";
 import type { StoreHealth } from "@/lib/cart";
+import type { CartWait } from "@/lib/cart-client";
 import { DUR, EASE_STANDARD, makeStyles, radius, useColors } from "@/theme";
+import { waitText } from "./model";
 
 const SHOW = FadeIn.duration(DUR.state).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
 const HIDE = FadeOut.duration(DUR.press).easing(EASE_STANDARD).reduceMotion(ReduceMotion.System);
@@ -20,6 +22,8 @@ interface Props {
   failed: boolean;
   offline: boolean;
   health: StoreHealth;
+  /** Prices we are waiting to ask for: they come on their own. */
+  wait: CartWait | null;
   taccCount: number;
   /** Asks again for the prices that failed only (CartView.retryFailed). */
   onRetry: () => void;
@@ -27,7 +31,7 @@ interface Props {
   onRefresh: () => void;
 }
 
-export function CartNotices({ short, failed, offline, health, taccCount, onRetry, onRefresh }: Props) {
+export function CartNotices({ short, failed, offline, health, wait, taccCount, onRetry, onRefresh }: Props) {
   const s = useStyles();
   const c = useColors();
   // What the store doesn't have is not a warning: it qualifies the total (CartSummary says «2 estimados»).
@@ -51,6 +55,20 @@ export function CartNotices({ short, failed, offline, health, taccCount, onRetry
         <ErrorNotice>
           {short} no responde: los precios son estimados. <RetryLink tone="tomate" onPress={onRetry} />
         </ErrorNotice>
+      )}
+      {wait && !offline && !health.down && (
+        <Animated.View entering={SHOW} exiting={HIDE} style={s.offline} accessibilityLiveRegion="polite">
+          <Clock size={16} color={c.inkFaint} style={s.icon} />
+          <T v="bodySm" tone="muted" style={s.fill}>
+            {waitText(short, wait)}
+            {wait === "blocked" && (
+              <>
+                {" "}
+                <RetryLink tone="ink" onPress={onRetry} />
+              </>
+            )}
+          </T>
+        </Animated.View>
       )}
       {(partial || taccCount > 0) && (
         <Animated.View entering={SHOW} exiting={HIDE} style={[s.notice, s.warn]}>

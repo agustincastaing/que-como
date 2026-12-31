@@ -37,6 +37,8 @@ export interface SearchOptions {
   postalCode?: string;
   /** Coto sucursal id, 3 digits. */
   branch?: string;
+  /** Not for the list: «Cambiar» or a search typed by hand. A store with a limit keeps most of it for the list (laanonima.ts). */
+  side?: boolean;
 }
 
 export interface StoreInfo {

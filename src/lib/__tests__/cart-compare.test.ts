@@ -32,6 +32,10 @@ describe("which stores", () => {
   it("La Anónima's people are compared with the chains that also sell in Patagonia", () => {
     expect(comparisonStores("laanonima")).toEqual(["carrefour", "changomas"]);
   });
+
+  it("La Anónima is never compared without being asked for: it takes few searches", () => {
+    for (const id of Object.keys(NAMES) as StoreId[]) expect(comparisonStores(id)).not.toContain("laanonima");
+  });
 });
 
 describe("mainSettled: when the comparisons may start", () => {

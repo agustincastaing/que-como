@@ -11,9 +11,11 @@
 //   is only asked for to pay.
 // See docs/DATA-SOURCES.md.
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { forget, persist, STORAGE_KEYS } from "../storage";
 import type { SearchOptions, StoreProduct } from "./types";
 import { hostOf, MAX_NAME, siteNavigation, type StoreCartItem, type StoreSite } from "./site";
-import { getJson, getPage, HttpError, idOf, isPrice, parseContent, round2, storeUrl, textOf, TtlCache, unitPriceFrom } from "./util";
+import { getJson, getPage, HttpError, idOf, isPrice, MAX_WAIT_MS, parseContent, round2, StoreWait, storeUrl, textOf, TtlCache, unitPriceFrom } from "./util";
 import { isRecord } from "../guards";
 
 export const LA_ANONIMA_HOST = "www.laanonima.com.ar";
@@ -81,16 +83,97 @@ export async function laAnonimaBranch(postalCode: string): Promise<LaAnonimaBran
 // Search
 
 /**
- * La Anónima's firewall (CloudFront) turns away an address that asks too much: every page answers 403 «Request
- * blocked» for a while (found 2026-12-21, after a day of tests from one address). Requests it blocks may keep the
- * block going, so after a 403 this phone stops asking for a while and the searches fail at once.
+ * La Anónima turns away an address that asks for more than ~30 pages in a few minutes, for half an hour or more:
+ * a 200 whose whole body is «&nbsp;», or a 403 (found 2026-12). Requests it blocks may keep the block going, so this
+ * phone asks for at most PAGES_MAX pages per window and, once blocked, for none until the pause ends: then a single
+ * search goes, and the rest only once it is answered. All of it is saved: closing the app doesn't start it over.
  */
-const BLOCKED_PAUSE_MS = 10 * 60_000;
-let blockedUntil = 0;
+const PAGES_MAX = 25;
+/** Of those, the most a search on the side may use («Cambiar», one typed by hand): the list keeps the rest. */
+const SIDE_MAX = 8;
+const WINDOW_MS = 10 * 60_000;
+/** The first block in a row, the second, the third on. */
+const PAUSES_MS = [30 * 60_000, 60 * 60_000, MAX_WAIT_MS];
+/** Its CDN keeps a blocked answer this long for that search: asked again before, it would only be the copy. */
+const COPY_MS = 30 * 60_000;
 
-/** Forget a firewall pause (tests). */
-export function resetLaAnonimaPause() {
-  blockedUntil = 0;
+/** `asked`: when each page of the last window was asked for (`side`: on the side). `until`: end of the pause. `blocks`: how many in a row. */
+const noLimit = () => ({ until: 0, blocks: 0, asked: [] as number[], side: [] as number[] });
+let limit = noLimit();
+let loading: Promise<void> | null = null;
+/** After a pause, the one search on its way: the rest wait for it. */
+let probe: Promise<void> | null = null;
+/** Searches that came back blocked, until when their copy lasts. */
+const copies = new Map<string, number>();
+
+/** Forget the pause and the pages asked for («Borrar todo», tests). */
+export function resetLaAnonimaLimit() {
+  limit = noLimit();
+  loading = Promise.resolve();
+  probe = null;
+  copies.clear();
+}
+
+/** «Probá de nuevo» during a pause: it ends now, and as after any pause a single search goes first. */
+export function endLaAnonimaPause() {
+  if (!limit.blocks) return;
+  limit.until = 0;
+  saveLimit();
+}
+
+/** The saved limit, read once, before the first search. Never throws. */
+function loadLimit(): Promise<void> {
+  return (loading ??= (async () => {
+    // A wipe meanwhile replaces `limit`: what was saved before it doesn't come back.
+    const into = limit;
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEYS.laAnonimaLimit);
+      if (!raw) return;
+      const saved: unknown = JSON.parse(raw);
+      const isTime = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+      if (!isRecord(saved) || !isTime(saved.until) || !Array.isArray(saved.asked)) throw new Error("invalid");
+      into.until = saved.until;
+      into.asked = saved.asked.filter(isTime);
+      into.side = Array.isArray(saved.side) ? saved.side.filter(isTime) : [];
+      into.blocks = isTime(saved.blocks) ? Math.max(0, Math.floor(saved.blocks)) : 0;
+    } catch {
+      forget(STORAGE_KEYS.laAnonimaLimit);
+    }
+  })());
+}
+
+const saveLimit = () => persist(STORAGE_KEYS.laAnonimaLimit, JSON.stringify(limit));
+
+/** Throws a StoreWait when no page may be asked for now. */
+function checkLimit(side = false) {
+  const now = Date.now();
+  // The clock was set back, or a damaged save: a pause longer than any of ours is ignored, and pages dated ahead count
+  // from now (saved so: a relaunch must not renew them).
+  if (limit.until > now + MAX_WAIT_MS || [...limit.asked, ...limit.side].some((t) => t > now)) {
+    if (limit.until > now + MAX_WAIT_MS) limit.until = 0;
+    limit.asked = limit.asked.map((t) => Math.min(t, now));
+    limit.side = limit.side.map((t) => Math.min(t, now));
+    saveLimit();
+  }
+  if (limit.until > now) throw new StoreWait(limit.until, true);
+  const recent = (t: number) => now - t < WINDOW_MS;
+  limit.asked = limit.asked.filter(recent);
+  limit.side = limit.side.filter(recent);
+  // Until the whole window is free, not just one place: the lines that wait are then asked together.
+  if (limit.asked.length >= PAGES_MAX) throw new StoreWait(Math.max(...limit.asked) + WINDOW_MS);
+  if (side && limit.side.length >= SIDE_MAX) throw new StoreWait(Math.max(...limit.side) + WINDOW_MS);
+}
+
+function blocked(term: string): StoreWait {
+  const now = Date.now();
+  copies.set(term, now + COPY_MS);
+  // The others that were on their way are the same block, not another one in a row.
+  if (limit.until <= now) {
+    limit.until = now + PAUSES_MS[Math.min(limit.blocks, PAUSES_MS.length - 1)];
+    limit.blocks++;
+    saveLimit();
+  }
+  return new StoreWait(limit.until, true, true);
 }
 
 /**
@@ -99,7 +182,8 @@ export function resetLaAnonimaPause() {
  * «Cambiar de súper» keep people from getting here; an older profile still could).
  */
 export async function searchLaAnonima(query: string, opts: SearchOptions = {}): Promise<StoreProduct[]> {
-  if (Date.now() < blockedUntil) throw new Error("laanonima: paused after its firewall blocked this phone");
+  await loadLimit();
+  checkLimit(opts.side);
   const branch = opts.postalCode ? await laAnonimaBranch(opts.postalCode) : null;
   if (opts.postalCode && !branch) throw new Error(`laanonima: no online supermarket for ${opts.postalCode}`);
   // Our own cookies only (credentials "omit"): the phone's cookie jar is never read or written, so a branch the
@@ -109,14 +193,27 @@ export async function searchLaAnonima(query: string, opts: SearchOptions = {}): 
   // The site only searches letters, digits and spaces (cabecera_externa.js); "dulce de leche" stays as it is.
   const term = query.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!term) return [];
-  try {
-    const html = await resultsPage(`${HOME}buscar/${encodeURIComponent(term)}`, headers);
-    return parseLaAnonimaSearch(html).slice(0, opts.limit ?? 8);
-  } catch (err) {
-    if (err instanceof HttpError && err.status === 403) blockedUntil = Date.now() + BLOCKED_PAUSE_MS;
-    throw err;
+  const now = Date.now();
+  const copy = copies.get(term) ?? 0;
+  if (copy > now && copy - now <= COPY_MS) throw new StoreWait(copy);
+  while (limit.blocks && probe) await probe;
+  // Checked again: other searches went out meanwhile, or the one we waited for was blocked. No await from here to the request.
+  checkLimit(opts.side);
+  if (opts.side) limit.side.push(Date.now());
+  const page = resultsPage(`${HOME}buscar/${encodeURIComponent(term)}`, headers).catch((err: unknown) => {
+    throw err === BLANK || (err instanceof HttpError && err.status === 403) ? blocked(term) : err;
+  });
+  if (limit.blocks) {
+    const done = () => {
+      probe = null;
+    };
+    probe = page.then(done, done);
   }
+  return parseLaAnonimaSearch(await page).slice(0, opts.limit ?? 8);
 }
+
+/** The page it answers a blocked phone with. */
+const BLANK = new Error("laanonima: blank page");
 
 /**
  * The results page, following its redirects by hand: a term that names a category («leche») answers 302 to
@@ -124,7 +221,16 @@ export async function searchLaAnonima(query: string, opts: SearchOptions = {}): 
  */
 async function resultsPage(url: string, headers: Record<string, string>): Promise<string> {
   for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
+    // A redirect's page counts too, but isn't held back.
+    limit.asked.push(Date.now());
+    saveLimit();
     const page = await getPage(url, { headers, credentials: "omit" });
+    if (/^(\s|&nbsp;)+$/.test(page.body)) throw BLANK;
+    // Answered: the block is over (unless this one was already on its way when it started).
+    if (limit.blocks && limit.until <= Date.now()) {
+      limit.blocks = 0;
+      saveLimit();
+    }
     if (page.status < 300) return page.body;
     const next = storeUrl(page.location, LA_ANONIMA_HOST);
     if (!next) throw new Error(`laanonima: redirect off the site <- ${url}`);

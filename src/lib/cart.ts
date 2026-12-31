@@ -9,8 +9,8 @@ import { isCencosud } from "./stores/cencosud";
 import { isPriceOld, isStoreId, productBySku, refreshProduct, searchStore } from "./stores";
 import { rankProducts, unitsFor } from "./stores/match";
 import type { StoreCartItem } from "./stores/site";
-import type { StoreProduct } from "./stores/types";
-import { isPrice, mapLimit } from "./stores/util";
+import type { SearchOptions, StoreProduct } from "./stores/types";
+import { isPrice, mapLimit, StoreWait } from "./stores/util";
 import { buildVtexCartLink, isVtexStore } from "./stores/vtex";
 import type { Allergen, StoreId } from "./types";
 
@@ -25,7 +25,8 @@ export interface CartRequest {
 export interface ResolvedLine {
   ingredientId: string;
   needed: number;
-  status: "ok" | "not-found" | "error";
+  /** "pending": not asked yet by our own choice (StoreWait, see `wait`), at our estimate meanwhile. Not a failure. */
+  status: "ok" | "not-found" | "error" | "pending";
   product?: StoreProduct;
   qty?: number;
   cost?: number;
@@ -33,6 +34,8 @@ export interface ResolvedLine {
   alternatives?: { product: StoreProduct; qty: number; cost: number }[];
   /** Estimated cost when the store gave no usable product. */
   estCost?: number;
+  /** Of a "pending" line: asked for at `until`. */
+  wait?: { until: number; blocked: boolean; seen: boolean };
 }
 
 export interface CartResponse {
@@ -53,6 +56,11 @@ export const MAX_CART_LINES = 80;
  * an address asking too fast (stores/laanonima.ts): a cart there goes a little slower instead.
  */
 const STORE_CONCURRENCY: Partial<Record<StoreId, number>> = { laanonima: 3 };
+/**
+ * Stores that take few searches at a time: the lines that weigh most in the total go first (by our estimate), and
+ * every line's first search before any line's second.
+ */
+const FEW_SEARCHES: ReadonlySet<StoreId> = new Set(["laanonima"]);
 
 /** Consecutive failed store calls after which the rest of the request stops asking. */
 const MAX_STORE_ERRORS = 2;
@@ -68,6 +76,8 @@ export interface ResolveOptions {
    * kept hammering the store in the background, on top of the retry asking the same lines again.
    */
   cancelled?: () => boolean;
+  /** Not the list (SearchOptions.side). */
+  side?: boolean;
 }
 
 /**
@@ -82,9 +92,10 @@ export function estimateLineCost(ingredientId: string, needed: number): number |
     : Math.round(Math.max(1, Math.ceil(needed / ing.pack.size - 0.05)) * estPrice(ing));
 }
 
-export async function resolveCart(input: CartRequest, { onLine, concurrency = 6, cancelled }: ResolveOptions = {}): Promise<CartResponse> {
+export async function resolveCart(input: CartRequest, { onLine, concurrency = 6, cancelled, side }: ResolveOptions = {}): Promise<CartResponse> {
   if (!isStoreId(input.store) || !Array.isArray(input.lines)) throw new Error("Pedido inválido");
   const postalCode = input.postalCode && /^\d{4}$/.test(input.postalCode) ? input.postalCode : undefined;
+  const where = { postalCode, ...(side ? { side } : {}) };
   const avoid = Array.isArray(input.avoid) ? input.avoid.filter((a) => typeof a === "string") : undefined;
   const req: CartRequest = { ...input, postalCode, avoid };
 
@@ -98,12 +109,14 @@ export async function resolveCart(input: CartRequest, { onLine, concurrency = 6,
       consecutiveErrors = 0;
       return out;
     } catch (err) {
-      consecutiveErrors++;
+      // Our own wait says nothing about the store, and lines already in the search cache still resolve.
+      if (!(err instanceof StoreWait)) consecutiveErrors++;
       throw err;
     }
   };
 
-  const resolveLine = async (line: CartRequest["lines"][number], index: number): Promise<ResolvedLine> => {
+  /** `firstOnly`: null when the line needs more than its first search (asked again later: that one is cached by then). */
+  const resolveLine = async (line: CartRequest["lines"][number], index: number, firstOnly: boolean): Promise<ResolvedLine | null> => {
     const ing = ingredientsById.get(line.ingredientId);
     if (!ing) return { ingredientId: line.ingredientId, needed: line.needed, status: "not-found" };
     const estCost = estimateLineCost(ing.id, line.needed)!;
@@ -111,19 +124,22 @@ export async function resolveCart(input: CartRequest, { onLine, concurrency = 6,
     if (index >= MAX_CART_LINES) return { ingredientId: ing.id, needed: line.needed, status: "not-found", estCost };
     try {
       let ranked: ReturnType<typeof rankProducts> = [];
-      for (const term of ing.searchTerms.slice(0, 3)) {
+      const terms = ing.searchTerms.slice(0, 3);
+      for (const term of terms) {
         if (cancelled?.()) throw new Error("cancelled");
-        const products = await ask(() => searchStore(req.store, term, { postalCode: req.postalCode, limit: 16 }));
+        const products = await ask(() => searchStore(req.store, term, { ...where, limit: 16 }));
         ranked = rankProducts(ing, line.needed, products, term, req.avoid);
         if (ranked.length) break;
+        if (firstOnly && terms.length > 1) return null;
       }
       // A product picked by hand wins, also (above all) when the store's own search found nothing for the ingredient.
       if (line.preferredSku) {
         const i = ranked.findIndex((p) => p.product.skuId === line.preferredSku);
         if (i > 0) ranked = [ranked[i], ...ranked.slice(0, i), ...ranked.slice(i + 1)];
         if (i < 0) {
+          if (firstOnly) return null;
           // Picked from a manual search: trust the person's choice, just size the quantity.
-          const chosen = await chosenProduct(req, line.preferredSku, ask);
+          const chosen = await chosenProduct(req, line.preferredSku, where, ask);
           const u = chosen && isPrice(chosen.price) && unitsFor(chosen, ing, line.needed);
           if (chosen && u) ranked = [{ product: chosen, qty: u.qty, cost: u.qty * chosen.price, covers: u.covers, score: 1 }, ...ranked];
         }
@@ -140,18 +156,39 @@ export async function resolveCart(input: CartRequest, { onLine, concurrency = 6,
         covers: best.covers,
         alternatives: alts.slice(0, 4).map((a) => ({ product: a.product, qty: a.qty, cost: Math.round(a.cost) })),
       };
-    } catch {
-      return { ingredientId: ing.id, needed: line.needed, status: "error", estCost };
+    } catch (err) {
+      const failed = { ingredientId: ing.id, needed: line.needed, estCost };
+      if (err instanceof StoreWait) return { ...failed, status: "pending", wait: { until: err.until, blocked: err.blocked, seen: err.seen } };
+      return { ...failed, status: "error" };
     }
   };
-  const lines = await mapLimit(req.lines, Math.min(concurrency, STORE_CONCURRENCY[req.store] ?? concurrency), async (line, index) => {
+  const lines: ResolvedLine[] = new Array(req.lines.length);
+  const later: number[] = [];
+  const run = async (index: number, firstOnly: boolean) => {
+    const line = req.lines[index];
     // Given up on: no store call. The caller already counts it as failed.
-    if (cancelled?.()) return { ingredientId: line.ingredientId, needed: line.needed, status: "error" as const, estCost: estimateLineCost(line.ingredientId, line.needed) };
-    const out = await resolveLine(line, index);
+    if (cancelled?.()) {
+      lines[index] = { ingredientId: line.ingredientId, needed: line.needed, status: "error", estCost: estimateLineCost(line.ingredientId, line.needed) };
+      return;
+    }
+    const out = await resolveLine(line, index, firstOnly);
+    if (!out) {
+      later.push(index);
+      return;
+    }
     // A real answer that lands after the caller gave up still counts; a failure from stopping doesn't need telling.
     if (out.status !== "error" || !cancelled?.()) onLine?.(out, index);
-    return out;
-  });
+    lines[index] = out;
+  };
+  const atOnce = Math.min(concurrency, STORE_CONCURRENCY[req.store] ?? concurrency);
+  const few = FEW_SEARCHES.has(req.store);
+  const order = req.lines.map((_, index) => index);
+  if (few) {
+    const cost = req.lines.map((l) => estimateLineCost(l.ingredientId, l.needed) ?? 0);
+    order.sort((a, b) => cost[b] - cost[a]);
+  }
+  await mapLimit(order, atOnce, (index) => run(index, few));
+  if (later.length) await mapLimit(later, atOnce, (index) => run(index, false));
 
   return { store: req.store, ...summarizeLines(req.store, lines), fetchedAt: new Date().toISOString() };
 }
@@ -159,7 +196,7 @@ export async function resolveCart(input: CartRequest, { onLine, concurrency = 6,
 export interface StoreHealth {
   /** Most lines failed with an error (network, HTTP, timeout, the circuit breaker): the store is down or we're offline. */
   down: boolean;
-  /** Lines the store failed on: priced with our estimate, retried soon (see cart-client). */
+  /** Lines the store failed on: priced with our estimate, retried soon (see cart-client). "pending" lines don't count. */
   errored: number;
   /** Lines the store answered without a usable product: it doesn't have them. */
   notFound: number;
@@ -230,14 +267,16 @@ function mergeBySku(found: ResolvedLine[]): { product: StoreProduct; qty: number
  * name we keep the saved one, and if it's now out of stock we drop the pick
  * (the sheet then says "No pudimos usar el que elegiste").
  */
-async function chosenProduct(req: CartRequest, skuId: string, ask: <T>(call: () => Promise<T>) => Promise<T>): Promise<StoreProduct | undefined> {
+async function chosenProduct(req: CartRequest, skuId: string, where: SearchOptions, ask: <T>(call: () => Promise<T>) => Promise<T>): Promise<StoreProduct | undefined> {
   const known = productBySku(req.store, skuId);
   if (!known || !isPriceOld(req.store, skuId)) return known;
   try {
-    const fresh = await ask(() => refreshProduct(req.store, known, { postalCode: req.postalCode }));
+    const fresh = await ask(() => refreshProduct(req.store, known, where));
     if (!fresh) return known;
     return fresh.available && isPrice(fresh.price) ? fresh : undefined;
-  } catch {
+  } catch (err) {
+    // Its old price must not pass for today's just because we are waiting to ask.
+    if (err instanceof StoreWait) throw err;
     return known;
   }
 }

@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { buildLaAnonimaInjection, laAnonimaBranch, laAnonimaSite, parseBranch, parseLaAnonimaSearch, resetLaAnonimaPause, searchLaAnonima } from "../laanonima";
+import { buildLaAnonimaInjection, laAnonimaBranch, laAnonimaSite, parseBranch, parseLaAnonimaSearch, resetLaAnonimaLimit, searchLaAnonima } from "../laanonima";
 import type { StoreCartItem } from "../site";
 import { isPrice } from "../util";
 
@@ -99,7 +99,7 @@ describe("searchLaAnonima", () => {
   const ok = (body: Partial<Response>) => ({ ok: true, status: 200, headers: new Headers(), ...body }) as Response;
   beforeEach(() => {
     calls = [];
-    resetLaAnonimaPause();
+    resetLaAnonimaLimit();
     global.fetch = jest.fn(async (url: string, init: RequestInit) => {
       calls.push({ url, init });
       if (url.endsWith("/sucursal/8400")) return ok({ json: async () => ({ super: { haySucursalSuper: true, sucursales: [{ idSucursal: "4", soloInformatica: false }] } }) });
@@ -158,7 +158,7 @@ describe("searchLaAnonima", () => {
   });
 
   it("after its firewall turns the phone away, stops asking for a while instead of keeping the block going", async () => {
-    await expect(searchLaAnonima("bloqueado")).rejects.toThrow("403");
+    await expect(searchLaAnonima("bloqueado")).rejects.toThrow("turned this phone away");
     const before = calls.length;
     await expect(searchLaAnonima("tomate")).rejects.toThrow("paused");
     expect(calls).toHaveLength(before);

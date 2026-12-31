@@ -11,21 +11,21 @@ import { Button, IconButton, notifyHaptic, RollingNumber, Sheet, T, tapHaptic, T
 import { track } from "@/lib/analytics";
 import { markSentToStore } from "@/lib/analytics/props";
 import { getState, markShopped } from "@/lib/app-state";
-import type { CartResponse } from "@/lib/cart-client";
+import type { CartResponse, CartWait } from "@/lib/cart-client";
 import { ingredientsById } from "@/lib/catalog";
 import { formatArs, formatQty } from "@/lib/format";
 import { coversNeed, pantryStep } from "@/lib/pantry";
 import { shortStoreName, type StoreMeta } from "@/lib/store-meta";
 import { rememberChosenProduct, searchStore, siteFor } from "@/lib/stores";
 import type { StoreProduct } from "@/lib/stores/types";
-import { storeUrl } from "@/lib/stores/util";
+import { StoreWait, storeUrl } from "@/lib/stores/util";
 import { showToast } from "@/lib/ui-store";
 import { EASE_OUT_EXPO, makeStyles, radius, useColors } from "@/theme";
 import { openInApp, openInSystem } from "@/lib/open-link";
 import { askAfterCoto, browserClosed, cancelHandoff, laterFollowUp, leftInCart, missingNames, noteSent, startHandoff } from "@/lib/handoff-followup";
 import { StoreCartModal, type StoreCartResult } from "./store-cart";
 import { productIngredients, useFollowUp } from "./FollowUp";
-import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, sentProducts, usedByPhrase } from "./model";
+import { cleanBrand, cleanName, type DisplayLine, discountNote, needsTaccCheck, packLabel, searchWaitText, sentProducts, usedByPhrase } from "./model";
 import { saysGluten } from "@/lib/stores/match";
 import { ProductTile } from "./ProductTile";
 import { useLaAnonimaReach } from "@/lib/use-la-anonima";
@@ -38,9 +38,13 @@ async function searchProducts(store: StoreMeta, q: string, postalCode?: string):
   const query = q.trim().slice(0, 80);
   if (!query) return [];
   const cp = postalCode && /^\d{4}$/.test(postalCode) ? postalCode : undefined;
-  const products = await searchStore(store.id, query, { postalCode: cp, limit: 12 });
+  const products = await searchStore(store.id, query, { postalCode: cp, limit: 12, side: true });
   return products.filter((p) => p.available && p.price > 0);
 }
+
+/** Why a manual search has no answer: the store failed, or we are waiting to ask it (CartWait). */
+type SearchFailure = "error" | CartWait;
+const failureOf = (err: unknown): SearchFailure => (err instanceof StoreWait ? (err.blocked ? "blocked" : "turn") : "error");
 
 export interface ProductSheetProps {
   line: DisplayLine | null;
@@ -86,7 +90,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
   const autoSearch = r?.status !== "ok";
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<StoreProduct[] | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "error">(autoSearch ? "loading" : "idle");
+  const [status, setStatus] = useState<"idle" | "loading" | SearchFailure>(autoSearch ? "loading" : "idle");
   // Quantity taps show at once; the cart catches up when the store answers.
   const [pending, setPending] = useState<{ base: typeof r; qty: number } | null>(null);
   // Only the latest search may write results (typing fast fires several).
@@ -103,7 +107,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
         setResults(res);
         setStatus("idle");
       },
-      () => seq === searchSeq.current && setStatus("error"),
+      (err: unknown) => seq === searchSeq.current && setStatus(failureOf(err)),
     );
   };
 
@@ -116,7 +120,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
         setResults(res);
         setStatus("idle");
       },
-      () => alive && setStatus("error"),
+      (err: unknown) => alive && setStatus(failureOf(err)),
     );
     return () => {
       alive = false;
@@ -209,7 +213,7 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
         </View>
       ) : (
         <T tone="muted" style={s.marginTop8}>
-          {r?.status === "error" ? `${short} no respondió por este producto.` : `No lo encontramos en ${short}.`} Buscá uno parecido abajo.
+          {r?.status === "pending" ? `Todavía no tenemos el precio de ${short}.` : r?.status === "error" ? `${short} no respondió por este producto.` : `No lo encontramos en ${short}.`} Buscá uno parecido abajo.
         </T>
       )}
 
@@ -296,6 +300,11 @@ function ProductBody({ line, store, postalCode, chosenSku, choiceIgnored, celiac
           </IconButton>
         </View>
       </View>
+      {(status === "turn" || status === "blocked") && (
+        <T v="bodySm" tone="muted" style={s.marginTop12} accessibilityLiveRegion="polite">
+          {searchWaitText(short, status)}
+        </T>
+      )}
       {status === "error" && (
         <View style={s.errorRow} accessibilityLiveRegion="polite">
           <TriangleAlert size={16} color={c.tomateInk} />
@@ -681,6 +690,7 @@ const useStyles = makeStyles((c) => ({
   marginTop4: { marginTop: 4 },
   marginTop8: { marginTop: 8 },
   marginTop6: { marginTop: 6 },
+  marginTop12: { marginTop: 12 },
   fill: { flex: 1 },
   marginTop24: { marginTop: 24 },
   marginTop20: { marginTop: 20 },
