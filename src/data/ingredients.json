@@ -76,7 +76,11 @@
     "searchTerms": [
       "pechuga de pollo",
       "pechuga sin piel",
-      "pechugas de pollo x kg"
+      "suprema de pollo"
+    ],
+    "avoid": [
+      "granja del sol",
+      "congelada 2 kg"
     ],
     "pack": {
       "size": 1000,
@@ -910,6 +914,9 @@
       "fideos spaghetti 500 g",
       "fideos tallarines 500 g"
     ],
+    "avoid": [
+      "al huevo"
+    ],
     "pack": {
       "size": 500,
       "unit": "g",
@@ -928,6 +935,9 @@
     "searchTerms": [
       "fideos tirabuzon 500 g",
       "fideos mostachol 500 g"
+    ],
+    "avoid": [
+      "al huevo"
     ],
     "pack": {
       "size": 500,

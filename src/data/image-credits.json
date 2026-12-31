@@ -318,5 +318,72 @@
     "sourceUrl": "https://www.pexels.com/photo/cooked-food-on-white-ceramic-plate-14286683/",
     "match": "close",
     "notes": "Rice pilaf with braised beef, tomato and greens."
+  },
+  "pollo-con-brocoli-y-arroz": {
+    "author": "Keegan Evans",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/white-rice-chicken-and-broccoli-on-black-non-stick-pan-105588/",
+    "match": "exact"
+  },
+  "pollo-con-zapallitos": {
+    "author": "Sóc Năng Động",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/delicious-chicken-and-vegetable-stir-fry-36979923/",
+    "match": "exact",
+    "notes": "Chicken, zucchini, onion and tomato in the pan; the rice goes on the side."
+  },
+  "pollo-a-la-plancha-con-arroz-y-ensalada": {
+    "author": "Laura oliveira",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/34474378/",
+    "match": "exact",
+    "notes": "Cropped: the original has French fries on the left."
+  },
+  "arroz-primavera-con-pollo": {
+    "author": "Andres Alaniz",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/a-plate-of-rice-with-chicken-and-vegetables-21822134/",
+    "match": "exact",
+    "notes": "Cropped to the plate."
+  },
+  "pollo-al-horno-con-verduras": {
+    "author": "Lionel Ntasano",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/baked-chicken-with-roasted-vegetables-in-kitchen-37100056/",
+    "match": "close",
+    "notes": "A whole chicken; the recipe uses leg quarters. Same vegetables. Cropped to the dish."
+  },
+  "pollo-a-la-portuguesa": {
+    "author": "Muhammad Khawar Nazir",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/spicy-pakistani-chicken-stew-with-vegetables-41456882/",
+    "match": "close",
+    "notes": "Chicken stew with potatoes and peas in a red sauce; the pepper isn't visible."
+  },
+  "fideos-con-pollo-y-espinaca": {
+    "author": "Lisa Fotios",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/food-plate-salad-dinner-4730661/",
+    "match": "close",
+    "notes": "Ribbon pasta with chicken and greens. Cropped."
+  },
+  "fideos-con-tomate-y-albahaca": {
+    "author": "Jess Ho",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/penne-pasta-with-tomato-sauce-and-basil-7837671/",
+    "match": "exact"
+  },
+  "fideos-con-zapallitos-y-albahaca": {
+    "author": "Luca Volpe Productions",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/pasta-on-white-ceramic-plate-11675216/",
+    "match": "exact"
+  },
+  "fideos-con-espinaca-y-ricota": {
+    "author": "David Waschbüsch",
+    "license": "Pexels License",
+    "sourceUrl": "https://www.pexels.com/photo/pasta-with-spinach-on-plate-10350293/",
+    "match": "close",
+    "notes": "Ribbon pasta in a creamy spinach sauce. Cropped."
   }
 }

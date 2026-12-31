@@ -115,7 +115,7 @@ Full design: [`PROMOS.md`](PROMOS.md).
 - **Supermarket terms of use.** The app only uses public search with a cache and low volume; each chain's terms should be reviewed before a wide launch.
 - **Regional prices.** Carrefour varies by postal code and Coto by branch. The onboarding asks for the postal code.
 - **Matching is heuristic.** `scripts/eval-matching.mjs` resolves the whole catalog per chain; fixes go into the data as `searchTerms`.
-- **Small catalog** (50 recipes): enough for an MVP; retention needs several hundred, and a pipeline for adding recipes with human review.
+- **Small catalog** (60 recipes): enough for an MVP; retention needs several hundred, and a pipeline for adding recipes with human review.
 
 ## 9. Ideas for later
 

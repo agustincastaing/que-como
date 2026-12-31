@@ -3979,5 +3979,711 @@
       "Incorporá las arvejas escurridas, cociná 2 minutos y serví."
     ],
     "image": "/recipes/guiso-de-arroz.jpg"
+  },
+  {
+    "id": "pollo-con-brocoli-y-arroz",
+    "name": "Pollo con brócoli y arroz",
+    "description": "A la sartén, con ajo, pimentón y un toque de limón.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "sarten",
+      "plato-unico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 150,
+        "unit": "g",
+        "note": "en trozos"
+      },
+      {
+        "ingredientId": "brocoli",
+        "qty": 160,
+        "unit": "g",
+        "note": "en ramitos"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón"
+    ],
+    "steps": [
+      "Poné a cocinar el arroz en agua con sal, unos 18 minutos, y escurrilo.",
+      "Mientras tanto, herví el brócoli en agua con sal 3 minutos, que quede verde y firme, y escurrilo.",
+      "Condimentá el pollo con sal, pimienta y pimentón. Doralo en una sartén grande con aceite a fuego fuerte 6 a 8 minutos, moviéndolo, hasta que no quede nada rosado al cortar un trozo.",
+      "Bajá el fuego, sumá el ajo y cocinalo 1 minuto, sin que se queme.",
+      "Agregá el arroz y el brócoli, y salteá todo 2 minutos.",
+      "Apagá el fuego, sumá el jugo del limón y serví."
+    ],
+    "image": "/recipes/pollo-con-brocoli-y-arroz.jpg"
+  },
+  {
+    "id": "pollo-con-zapallitos",
+    "name": "Pollo con zapallitos y arroz",
+    "description": "Pollo en cubos con zapallitos, cebolla y tomate, todo en una sartén.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 35,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 150,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "zapallito",
+        "qty": 200,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 80,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 50,
+        "unit": "g",
+        "note": "en plumas"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "orégano"
+    ],
+    "steps": [
+      "Poné a cocinar el arroz en agua con sal, unos 18 minutos, y escurrilo.",
+      "Mientras tanto, dorá el pollo salpimentado en una sartén grande con aceite 6 a 8 minutos, hasta que no quede nada rosado al cortar un cubo. Retiralo a un plato limpio.",
+      "En la misma sartén rehogá la cebolla y el ajo 4 minutos.",
+      "Sumá los zapallitos y salteá 5 minutos a fuego fuerte, que queden tiernos pero enteros.",
+      "Agregá el tomate, el orégano y el pollo. Cociná 3 minutos más.",
+      "Serví con el arroz."
+    ],
+    "image": "/recipes/pollo-con-zapallitos.jpg"
+  },
+  {
+    "id": "pollo-a-la-plancha-con-arroz-y-ensalada",
+    "name": "Pollo a la plancha con arroz y ensalada",
+    "description": "El plato de todos los días, listo en menos de media hora.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 25,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "sarten",
+      "plato-unico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 130,
+        "unit": "g",
+        "note": "en rodajas"
+      },
+      {
+        "ingredientId": "lechuga",
+        "qty": 60,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón"
+    ],
+    "steps": [
+      "Poné a cocinar el arroz en agua con sal, unos 18 minutos, y escurrilo.",
+      "Abrí las pechugas al medio para que queden finas. Condimentalas con sal, pimienta y pimentón.",
+      "Cocinalas en una plancha bien caliente con aceite, 4 a 6 minutos por lado, hasta que el centro no tenga nada rosado.",
+      "Mientras tanto, lavá y secá la lechuga, y cortá el tomate en rodajas.",
+      "Condimentá la ensalada con el jugo del limón, aceite y sal.",
+      "Serví el pollo con el arroz y la ensalada al lado."
+    ],
+    "image": "/recipes/pollo-a-la-plancha-con-arroz-y-ensalada.jpg"
+  },
+  {
+    "id": "arroz-primavera-con-pollo",
+    "name": "Arroz primavera con pollo",
+    "description": "Arroz con pollo, morrón, zanahoria y arvejas. También va frío.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "verano",
+      "para-chicos",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 130,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "arroz",
+        "qty": 70,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 80,
+        "unit": "g",
+        "note": "en cubos chicos"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 70,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "arvejas-lata",
+        "qty": 60,
+        "unit": "g",
+        "note": "escurridas"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 15,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Poné a hervir el arroz y la zanahoria juntos en agua con sal, unos 18 minutos.",
+      "Mientras tanto, dorá el pollo salpimentado en una sartén con aceite 6 a 8 minutos, hasta que no quede nada rosado al cortar un cubo. Retiralo a un plato limpio.",
+      "En la misma sartén salteá el morrón 4 minutos.",
+      "Escurrí el arroz y la zanahoria. Mezclalos con el morrón, las arvejas y el pollo.",
+      "Condimentá con el jugo del limón, aceite, sal y pimienta.",
+      "Servilo tibio. Si es para comerlo frío, guardalo en la heladera apenas se entibie."
+    ],
+    "image": "/recipes/arroz-primavera-con-pollo.jpg"
+  },
+  {
+    "id": "pollo-al-horno-con-verduras",
+    "name": "Pollo al horno con verduras",
+    "description": "Pollo dorado con zapallitos, zanahoria y papa en la misma asadera.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 60,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "horno",
+      "rinde-sobras",
+      "plato-unico",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pata-muslo",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 150,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "zapallito",
+        "qty": 130,
+        "unit": "g",
+        "note": "en rodajas gruesas"
+      },
+      {
+        "ingredientId": "zanahoria",
+        "qty": 80,
+        "unit": "g",
+        "note": "en bastones"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 20,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "orégano"
+    ],
+    "steps": [
+      "Prendé el horno a 220 °C.",
+      "Mientras calienta, poné la papa y la zanahoria en una asadera grande con sal y aceite.",
+      "Mezclá el ajo, el jugo del limón, el pimentón, el orégano y un chorro de aceite, y pintá el pollo.",
+      "Acomodá el pollo entre las verduras, con la piel hacia arriba y sin amontonar. Horneá 25 minutos.",
+      "Sumá los zapallitos, regá todo con el jugo de la asadera y horneá 20 minutos más.",
+      "Está listo cuando la piel está dorada, el jugo sale claro al pincharlo y no queda nada rosado cerca del hueso."
+    ],
+    "image": "/recipes/pollo-al-horno-con-verduras.jpg"
+  },
+  {
+    "id": "pollo-a-la-portuguesa",
+    "name": "Pollo a la portuguesa",
+    "description": "Pollo a la cacerola con tomate, morrón, papas y arvejas.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 60,
+    "difficulty": "facil",
+    "costTier": 2,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [],
+    "protein": "pollo",
+    "tags": [
+      "clasico",
+      "olla",
+      "rinde-sobras",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "pata-muslo",
+        "qty": 300,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "papa",
+        "qty": 150,
+        "unit": "g",
+        "note": "en trozos grandes"
+      },
+      {
+        "ingredientId": "tomate-perita-lata",
+        "qty": 150,
+        "unit": "g",
+        "note": "en trozos, con su jugo"
+      },
+      {
+        "ingredientId": "cebolla",
+        "qty": 60,
+        "unit": "g",
+        "note": "en plumas"
+      },
+      {
+        "ingredientId": "morron-rojo",
+        "qty": 50,
+        "unit": "g",
+        "note": "en tiras"
+      },
+      {
+        "ingredientId": "arvejas-lata",
+        "qty": 40,
+        "unit": "g",
+        "note": "escurridas"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite",
+      "pimentón",
+      "laurel"
+    ],
+    "steps": [
+      "Salpimentá el pollo y doralo en una olla con aceite por todos lados, unos 8 minutos. Reservalo en un plato.",
+      "En la misma olla rehogá la cebolla, el morrón y el ajo 6 minutos.",
+      "Sumá el tomate con su jugo, el pimentón y el laurel. Volvé a poner el pollo, tapá y cociná a fuego bajo 15 minutos.",
+      "Agregá las papas y agua caliente hasta cubrirlas a medias. Tapá y cociná 25 minutos más.",
+      "Sumá las arvejas y dejá 3 minutos.",
+      "Está listo cuando las papas están tiernas y la carne se despega del hueso, sin nada rosado."
+    ],
+    "image": "/recipes/pollo-a-la-portuguesa.jpg"
+  },
+  {
+    "id": "fideos-con-pollo-y-espinaca",
+    "name": "Fideos con pollo y espinaca",
+    "description": "Pollo dorado en cubos, espinaca apenas cocida y ajo.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 30,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro"
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "protein": "pollo",
+    "tags": [
+      "rapido",
+      "sarten",
+      "plato-unico"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-spaghetti",
+        "qty": 80,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "pechuga-pollo",
+        "qty": 120,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "espinaca",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "picado"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Lavá bien la espinaca, sacale los tallos gruesos y cortala en tiras.",
+      "Dorá el pollo salpimentado en una sartén grande con aceite 6 a 8 minutos, hasta que no quede nada rosado al cortar un cubo. Retiralo a un plato limpio.",
+      "Herví los fideos en agua con sal el tiempo del paquete. Guardá un poco del agua antes de escurrirlos.",
+      "En la sartén del pollo dorá apenas el ajo y sumá la espinaca hasta que baje, 3 minutos.",
+      "Agregá los fideos, el pollo y un chorro del agua que guardaste. Mezclá 1 minuto.",
+      "Apagá el fuego, sumá unas gotas de limón y serví."
+    ],
+    "image": "/recipes/fideos-con-pollo-y-espinaca.jpg"
+  },
+  {
+    "id": "fideos-con-tomate-y-albahaca",
+    "name": "Fideos con tomate fresco y albahaca",
+    "description": "Tomate apenas cocido, ajo y mucha albahaca. Listo en 20 minutos.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 20,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "protein": "ninguna",
+    "tags": [
+      "rapido",
+      "verano",
+      "liviano",
+      "sin-horno"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-tirabuzon",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "tomate",
+        "qty": 200,
+        "unit": "g",
+        "note": "en cubos"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 4,
+        "unit": "g",
+        "note": "laminado"
+      },
+      {
+        "ingredientId": "albahaca",
+        "qty": 10,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Poné a calentar el agua con sal y cortá el tomate en cubos.",
+      "Herví los fideos el tiempo del paquete.",
+      "Mientras tanto, dorá apenas el ajo en aceite a fuego bajo, 2 minutos.",
+      "Sumá el tomate con sal y pimienta y cocinalo 5 minutos, hasta que largue su jugo.",
+      "Escurrí los fideos y mezclalos con el tomate.",
+      "Apagá el fuego, sumá la albahaca cortada con la mano y serví."
+    ],
+    "image": "/recipes/fideos-con-tomate-y-albahaca.jpg"
+  },
+  {
+    "id": "fideos-con-zapallitos-y-albahaca",
+    "name": "Fideos con zapallitos y albahaca",
+    "description": "Zapallitos dorados con ajo, un poco de limón y albahaca.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 25,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "vegano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "protein": "ninguna",
+    "tags": [
+      "rapido",
+      "verano",
+      "sarten",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-spaghetti",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "zapallito",
+        "qty": 220,
+        "unit": "g",
+        "note": "en medias lunas finas"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 5,
+        "unit": "g",
+        "note": "laminado"
+      },
+      {
+        "ingredientId": "limon",
+        "qty": 10,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "albahaca",
+        "qty": 8,
+        "unit": "g"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Poné a calentar el agua con sal para los fideos.",
+      "Dorá los zapallitos en una sartén grande con aceite y sal, 8 minutos a fuego fuerte, sin moverlos mucho.",
+      "Bajá el fuego, sumá el ajo y cociná 2 minutos.",
+      "Mientras tanto, herví los fideos el tiempo del paquete. Guardá un poco del agua antes de escurrirlos.",
+      "Mezclá los fideos con los zapallitos y un chorro del agua que guardaste, hasta que se forme una salsita.",
+      "Apagá el fuego, sumá unas gotas de limón y la albahaca, y serví."
+    ],
+    "image": "/recipes/fideos-con-zapallitos-y-albahaca.jpg"
+  },
+  {
+    "id": "fideos-con-espinaca-y-ricota",
+    "name": "Fideos con espinaca y ricota",
+    "description": "La ricota hace una salsa cremosa sin usar crema.",
+    "mealTypes": [
+      "almuerzo",
+      "cena"
+    ],
+    "timeMinutes": 20,
+    "difficulty": "facil",
+    "costTier": 1,
+    "diets": [
+      "omnivoro",
+      "vegetariano",
+      "pescetariano"
+    ],
+    "allergens": [
+      "gluten",
+      "lacteos"
+    ],
+    "protein": "lacteos",
+    "tags": [
+      "rapido",
+      "sin-horno",
+      "para-chicos"
+    ],
+    "ingredients": [
+      {
+        "ingredientId": "fideos-tirabuzon",
+        "qty": 100,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "espinaca",
+        "qty": 150,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ricota",
+        "qty": 120,
+        "unit": "g"
+      },
+      {
+        "ingredientId": "ajo",
+        "qty": 3,
+        "unit": "g",
+        "note": "picado"
+      }
+    ],
+    "pantry": [
+      "sal",
+      "pimienta",
+      "aceite"
+    ],
+    "steps": [
+      "Lavá bien la espinaca, sacale los tallos gruesos y cortala chiquita.",
+      "Herví los fideos en agua con sal el tiempo del paquete. Guardá una taza del agua antes de escurrirlos.",
+      "Mientras tanto, dorá apenas el ajo en una sartén grande con aceite y sumá la espinaca hasta que baje, 3 minutos.",
+      "Bajá el fuego, agregá la ricota y un chorro del agua de los fideos. Mezclá hasta que quede cremosa.",
+      "Sumá los fideos, salpimentá y mezclá 1 minuto.",
+      "Si queda seca, aflojala con más agua de cocción."
+    ],
+    "image": "/recipes/fideos-con-espinaca-y-ricota.jpg"
   }
 ]

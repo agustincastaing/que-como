@@ -112,7 +112,7 @@ describe("planNextWeek", () => {
     expect(getState().tweaks.pantry).toEqual({ arroz: { since: "2026-11-02" } });
   });
 
-  it("adds what the week's packs left over (and that keeps until Saturday) to the pantry", () => {
+  it("adds what the week's packs left over (and that keeps until Monday) to the pantry", () => {
     setState({ tweaks: { ...tweaks, shoppedFor: current.id } });
     planNextWeek(profile);
     expect(getState().tweaks.shoppedFor).toBeUndefined();
@@ -121,7 +121,7 @@ describe("planNextWeek", () => {
     for (const line of estimateFor(current, tweaks.pantry)) {
       const ing = ingredientsById.get(line.ingredientId)!;
       const extra = boughtAmount(line, ing) - line.needed;
-      const keeps = effectiveShelfLife(ing) > 5; // bought Monday 2, next week starts Saturday 7
+      const keeps = effectiveShelfLife(ing) > 7; // bought Monday 2, next week starts Monday 9
       if (extra >= ing.pack.size * 0.1 && keeps) expected[ing.id] = { qty: ing.pack.unit === "u" ? Math.round(extra * 10) / 10 : Math.round(extra), since: current.startDate };
     }
     expect(Object.keys(expected).length).toBeGreaterThan(1);

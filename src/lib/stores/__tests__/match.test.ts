@@ -128,6 +128,11 @@ describe("relevance: trap words and wrong products", () => {
     ["limon", "Pez Limon Filet x kg", "limon"],
     ["perejil", "Perejil la Parmesana 25 g", "perejil fresco"],
     ["perejil", "Perejil deshidratado Alicante 25 g", "perejil fresco"],
+    // Egg pasta: the dishes with dry pasta are planned for vegan households.
+    ["fideos-spaghetti", "Fideos Al Huevo Don Felipe Nido Spaghetti 500 g", "fideos spaghetti 500 g"],
+    ["fideos-tirabuzon", "Fideos Tirabuzón Al Huevo 500 g", "fideos tirabuzon 500 g"],
+    // Breaded, and its name doesn't say it.
+    ["pechuga-pollo", "Supremas Pollo X4 Granja Del Sol 360 Grm", "suprema de pollo"],
     // Seen in carts on 2026-12-09.
     ["cebolla", "Cebolla Ahumada Locos X El Asado 60g", "cebolla x kg"],
     ["merluza-filet", "Filet Merluza Croc. Hierbas X 1 Kg Grangys", "filet de merluza"],
