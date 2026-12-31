@@ -86,7 +86,7 @@ it("says how many times they cook as the planner plans it", () => {
   const profile = finalProfile({ ...newDraft(), meals: ["almuerzo", "cena"], leftovers: true, budgetTouched: true, budgetWeekly: 150_000, storeTouched: true });
   for (const days of [2, 5, 7]) {
     const plan = generatePlan({ ...profile, days }, catalog, { seed: 1, startDate: new Date(2026, 10, 16, 12) });
-    expect(extraPhrase(days)).toContain(`Cocinás ${plan.meals.filter((m) => !m.fromLeftovers).length} veces en vez de ${plan.meals.length}:`);
+    expect(extraPhrase(days)).toContain(`cocinás ${plan.meals.filter((m) => !m.fromLeftovers).length} veces en vez de ${plan.meals.length}:`);
   }
   // One day saves nothing.
   expect(extraPhrase(1)).not.toMatch(/\d/);
