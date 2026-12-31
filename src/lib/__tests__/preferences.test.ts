@@ -82,7 +82,7 @@ it("«Menos carne roja» is less, not none", () => {
 
 it.each([["two", {}], ["a family", { kids: 2 }]] as [string, Partial<Profile>][])("with both on, %s eat less red meat than with neither, and still see it the first week", (_, over) => {
   const p = at(over, "normal");
-  const both = { ...p, moreVeg: true, lessRedMeat: true };
+  const both: Profile = { ...p, moreVeg: true, lessRedMeat: true };
   expect(live(both).red).toBeLessThan(live(p).red * 0.85);
   // The week on screen while they're tapped: nothing eaten before it.
   const first = Array.from({ length: 40 }, (_, i) => dishes(generatePlan(both, catalog, { seed: 1 + i * 7919, startDate: monday(0) })).filter(isRedMeat).length);
