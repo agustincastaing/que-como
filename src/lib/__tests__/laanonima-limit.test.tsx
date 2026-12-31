@@ -7,8 +7,9 @@ import { act, useEffect } from "react";
 import { createRoot } from "test-renderer";
 import type { AppState } from "@/lib/app-state";
 import { estimateLineCost, resolveCart, storeHealth } from "@/lib/cart";
-import { type CartRequestBody, type CartView, cartState, ERROR_RETRY_MS, expireFailed, fetchCart, resetCartCache, revalidateCarts, useCart } from "@/lib/cart-client";
+import { type CartRequestBody, type CartView, cartState, ERROR_RETRY_MS, expireFailed, fetchCart, resetCartCache, restoreCarts, revalidateCarts, useCart } from "@/lib/cart-client";
 import { ingredientsById } from "@/lib/catalog";
+import { handoffReady } from "@/features/cart/model";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { clearStoreCaches, searchStore } from "@/lib/stores";
 import type * as LaAnonima from "@/lib/stores/laanonima";
@@ -132,27 +133,15 @@ describe("blocked", () => {
     expect((await done).lines.filter((l) => l.status === "ok")).toHaveLength(25);
   });
 
-  it("«Probá de nuevo» tries a single search too, and not one whose blocked copy the CDN still has", async () => {
+  it("asking again during a pause does nothing: it neither searches nor makes the pause longer", async () => {
     site = () => res("&nbsp;");
     await fetchCart(req());
-    const copies = new Set(pages);
+    pages = [];
     jest.setSystemTime(NOON + 5 * MIN);
-    pages = [];
-    expect(expireFailed(req())).toBe(true);
-    await fetchCart(cartState(req()).missingReq!);
-    expect(pages).toHaveLength(1);
-    expect(copies.has(pages[0])).toBe(false);
-    expect(cartState(req()).wait).toBe("blocked");
-
-    site = (term) => res(pageOf(term));
-    pages = [];
-    expireFailed(req());
-    const back = await fetchCart(cartState(req()).missingReq!);
-    expect(back.lines.filter((l) => l.status === "ok").length).toBeGreaterThan(15);
-    expect(pages.some((t) => copies.has(t))).toBe(false);
-    expect(cartState(req()).wait).toBe("turn");
-    // Waiting its turn isn't a failure to try again.
     expect(expireFailed(req())).toBe(false);
+    const data = await fetchCart(req(), { force: true });
+    expect(pages).toEqual([]);
+    expect(data.lines.every((l) => l.wait?.until === NOON + 30 * MIN)).toBe(true);
   });
 
   it("an empty results page is an answer, not a block", async () => {
@@ -337,5 +326,35 @@ describe("Compras open the whole time", () => {
     expect(pages).toHaveLength(45);
     expect(shown).toMatchObject({ status: "ok", wait: null, estimated: false });
     await act(async () => root.unmount());
+  });
+
+  it("reopened another day with the store not answering, yesterday's products stay and can be taken to the cart, as estimated", async () => {
+    const lines = LINES.slice(0, 20);
+    mockEstimate = lines.map((l) => ({ ...l, estCost: 100 }));
+    await fetchCart(req("laanonima", lines));
+    await jest.advanceTimersByTimeAsync(1_000);
+    // Closed and opened the next day, with one amount changed.
+    jest.setSystemTime(NOON + 24 * HOUR);
+    resetCartCache();
+    clearStoreCaches();
+    mockEstimate[0] = { ...mockEstimate[0], needed: mockEstimate[0].needed * 3 };
+    site = () => res("&nbsp;");
+    await restoreCarts();
+    const root = createRoot();
+    await act(async () => root.render(<Cart />));
+    await advance(2_000);
+    expect(shown).toMatchObject({ status: "ok", wait: "blocked" });
+    // The other amount has no answer to show: our estimate.
+    expect(shown!.data!.lines.map((l) => l.status)).toEqual(["pending", ...Array(19).fill("ok")]);
+    expect(handoffReady(shown!)).toBe(true);
+    expect(shown!.data!.handoff).toMatchObject({ kind: "list", items: { length: 19 } });
+    // Said as old: «estimado» by the total, and yesterday's date under the list.
+    expect(shown!.estimated).toBe(true);
+    expect(Date.parse(shown!.data!.fetchedAt)).toBeLessThan(NOON + HOUR);
+    await act(async () => root.unmount());
+    // Closed again while it waits: they are still saved.
+    resetCartCache();
+    await restoreCarts();
+    expect(cartState(req("laanonima", lines)).derived!.data!.lines.filter((l) => l.status === "ok")).toHaveLength(19);
   });
 });

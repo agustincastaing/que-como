@@ -61,12 +61,6 @@ export function CartNotices({ short, failed, offline, health, wait, taccCount, o
           <Clock size={16} color={c.inkFaint} style={s.icon} />
           <T v="bodySm" tone="muted" style={s.fill}>
             {waitText(short, wait)}
-            {wait === "blocked" && (
-              <>
-                {" "}
-                <RetryLink tone="ink" onPress={onRetry} />
-              </>
-            )}
           </T>
         </Animated.View>
       )}
