@@ -28,6 +28,7 @@ Cada evento responde una de estas cinco preguntas:
 | **Embudo de activación** (gente nueva, ventana de 7 días) | `App Opened` (`is_first_open`) → `Onboarding Started` → `Onboarding Completed` → `Plan Generated` (`is_first_plan`) → `Cart Viewed` → `Cart Sent To Store`. Abandono por paso: `Onboarding Step Viewed` por `step`. |
 | **Tiempo de onboarding** | Mediana de `duration_s` de `Onboarding Completed` (meta de PRODUCT.md: menos de 2 minutos). |
 | **Aceptación de la semana** | `Meal Swapped` / (`Plan Generated` + `Next Week Planned`), es decir, cambios por semana armada (meta: pocos). `plan_id` en `Meal Swapped` permite verlo por semana. |
+| **Tab Recetas** | Solo entre quienes la tienen (`app_version` y `update_id` desde la que la trae), por semana. **Le sirve** (el número principal): usuarios únicos con `Recipe Viewed` y `source` = library o search / únicos con `Recipe Library Viewed`; meta: 60 %. **Llega:** únicos con `Recipe Library Viewed` / únicos con `App Opened`; meta: 40 %. **Vuelven:** de los que abrieron una receta desde ahí, cuántos lo hacen otra vez la semana siguiente. Las metas son una primera vara, sin historia atrás. De contexto, únicos con cualquier `Recipe Viewed` / únicos con `App Opened`: también lo mueven la semana y los avisos. Búsquedas sin nada: `Recipe Library Searched` con `results` = 0. |
 | **Rechazo por plato** | Por id de receta: (`Meal Swapped` con ese `from_recipe` y `from_picked` = false + `Recipe Removed`) / veces que aparece en `recipes` de `Plan Generated`, `Next Week Planned` (`mode` = new), `Week Rebuilt` y `Onboarding Step Edited`. Solo casas con `allergens_count` = 0, arriba y abajo (las otras no mandan `recipes`). Se lee con unas 100 semanas propuestas, y sumando platos parecidos (proteína, tipo): uno solo sale en pocas semanas. |
 | **Más verdura / menos carne roja** | Usuarios únicos con `Onboarding Completed` con `more_veg` o `less_red_meat` = true / usuarios únicos con `Onboarding Completed` que traiga `more_veg` (los de una versión que ya lo tiene). Se mira con 60 personas: con menos de 10 % se rediseña o se saca; con 25 % anduvo. Los cambios de plato de quienes lo prenden se miran, no deciden. |
 | **Retención** | D1 y D7: primer evento `App Opened` con `is_first_open` = true, vuelta `App Opened`. W1 y W4: primer evento `Plan Generated` con `is_first_plan` = true, vuelta `Next Week Planned`, `Cart Viewed` o `Recipe Viewed`. |
@@ -78,14 +79,16 @@ Además, las de Mixpanel: `time` (ms), `$insert_id` (al azar, para deduplicar), 
 |---|---|---|---|
 | `Meal Swapped` | `applySwap` | `plan_id`, `from_recipe`, `to_recipe`, `from_picked` (el que se va lo había elegido la persona: no es un rechazo nuestro), `day`, `meal`, `source` (row, menu, recipe), `price_delta` (solo con precios del súper, no estimados) | `plan/actions.ts` |
 | `Swap Undone` | «Deshacer» de un cambio | — | `plan/actions.ts` |
-| `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos | `recipe_id`, `source` (menu, swap, vos) | `plan/removed.ts` |
-| `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
+| `Recipe Removed` | «No proponerlo más», o «Deshacer» sobre un plato recién sumado en Vos o en la receta | `recipe_id`, `source` (menu, swap, vos, recipe) | `plan/removed.ts` |
+| `Recipe Restored` | Un plato sacado vuelve: desde «Platos que sacaste» en Vos, desde la receta o con «Deshacer» | `recipe_id` | `plan/removed.ts` |
+| `Recipe Viewed` | Se abre la receta (no el vistazo del long press) | `recipe_id`, `from_plan`, `source` (library: desde la tab Recetas; search: desde su buscador; sin valor: desde la semana o un aviso) | `recipe/RecipeScreen.tsx` |
 | `Week Rebuilt` | `regenerateWeek` | `plan_id`, `recipes` (los platos que propone, desde hoy) | `plan/actions.ts` |
 | `Next Week Planned` | `startNextWeek`, por «Planear la que viene» o «Repetir» | `mode` (new, repeat), `weeks_planned`, `plan_id`, `recipes` (los platos que propone) | `plan/actions.ts` |
-| `Recipe Viewed` | Se abre la receta (no el vistazo del long press) | `recipe_id`, `from_plan` | `recipe/RecipeScreen.tsx` |
 | `Cooking Mode Started` | Prenden el modo cocina | `recipe_id` | `recipe/RecipeScreen.tsx` |
 | `Recipe Cooked` | Tildan el último paso | `recipe_id`, `steps` | `recipe/RecipeScreen.tsx` |
 | `Recipe Shared` | Se abre la hoja de compartir de una receta | `recipe_id` | `recipe/share.ts` |
+| `Recipe Library Viewed` | Entran a la tab Recetas, o vuelven a ella desde una receta (contar usuarios únicos) | — | `library/LibraryScreen.tsx` |
+| `Recipe Library Searched` | Buscan en Recetas y dejan de escribir por un segundo. Nunca lo que escribieron | `results` (cuántos platos encontró; 0 = falta algo en el catálogo o en el buscador) | `library/LibraryScreen.tsx` |
 
 ### Carrito y súper
 
@@ -143,7 +146,7 @@ La compra en sí no se ve: pasa en el sitio del súper. Lo más cerca es `Handof
 ## Privacidad
 
 - **Anónimo.** Un id al azar que se crea en el primer arranque (sin IDFA, sin cuenta, sin el permiso de rastreo de Apple). `distinct_id` es ese id (sin `$device_id`).
-- **Nunca se manda:** texto libre, código postal, nombres, productos escritos por la persona, datos de tarjetas, cuáles son las alergias o la celiaquía (es dato de salud: solo va `allergens_count`, y si hay alguna no va `recipes`: una semana entera sin gluten la delata) ni la IP para ubicar a nadie (`ip=0`). Sí: ids de recetas, ingredientes, súper y bancos, la dieta, cantidades, rangos y montos.
+- **Nunca se manda:** texto libre, código postal, nombres, productos escritos por la persona, datos de tarjetas, cuáles son las alergias o la celiaquía (es dato de salud: solo va `allergens_count`, y si hay alguna no va `recipes`: una semana entera sin gluten la delata; por lo mismo, `Recipe Viewed` no dice si el plato estaba fuera de lo que esa casa come, ni `Recipe Library Viewed` cuántos había afuera) ni la IP para ubicar a nadie (`ip=0`). Sí: ids de recetas, ingredientes, súper y bancos, la dieta, cantidades, rangos y montos.
 - **Se puede apagar.** Vos › App › «Compartir datos de uso» (prendido por defecto). Apagado no sale nada y la cola se borra.
 - **«Borrar mis datos»** manda `Data Wiped`, espera hasta 1,5 s a que salga y después cambia el id anónimo y la fecha de primera apertura: el teléfono pasa a ser un usuario nuevo, que manda en el momento `App Opened` con `source` = reset e `is_first_open` = true. Si no hay red, `Data Wiped` queda en la cola con el id viejo y sale después. La elección de «Compartir datos de uso» **sobrevive al borrado**: está en `que-como-keep:analytics-opt-out`, fuera del prefijo `que-como:` que borra `wipeAll` (`src/lib/storage.ts` › `SURVIVES_WIPE`). Quien dijo que no, no vuelve a ser medido por borrar sus datos.
 - **En desarrollo (`__DEV__`) y sin token no sale nada.**

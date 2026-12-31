@@ -16,6 +16,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Button, clear, DishPhoto, Doodle, IconButton, notifyHaptic, Stepper, Switch, T, tapHaptic, Tappable } from "@/components/ui";
 import { difficultyLabel } from "@/features/plan/actions";
 import { setDown } from "@/features/plan/meals";
+import { containsText } from "@/features/library/library";
+import { OutNotice } from "@/features/library/OutNotice";
 import { track } from "@/lib/analytics";
 import { noteSeenWeek } from "@/lib/reminder-offer";
 import { useAppState } from "@/lib/app-state";
@@ -59,11 +61,11 @@ const QTY_IN = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 const DONE_IN = setDown(12);
 
 export function RecipeScreen() {
-  const params = useLocalSearchParams<{ id: string; dia?: string; comida?: string; day?: string; meal?: string }>();
+  const params = useLocalSearchParams<{ id: string; dia?: string; comida?: string; day?: string; meal?: string; desde?: string }>();
   const id = one(params.id) ?? "";
   const recipe = recipesById.get(id);
   if (!recipe) return <RecipeNotFound />;
-  return <RecipeView key={recipe.id} recipe={recipe} day={one(params.dia) ?? one(params.day) ?? null} mealType={one(params.comida) ?? one(params.meal) ?? null} />;
+  return <RecipeView key={recipe.id} recipe={recipe} day={one(params.dia) ?? one(params.day) ?? null} mealType={one(params.comida) ?? one(params.meal) ?? null} from={one(params.desde)} />;
 }
 
 function goBack() {
@@ -74,7 +76,8 @@ function goBack() {
 /** The floating back/share row under the status bar (6 + 44 + 6). */
 const TOP_BAR_H = 56;
 
-function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | null; mealType: string | null }) {
+/** `from`: the tab it was opened from when it isn't the week (analytics). */
+function RecipeView({ recipe, day, mealType, from }: { recipe: Recipe; day: string | null; mealType: string | null; from?: string }) {
   const s = useStyles();
   const c = useColors();
   const scheme = useScheme();
@@ -88,6 +91,7 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
   const focused = useIsFocused();
   usePreventZoomTransitionDismissal({ unstable_dismissalBoundsRect: { maxX: ZOOM_DISMISS_EDGE } });
 
+  const browsed = from === "library" || from === "search" ? from : null;
   const planned = plannedMealFor(app?.plan, id, day, mealType);
 
   // Once per opening, and not for a peek (long press) nor the copy prefetched behind Semana.
@@ -95,9 +99,10 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
   useEffect(() => {
     if (preview || !focused || viewed.current) return;
     viewed.current = true;
-    track("Recipe Viewed", { recipe_id: id, from_plan: !!planned });
-    noteSeenWeek();
-  }, [preview, focused, id, planned]);
+    track("Recipe Viewed", { recipe_id: id, from_plan: !!planned, ...(browsed ? { source: browsed } : {}) });
+    // Looking around Recetas isn't having seen the week: the reminders offer waits for that.
+    if (!browsed) noteSeenWeek();
+  }, [preview, focused, id, planned, browsed]);
 
   const basePortions = (() => {
     if (planned) {
@@ -278,10 +283,11 @@ function RecipeView({ recipe, day, mealType }: { recipe: Recipe; day: string | n
             <View style={s.conflict} accessibilityRole="alert">
               <Info size={18} color={c.tomateInk} style={s.marginTop2} />
               <T v="bodySm" tone="tomate" weight="semibold" style={s.fill}>
-                {conflict.map((a) => ALLERGEN_CONTAINS[a]).join(" y ")}. No es apta para tu casa: no la sumamos a tu semana.
+                {containsText(conflict)}. No es apta para tu casa: no la sumamos a tu semana.
               </T>
             </View>
           )}
+          {app?.profile && conflict.length === 0 && <OutNotice recipe={recipe} profile={app.profile} />}
 
           <View style={s.cookMode}>
             <Switch

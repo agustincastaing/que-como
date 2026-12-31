@@ -77,16 +77,16 @@ export function removeRecipe(recipeId: string, source: "menu" | "swap", slot?: P
   });
 }
 
-/** «Sumar» in Vos: the dish can be planned again. The week already planned stays as it is. */
+/** «Sumar» in Vos or in the recipe: the dish can be planned again. The week already planned stays as it is. */
 export function restoreRecipe(recipeId: string) {
   tapHaptic();
   setRemoved(recipeId, false);
   track("Recipe Restored", { recipe_id: recipeId });
 }
 
-/** «Deshacer» next to a dish just added back in Vos. */
-export function undoRestore(recipeId: string) {
+/** «Deshacer» next to a dish just added back. */
+export function undoRestore(recipeId: string, source: "vos" | "recipe" = "vos") {
   tapHaptic();
   setRemoved(recipeId, true);
-  track("Recipe Removed", { recipe_id: recipeId, source: "vos" });
+  track("Recipe Removed", { recipe_id: recipeId, source });
 }
