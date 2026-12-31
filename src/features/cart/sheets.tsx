@@ -3,7 +3,7 @@
 // sheet, haptics and the store's site in the app.
 
 import * as Clipboard from "expo-clipboard";
-import { Check, Copy, ExternalLink, Minus, Plus, Search, Share2, ShoppingCart, TriangleAlert } from "@/components/ui/icons";
+import { Check, Copy, ExternalLink, ListChecks, Minus, Plus, Search, Share2, ShoppingCart, TriangleAlert } from "@/components/ui/icons";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Share, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -404,6 +404,8 @@ function brandIfNew(p: StoreProduct) {
 // ---------------------------------------------------------------------------
 // Handoff
 
+export const SHOP_LABEL = "Ir al súper con la lista";
+
 export interface HandoffProps {
   open: boolean;
   onClose: () => void;
@@ -421,10 +423,12 @@ export interface HandoffProps {
   total?: number | null;
   /** The person's postal code: La Anónima's site is set to its branch. */
   postalCode?: string;
+  /** «Ir al súper con la lista»: the way out for who won't buy online (or has no account at the store). */
+  onShop?: () => void;
 }
 
 /** Taking the list to the store: deep link (VTEX) or its site in-app (Coto, Jumbo, Disco, Vea), plus copy/share. */
-export function HandoffSheet({ open, onClose, store, postalCode, handoff, added, missing, lines, listText, total = null }: HandoffProps) {
+export function HandoffSheet({ open, onClose, store, postalCode, handoff, added, missing, lines, listText, total = null, onShop }: HandoffProps) {
   const s = useStyles();
   const c = useColors();
   const short = shortStoreName(store.name);
@@ -585,6 +589,7 @@ export function HandoffSheet({ open, onClose, store, postalCode, handoff, added,
             />
             <Button variant="secondary" haptic label="Compartir" icon={<Share2 size={18} color={c.ink} />} onPress={share} style={s.fill} />
           </View>
+          {onShop && <Button variant="secondary" haptic fullWidth label={SHOP_LABEL} icon={<ListChecks size={18} color={c.ink} />} onPress={onShop} style={s.marginTop8} />}
         </View>
       )}
     </Sheet>

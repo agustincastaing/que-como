@@ -54,6 +54,7 @@ describe("onForeground: reloading into a downloaded update", () => {
 it("isMidTaskRoute matches whole segments only", () => {
   expect(isMidTaskRoute("/empezar")).toBe(true);
   expect(isMidTaskRoute("/receta/x")).toBe(true);
+  expect(isMidTaskRoute("/lista")).toBe(true);
   expect(isMidTaskRoute("/recetario")).toBe(false);
   expect(isMidTaskRoute("/semana")).toBe(false);
 });

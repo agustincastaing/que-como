@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, RefreshControl, ScrollView, Share, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, LinearTransition, ReduceMotion } from "react-native-reanimated";
 import { Button, notifyHaptic, Screen, softHaptic, T, tapHaptic } from "@/components/ui";
 import { afterSheet } from "@/features/plan/actions";
@@ -29,6 +29,7 @@ import { scheduleOneOff } from "@/lib/notifications";
 import { dayRef, reminderFor } from "@/lib/promos/copy";
 import { bestDays, cheaperThanOwn, type Option, pickBest, riskOf } from "@/lib/promos/engine";
 import { getPromoLocal, markRiskShown, setPromoReminder } from "@/lib/promos/local";
+import { shoppingLines } from "@/lib/shopping-list";
 import { shortStoreName, storeMeta } from "@/lib/store-meta";
 import type { StoreId } from "@/lib/types";
 import { showToast } from "@/lib/ui-store";
@@ -42,7 +43,7 @@ import { completesAisle, useBudgetCrossing } from "./feedback";
 import { FollowUpSheet } from "./FollowUp";
 import { buildHaveLines, buildLines, type DisplayLine, displayName, groupByAisle, handoffReady, needsTaccCheck, packDetail, sentProducts } from "./model";
 import { tileImage } from "./ProductTile";
-import { HandoffSheet, ProductSheet } from "./sheets";
+import { HandoffSheet, ProductSheet, SHOP_LABEL } from "./sheets";
 import { StorePickerSheet } from "./StorePickerSheet";
 import { useComparison } from "./useComparison";
 import { WeekStrip } from "./WeekStrip";
@@ -69,6 +70,31 @@ export function CartView() {
   if (!app || !visited) return <CartSkeleton />;
   if (!app.plan || !app.profile) return <EmptyCart />;
   return <CartScreen app={app} />;
+}
+
+/** Clear of the dock: its first button, and what the second adds. */
+const SCROLL_END = 112;
+const SHOP_ROOM = 48;
+
+/** What opens the list to buy in person: how it's going, once it's started. */
+export function shopLabel(picked: number, total: number) {
+  if (!picked) return SHOP_LABEL;
+  return picked < total ? `Seguir con la lista: ${total - picked === 1 ? "falta 1" : `faltan ${total - picked}`}` : "Ver la lista: tenés todo";
+}
+
+/** One navigation per time the screen is in front: a double tap doesn't open it twice. */
+function useOncePerFocus<A extends unknown[]>(go: (...args: A) => void) {
+  const gone = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      gone.current = false;
+    }, []),
+  );
+  return (...args: A) => {
+    if (gone.current) return;
+    gone.current = true;
+    go(...args);
+  };
 }
 
 /** "29 oct, 18:40" */
@@ -156,6 +182,12 @@ function CartScreen({ app }: { app: AppState }) {
   const haveLines = useMemo(() => buildHaveLines(pantrySplit(app.plan!, app.tweaks.pantry).covered, cart.known), [app.plan, app.tweaks.pantry, cart.known]);
   const groups = useMemo(() => groupByAisle([...lines, ...haveLines]), [lines, haveLines]);
 
+  // «Ir al súper con la lista» (/lista): its own ticks, over the same week.
+  const { fontScale } = useWindowDimensions();
+  const toShop = useMemo(() => shoppingLines(app.plan!, app.tweaks), [app.plan, app.tweaks]);
+  const picked = toShop.filter((l) => l.picked).length;
+  const shop = useOncePerFocus((desde?: "llevar") => router.push(desde ? `/lista?desde=${desde}` : "/lista"));
+
   const priced = !!cart.data && !cart.stale && cart.status === "ok";
   const canHandoff = handoffReady(cart);
   const missing = lines.filter((l) => l.resolved && l.resolved.status !== "ok");
@@ -177,7 +209,7 @@ function CartScreen({ app }: { app: AppState }) {
     latest.current = { groups, crossing };
   });
   // Once per visit, when the prices settle (or after VIEW_SETTLE_MS with what is there).
-  const viewProps = { store: app.store, lines: lines.length, not_found: health.notFound, total: cart.total, budget_weekly: budget, over_budget: overBudget(cart.total, budget), estimated: cart.estimated };
+  const viewProps = { store: app.store, lines: lines.length, not_found: health.notFound, total: cart.total, budget_weekly: budget, over_budget: overBudget(cart.total, budget), estimated: cart.estimated, picked };
   const viewLatest = useRef(viewProps);
   useEffect(() => {
     viewLatest.current = viewProps;
@@ -412,14 +444,19 @@ function CartScreen({ app }: { app: AppState }) {
   return (
     <Screen
       static
-      dock={<Button label={`Llevar al carrito de ${short}`} onPress={openHandoff} accessibilityHint={canHandoff ? undefined : "Los precios todavía se están actualizando"} />}
+      dock={
+        <View style={s.dock}>
+          <Button label={`Llevar al carrito de ${short}`} onPress={openHandoff} accessibilityHint={canHandoff ? undefined : "Los precios todavía se están actualizando"} />
+          {toShop.length > 0 && <Button variant="link" haptic fullWidth label={shopLabel(picked, toShop.length)} onPress={() => shop()} />}
+        </View>
+      }
     >
       {/* A plain ScrollView (a week's list is a few dozen rows): rows are animated views in normal flow, so a ticked row can glide to its new spot. */}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         // The list sits inside the screen's 20pt margins; only the meal strip bleeds to the edges (its own -20 margin).
-        contentContainerStyle={s.scroll}
+        contentContainerStyle={{ paddingBottom: SCROLL_END + (toShop.length ? SHOP_ROOM * Math.max(1, fontScale) : 0) }}
         stickyHeaderIndices={stickyIndices}
         onScrollEndDrag={() => setHolding(false)}
         refreshControl={<RefreshControl refreshing={pulled} onRefresh={refresh} tintColor={c.inkFaint} />}
@@ -488,6 +525,14 @@ function CartScreen({ app }: { app: AppState }) {
         lines={lines}
         listText={listText}
         total={cart.total}
+        onShop={
+          toShop.length
+            ? () => {
+                setHandoffOpen(false);
+                afterSheet(() => shop("llevar"));
+              }
+            : undefined
+        }
       />
       <FollowUpSheet />
     </Screen>
@@ -501,5 +546,5 @@ function choiceIgnored(app: AppState, l: DisplayLine) {
 
 const useStyles = makeStyles((c) => ({
   footer: { marginTop: 32 },
-  scroll: { paddingBottom: 112 },
+  dock: { gap: 4 },
 }));

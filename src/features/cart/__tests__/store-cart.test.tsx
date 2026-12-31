@@ -30,6 +30,9 @@ jest.mock("expo-notifications", () => ({
   IosAuthorizationStatus: { PROVISIONAL: 3, EPHEMERAL: 4 },
 }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: async () => {} }));
+const mockTrack = jest.fn();
+jest.mock("@/lib/analytics", () => ({ ...jest.requireActual("@/lib/analytics"), track: (...a: unknown[]) => mockTrack(...a) }));
+const steps = () => mockTrack.mock.calls.filter(([n]) => n === "Store Site Step").map(([, p]) => p.step);
 jest.mock("@/lib/ui-store", () => ({ ...jest.requireActual("@/lib/ui-store"), showToast: () => {} }));
 // The WebView: its props, and the scripts injected into it.
 const mockWeb: { props: Record<string, (e: unknown) => void>; scripts: string[] } = { props: {}, scripts: [] };
@@ -78,6 +81,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   mockWeb.props = {};
   mockWeb.scripts = [];
+  mockTrack.mockClear();
   alerts = [];
   jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => void alerts.push(buttons ?? []));
 });
@@ -121,6 +125,48 @@ describe("what Coto reports when it closes", () => {
     await press(root, "Cerrar Coto");
     expect(alerts).toEqual([]);
     expect(closed).toEqual([{ added: 3, failed: [], pending: ["Producto d", "Producto e"], remaining: items.slice(3) }]);
+    expect(steps()).toEqual(["opened", "load_tapped", "login_required", "closed"]);
+    act(() => root.unmount());
+  });
+
+  it.each([
+    [2, "loaded"],
+    [0, "nothing_added"],
+  ])("a load that ends with %i added says «%s»", async (added, step) => {
+    const { root } = await open();
+    await loadSome(root, "Cargar 5 productos", { type: "done", total: 5, added, failed: items.slice(added).map((i) => i.name) });
+    expect(steps()).toEqual(["opened", "load_tapped", step]);
+    act(() => root.unmount());
+  });
+
+  it("tells a site that never came from one where nobody signed in", async () => {
+    const load = async (status?: number) => {
+      const { root } = await open();
+      mockTrack.mockClear();
+      const at = { nativeEvent: { url: COTO_HOME } };
+      await act(async () => mockWeb.props.onLoadStart(at));
+      if (status) await act(async () => mockWeb.props.onHttpError({ nativeEvent: { url: COTO_HOME, statusCode: status } }));
+      await act(async () => mockWeb.props.onLoadEnd(at));
+      if (!status) {
+        const id = /var ID="([^"]+)"/.exec(mockWeb.scripts.at(-1) ?? "")![1];
+        await act(async () => mockWeb.props.onMessage({ nativeEvent: { url: COTO_HOME, data: JSON.stringify({ qc: id, type: "session", loggedIn: false }) } }));
+      }
+      await press(root, "Cerrar Coto");
+      act(() => root.unmount());
+      return steps();
+    };
+    expect(await load()).toEqual(["page_loaded", "signed_out", "closed"]);
+    expect(await load(403)).toEqual(["page_failed", "closed"]);
+    expect(await load(503)).toEqual(["page_failed", "closed"]);
+  });
+
+  it("says how far a visit got, step by step: closed without trying, or a page that never came", async () => {
+    const { root } = await open();
+    expect(steps()).toEqual(["opened"]);
+    await act(async () => mockWeb.props.onError({}));
+    await act(async () => mockWeb.props.onError({}));
+    await press(root, "Cerrar Coto");
+    expect(steps()).toEqual(["opened", "page_failed", "closed"]);
     act(() => root.unmount());
   });
 });
